@@ -241,6 +241,24 @@ export const ANDROID_PROJECT_FILES: AndroidProjectFile[] = [
     "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <style name=\"Theme.RydeCam\" parent=\"android:Theme.Material.NoActionBar\">\n        <item name=\"android:statusBarColor\">#000000</item>\n        <item name=\"android:navigationBarColor\">#000000</item>\n        <item name=\"android:windowBackground\">#050505</item>\n    </style>\n</resources>\n"
   },
   {
+    "path": "app/src/main/res/values/ic_launcher_background.xml",
+    "name": "ic_launcher_background.xml (app/src/main/res/values)",
+    "language": "xml",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#000000</color>\n</resources>\n"
+  },
+  {
+    "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "name": "ic_launcher.xml (app/src/main/res/mipmap-anydpi-v26)",
+    "language": "xml",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@color/ic_launcher_background\" />\n    <foreground android:drawable=\"@drawable/ic_launcher_foreground\" />\n</adaptive-icon>\n"
+  },
+  {
+    "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "name": "ic_launcher_round.xml (app/src/main/res/mipmap-anydpi-v26)",
+    "language": "xml",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@color/ic_launcher_background\" />\n    <foreground android:drawable=\"@drawable/ic_launcher_foreground\" />\n</adaptive-icon>\n"
+  },
+  {
     "path": "app/src/test/java/com/rydecam/app/BillingAndHardwareCapabilityTest.kt",
     "name": "BillingAndHardwareCapabilityTest.kt (app/src/test/java/com/rydecam/app)",
     "language": "kotlin",

@@ -40,6 +40,31 @@ export const AndroidProjectExplorer: React.FC<AndroidProjectExplorerProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const renderIconVariant = async (
+    img: HTMLImageElement,
+    canvasSize: number,
+    drawSize: number,
+    circularMask: boolean
+  ): Promise<Blob | null> => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasSize;
+    canvas.height = canvasSize;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    if (circularMask) {
+      ctx.beginPath();
+      ctx.arc(canvasSize / 2, canvasSize / 2, canvasSize / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+    }
+
+    const offset = (canvasSize - drawSize) / 2;
+    ctx.drawImage(img, offset, offset, drawSize, drawSize);
+
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
+  };
+
   const handleDownloadZip = async () => {
     setIsZipping(true);
     try {
@@ -50,17 +75,45 @@ export const AndroidProjectExplorer: React.FC<AndroidProjectExplorerProps> = ({
         zip.file(file.path, file.content);
       }
 
-      // Add high-resolution launcher icon into Android res drawables
+      // Generate complete mipmap densities (ic_launcher + ic_launcher_round) and adaptive foreground
       try {
         const iconRes = await fetch('/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png');
         if (iconRes.ok) {
           const iconBlob = await iconRes.blob();
-          zip.file('app/src/main/res/mipmap-xxhdpi/ic_launcher.png', iconBlob);
-          zip.file('app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', iconBlob);
-          zip.file('app/src/main/res/drawable/ic_launcher.png', iconBlob);
+          const iconUrl = URL.createObjectURL(iconBlob);
+          try {
+            const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+              const image = new Image();
+              image.onload = () => resolve(image);
+              image.onerror = reject;
+              image.src = iconUrl;
+            });
+
+            const densities: Array<{ dir: string; size: number }> = [
+              { dir: 'mipmap-mdpi', size: 48 },
+              { dir: 'mipmap-hdpi', size: 72 },
+              { dir: 'mipmap-xhdpi', size: 96 },
+              { dir: 'mipmap-xxhdpi', size: 144 },
+              { dir: 'mipmap-xxxhdpi', size: 192 }
+            ];
+
+            for (const { dir, size } of densities) {
+              const squarePng = await renderIconVariant(img, size, size, false);
+              const roundPng = await renderIconVariant(img, size, size, true);
+              if (squarePng) zip.file(`app/src/main/res/${dir}/ic_launcher.png`, squarePng);
+              if (roundPng) zip.file(`app/src/main/res/${dir}/ic_launcher_round.png`, roundPng);
+            }
+
+            const foregroundPng = await renderIconVariant(img, 432, 288, false);
+            if (foregroundPng) {
+              zip.file('app/src/main/res/drawable-nodpi/ic_launcher_foreground.png', foregroundPng);
+            }
+          } finally {
+            URL.revokeObjectURL(iconUrl);
+          }
         }
       } catch (iconErr) {
-        console.warn('Could not bundle icon binary into ZIP', iconErr);
+        console.warn('Could not bundle icon binaries into ZIP', iconErr);
       }
 
       // Add standard gradle wrapper properties
@@ -88,7 +141,6 @@ validateDistributionUrl=true`);
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Failed to create ZIP', err);
-      alert('Error creating project ZIP. Please try again.');
     } finally {
       setIsZipping(false);
     }
