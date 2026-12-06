@@ -1,7 +1,16 @@
 package com.rydecam.app.ui.screens
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
+import android.util.Log
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
+import androidx.camera.video.Quality
+import androidx.camera.video.QualitySelector
+import androidx.camera.video.Recorder
+import androidx.camera.video.VideoCapture
+import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -24,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
@@ -33,15 +41,17 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,14 +67,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.ui.MainActivity
 import com.rydecam.app.ui.theme.AccentAmber
-import com.rydecam.app.ui.theme.RydeCamBlack
-import com.rydecam.app.ui.theme.RydeCamSurface
 import com.rydecam.app.ui.theme.HudCyan
 import com.rydecam.app.ui.theme.RecRed
+import com.rydecam.app.ui.theme.RydeCamBlack
+import com.rydecam.app.ui.theme.RydeCamSurface
 import com.rydecam.app.ui.theme.SpeedometerGreen
 import com.rydecam.app.ui.theme.TextMuted
 
@@ -72,6 +84,8 @@ import com.rydecam.app.ui.theme.TextMuted
 fun MainRecordingScreen(
     activity: MainActivity,
     service: DashcamRecordingService?,
+    hasCameraPermission: Boolean,
+    onRequestPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenNavigationCompanion: () -> Unit
@@ -86,6 +100,72 @@ fun MainRecordingScreen(
     val gForce = service?.incidentDetector?.currentGForce?.collectAsState()?.value ?: 1.0f
 
     var showStopConfirmation by remember { mutableStateOf(false) }
+    var cameraErrorText by remember { mutableStateOf<String?>(null) }
+    var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
+
+    val previewView = remember(activity) {
+        PreviewView(activity).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+    }
+
+    // Bind live CameraX Preview + VideoCapture whenever camera permission or resolution changes
+    DisposableEffect(hasCameraPermission, prefs.videoResolution) {
+        var boundProvider: ProcessCameraProvider? = null
+        if (hasCameraPermission) {
+            val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
+            cameraProviderFuture.addListener({
+                try {
+                    val provider = cameraProviderFuture.get()
+                    boundProvider = provider
+
+                    val preview = Preview.Builder().build().apply {
+                        surfaceProvider = previewView.surfaceProvider
+                    }
+
+                    val targetQuality = if (prefs.videoResolution == "4K") Quality.UHD else Quality.FHD
+                    val qualitySelector = QualitySelector.fromOrderedList(
+                        listOf(targetQuality, Quality.FHD, Quality.HD),
+                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                    )
+                    val recorder = Recorder.Builder()
+                        .setQualitySelector(qualitySelector)
+                        .build()
+                    val videoCapture = VideoCapture.withOutput(recorder)
+
+                    provider.unbindAll()
+                    provider.bindToLifecycle(
+                        activity,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        videoCapture
+                    )
+
+                    activeVideoCapture = videoCapture
+                    cameraErrorText = null
+                } catch (e: Exception) {
+                    Log.e("MainRecordingScreen", "CameraX bind failed", e)
+                    cameraErrorText = "Camera unavailable: ${e.localizedMessage ?: "hardware error"}"
+                }
+            }, ContextCompat.getMainExecutor(activity))
+        } else {
+            activeVideoCapture = null
+        }
+
+        onDispose {
+            try {
+                boundProvider?.unbindAll()
+            } catch (_: Exception) {
+            }
+            activeVideoCapture = null
+        }
+    }
+
+    // Ensure SegmentedRecorder always receives the active CameraX VideoCapture once service binds
+    LaunchedEffect(service, activeVideoCapture) {
+        service?.segmentedRecorder?.attachVideoCapture(activeVideoCapture)
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "rec_blink")
     val recAlpha by infiniteTransition.animateFloat(
@@ -100,29 +180,70 @@ fun MainRecordingScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(RydeCamBlack)) {
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF0F172A), Color(0xFF020617))
+        // LIVE CAMERAX ROAD VIEWFINDER
+        if (hasCameraPermission) {
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier.fillMaxSize()
+            )
+            if (cameraErrorText != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 96.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.75f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = cameraErrorText ?: "",
+                        color = AccentAmber,
+                        fontSize = 11.sp
                     )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "RYDECAM ROAD FEED",
-                    color = Color.White.copy(alpha = 0.2f),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-                Text(
-                    text = "CameraX 1080p continuous stream active",
-                    color = Color.White.copy(alpha = 0.15f),
-                    fontSize = 12.sp
-                )
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color(0xFF0F172A), Color(0xFF020617))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VideocamOff,
+                        contentDescription = "Camera permission needed",
+                        tint = AccentAmber,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "CAMERA & GPS PERMISSION REQUIRED",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Grant camera and location permissions to preview live road video and record segments.",
+                        color = TextMuted,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = onRequestPermissions,
+                        colors = ButtonDefaults.buttonColors(containerColor = HudCyan)
+                    ) {
+                        Text("Grant Permissions", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
 
@@ -219,7 +340,7 @@ fun MainRecordingScreen(
             }
             Spacer(modifier = Modifier.height(4.dp))
             LinearProgressIndicator(
-                progress = storageStats.usagePercentage,
+                progress = { storageStats.usagePercentage },
                 modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                 color = if (storageStats.usagePercentage > 0.9f) AccentAmber else HudCyan,
                 trackColor = Color.White.copy(alpha = 0.1f)
@@ -340,6 +461,8 @@ fun MainRecordingScreen(
                         .clickable {
                             if (isRecording) {
                                 showStopConfirmation = true
+                            } else if (!hasCameraPermission) {
+                                onRequestPermissions()
                             } else {
                                 val intent = Intent(activity, DashcamRecordingService::class.java).apply {
                                     action = DashcamRecordingService.ACTION_START_RECORDING
@@ -347,7 +470,7 @@ fun MainRecordingScreen(
                                     putExtra(DashcamRecordingService.EXTRA_SEGMENT_MINUTES, prefs.segmentLengthMinutes)
                                     putExtra(DashcamRecordingService.EXTRA_AUDIO_ENABLED, prefs.audioRecordingEnabled)
                                 }
-                                activity.startService(intent)
+                                ContextCompat.startForegroundService(activity, intent)
                             }
                         },
                     contentAlignment = Alignment.Center

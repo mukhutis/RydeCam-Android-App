@@ -29,6 +29,23 @@
     <!-- Google Play Billing -->
     <uses-permission android:name="com.android.vending.BILLING" />
 
+    <!-- Android 11+ (API 30+) Package Visibility for Companion Navigation Apps -->
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.waze" />
+        <package android:name="com.here.app.maps" />
+        <package android:name="net.osmand" />
+        <package android:name="com.mapfactor.navigator" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+    </queries>
+
     <application
         android:name=".RydeCamApplication"
         android:allowBackup="true"
@@ -59,6 +76,17 @@
             android:name=".recording.DashcamRecordingService"
             android:exported="false"
             android:foregroundServiceType="camera|location" />
+
+        <!-- FileProvider for sharing recorded video clips -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

@@ -1,10 +1,12 @@
 package com.rydecam.app.recording
 
+import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.Build
@@ -12,6 +14,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.camera.VideoResolution
 import com.rydecam.app.incident.GSensorIncidentDetector
@@ -73,7 +76,9 @@ class DashcamRecordingService : Service() {
 
         acquireWakeLock()
         incidentDetector.startMonitoring()
-        gpsSpeedProvider.startTracking()
+        if (gpsSpeedProvider.hasLocationPermission()) {
+            gpsSpeedProvider.startTracking()
+        }
 
         serviceScope.launch {
             incidentDetector.incidentEvents.collectLatest { incidentEvent ->
@@ -111,14 +116,22 @@ class DashcamRecordingService : Service() {
                 val segmentMin = intent.getIntExtra(EXTRA_SEGMENT_MINUTES, 2)
                 val audio = intent.getBooleanExtra(EXTRA_AUDIO_ENABLED, false)
 
+                if (gpsSpeedProvider.hasLocationPermission()) {
+                    gpsSpeedProvider.startTracking()
+                }
+
                 startForegroundNotification()
 
                 serviceScope.launch {
-                    segmentedRecorder.startRecording(
+                    val started = segmentedRecorder.startRecording(
                         segmentMinutes = segmentMin,
                         resolution = if (is4k) VideoResolution.UHD_4K else VideoResolution.FHD_1080P,
                         audioEnabled = audio
                     )
+                    if (!started) {
+                        Log.w(tag, "Recording could not start; stopping foreground state.")
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                    }
                 }
             }
             ACTION_STOP_RECORDING -> {
@@ -150,17 +163,48 @@ class DashcamRecordingService : Service() {
     private fun startForegroundNotification() {
         val notification = buildNotification("RydeCam Recording Active", "Continuous road video in background")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
+            val hasCamera = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+            val hasLocation = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+            var serviceTypes = 0
+            if (hasCamera) {
+                serviceTypes = serviceTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            }
+            if (hasLocation) {
+                serviceTypes = serviceTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            }
+
+            try {
+                if (serviceTypes != 0) {
+                    startForeground(NOTIFICATION_ID, notification, serviceTypes)
+                } else {
+                    Log.w(tag, "No camera or location permission granted for foreground service.")
+                }
+            } catch (e: SecurityException) {
+                Log.e(tag, "Foreground service permission denied by OS", e)
+            }
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
     }
 
     private fun updateForegroundNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val canNotify = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!canNotify) return
+        }
         val elapsed = segmentedRecorder.totalRecordingDurationSec.value
         val minutes = elapsed / 60
         val seconds = elapsed % 60
@@ -169,7 +213,11 @@ class DashcamRecordingService : Service() {
 
         val notification = buildNotification("RydeCam Dashcam", content)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        manager.notify(NOTIFICATION_ID, notification)
+        try {
+            manager.notify(NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            Log.w(tag, "Notification update skipped", e)
+        }
     }
 
     private fun buildNotification(title: String, content: String): Notification {

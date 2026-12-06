@@ -11,21 +11,20 @@ import android.os.Bundle
 import android.os.IBinder
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.ui.dialogs.PaywallDialog
 import com.rydecam.app.ui.dialogs.SplitScreenGuideDialog
@@ -36,14 +35,20 @@ import com.rydecam.app.ui.theme.RydeCamTheme
 
 class MainActivity : ComponentActivity() {
 
-    private var recordingService: DashcamRecordingService? = null
+    private var recordingService by mutableStateOf<DashcamRecordingService?>(null)
+    private var hasCameraPermission by mutableStateOf(false)
+    private var hasLocationPermission by mutableStateOf(false)
     private var isBound = false
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as DashcamRecordingService.LocalBinder
-            recordingService = binder.getService()
+            val boundService = binder.getService()
+            recordingService = boundService
             isBound = true
+            if (hasLocationPermission) {
+                boundService.gpsSpeedProvider.startTracking()
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -54,15 +59,18 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val cameraGranted = permissions[Manifest.permission.CAMERA] ?: false
-        val locationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
+    ) { _ ->
+        refreshPermissionStates()
+        if (hasLocationPermission) {
+            recordingService?.gpsSpeedProvider?.startTracking()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        refreshPermissionStates()
         requestRequiredPermissions()
 
         val intent = Intent(this, DashcamRecordingService::class.java)
@@ -74,10 +82,40 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavigation(activity = this, recordingService = recordingService)
+                    AppNavigation(
+                        activity = this,
+                        recordingService = recordingService,
+                        hasCameraPermission = hasCameraPermission,
+                        onRequestPermissions = { requestRequiredPermissions() }
+                    )
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionStates()
+        if (hasLocationPermission) {
+            recordingService?.gpsSpeedProvider?.startTracking()
+        }
+    }
+
+    private fun refreshPermissionStates() {
+        hasCameraPermission = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val fine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        hasLocationPermission = fine || coarse
     }
 
     private fun requestRequiredPermissions() {
@@ -109,26 +147,41 @@ enum class Screen {
 }
 
 @Composable
-fun AppNavigation(activity: MainActivity, recordingService: DashcamRecordingService?) {
+fun AppNavigation(
+    activity: MainActivity,
+    recordingService: DashcamRecordingService?,
+    hasCameraPermission: Boolean,
+    onRequestPermissions: () -> Unit
+) {
     var currentScreen by remember { mutableStateOf(Screen.MAIN) }
     var showPaywall by remember { mutableStateOf(false) }
     var showSplitScreenGuide by remember { mutableStateOf(false) }
 
-    when (currentScreen) {
-        Screen.MAIN -> MainRecordingScreen(
+    BackHandler(enabled = currentScreen != Screen.MAIN) {
+        currentScreen = Screen.MAIN
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        MainRecordingScreen(
             activity = activity,
             service = recordingService,
+            hasCameraPermission = hasCameraPermission,
+            onRequestPermissions = onRequestPermissions,
             onOpenSettings = { currentScreen = Screen.SETTINGS },
             onOpenLibrary = { currentScreen = Screen.LIBRARY },
             onOpenNavigationCompanion = { showSplitScreenGuide = true }
         )
-        Screen.SETTINGS -> SettingsScreen(
-            onNavigateBack = { currentScreen = Screen.MAIN },
-            onTriggerPaywall = { showPaywall = true }
-        )
-        Screen.LIBRARY -> LibraryScreen(
-            onNavigateBack = { currentScreen = Screen.MAIN }
-        )
+
+        when (currentScreen) {
+            Screen.MAIN -> Unit
+            Screen.SETTINGS -> SettingsScreen(
+                onNavigateBack = { currentScreen = Screen.MAIN },
+                onTriggerPaywall = { showPaywall = true }
+            )
+            Screen.LIBRARY -> LibraryScreen(
+                onNavigateBack = { currentScreen = Screen.MAIN }
+            )
+        }
     }
 
     if (showPaywall) {

@@ -1,12 +1,22 @@
 package com.rydecam.app.recording
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.Recorder
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoCapture
+import androidx.camera.video.VideoRecordEvent
+import androidx.core.content.ContextCompat
 import com.rydecam.app.camera.VideoResolution
 import com.rydecam.app.database.RecordingDao
 import com.rydecam.app.database.RecordingEntity
 import com.rydecam.app.location.GpsTelemetry
 import com.rydecam.app.storage.StorageQuotaManager
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +28,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,6 +56,11 @@ class SegmentedRecorder(
     private var activeRecordingJob: Job? = null
     private var tickerJob: Job? = null
 
+    @Volatile
+    private var videoCapture: VideoCapture<Recorder>? = null
+    private var activeVideoRecording: Recording? = null
+    private var finalizeDeferred: CompletableDeferred<Unit>? = null
+
     private var currentSegmentFile: File? = null
     private var segmentStartTimeMillis: Long = 0L
     private var segmentLengthMinutes: Int = 2
@@ -53,6 +69,13 @@ class SegmentedRecorder(
 
     private val speedReadings = mutableListOf<Double>()
     private var currentTelemetry: GpsTelemetry = GpsTelemetry()
+
+    fun attachVideoCapture(capture: VideoCapture<Recorder>?) {
+        videoCapture = capture
+        if (capture != null && _isRecording.value && activeVideoRecording == null && currentSegmentFile != null) {
+            startCameraRecordingForFile(currentSegmentFile!!)
+        }
+    }
 
     fun updateTelemetry(telemetry: GpsTelemetry) {
         currentTelemetry = telemetry
@@ -122,14 +145,20 @@ class SegmentedRecorder(
     }
 
     private suspend fun rotateToNextSegment() {
-        Log.d(tag, "Segment length reached ($segmentLengthMinutes min). Rotating segment...")
-        finalizeCurrentSegment()
-        val hasSpace = storageQuotaManager.ensureSpaceForNextSegment()
-        if (hasSpace && _isRecording.value) {
-            startNewSegment()
-        } else {
-            Log.e(tag, "Storage space exhausted during rotation. Safely terminating recording.")
-            stopRecording()
+        mutex.withLock<Unit> {
+            if (!_isRecording.value) return@withLock
+            Log.d(tag, "Segment length reached ($segmentLengthMinutes min). Rotating segment...")
+            finalizeCurrentSegment()
+            val hasSpace = storageQuotaManager.ensureSpaceForNextSegment()
+            if (hasSpace && _isRecording.value) {
+                startNewSegment()
+            } else {
+                Log.e(tag, "Storage space exhausted during rotation. Safely terminating recording.")
+                tickerJob?.cancel()
+                activeRecordingJob?.cancel()
+                _isRecording.value = false
+                _currentSegmentDurationSec.value = 0
+            }
         }
     }
 
@@ -145,11 +174,81 @@ class SegmentedRecorder(
         _currentSegmentDurationSec.value = 0
         speedReadings.clear()
 
+        startCameraRecordingForFile(file)
         Log.d(tag, "Started writing segment: ${file.absolutePath}")
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startCameraRecordingForFile(file: File) {
+        val capture = videoCapture
+        if (capture == null) {
+            Log.w(tag, "CameraX VideoCapture not yet bound; tracking segment metadata until camera attaches.")
+            return
+        }
+
+        try {
+            activeVideoRecording?.stop()
+        } catch (_: Exception) {
+        }
+
+        val deferred = CompletableDeferred<Unit>()
+        finalizeDeferred = deferred
+
+        val outputOptions = FileOutputOptions.Builder(file).build()
+        val pendingRecording = capture.output.prepareRecording(context, outputOptions).apply {
+            val hasAudioPerm = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (isAudioEnabled && hasAudioPerm) {
+                withAudioEnabled()
+            }
+        }
+
+        try {
+            activeVideoRecording = pendingRecording.start(ContextCompat.getMainExecutor(context)) { recordEvent ->
+                when (recordEvent) {
+                    is VideoRecordEvent.Start -> {
+                        Log.d(tag, "CameraX MP4 recording started: ${file.name}")
+                    }
+                    is VideoRecordEvent.Finalize -> {
+                        if (recordEvent.hasError()) {
+                            Log.e(tag, "CameraX finalize error (${recordEvent.error}): ${recordEvent.cause?.message}")
+                        } else {
+                            Log.d(tag, "CameraX MP4 finalized cleanly: ${file.name}")
+                        }
+                        deferred.complete(Unit)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Failed to start CameraX recording for ${file.name}", e)
+            deferred.complete(Unit)
+            activeVideoRecording = null
+        }
     }
 
     private suspend fun finalizeCurrentSegment() {
         val file = currentSegmentFile ?: return
+
+        val recording = activeVideoRecording
+        val deferred = finalizeDeferred
+        if (recording != null) {
+            try {
+                recording.stop()
+                if (deferred != null) {
+                    withTimeoutOrNull(1500L) {
+                        deferred.await()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(tag, "Error stopping CameraX recording cleanly", e)
+            } finally {
+                activeVideoRecording = null
+                finalizeDeferred = null
+            }
+        }
+
         val startTime = segmentStartTimeMillis
         val endTime = System.currentTimeMillis()
         val durationSec = ((endTime - startTime) / 1000).toInt().coerceAtLeast(1)
