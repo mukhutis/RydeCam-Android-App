@@ -402,6 +402,69 @@ fun SettingsScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // SECTION 5: COMPANION NAVIGATION APP
+            SectionHeader(title = "COMPANION NAVIGATION APP")
+            Text(
+                text = "Tap the NAV icon on the HUD to toggle your selected navigation app into split-screen view or hide it back into the background.",
+                color = TextMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val navManager = androidx.compose.runtime.remember(context) {
+                com.rydecam.app.navigation.NavigationCompanionManager(context)
+            }
+            val navApps = androidx.compose.runtime.remember { navManager.getInstalledNavigationApps() }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(RydeCamSurface)
+            ) {
+                navApps.forEachIndexed { index, navApp ->
+                    val isSelected = prefs.companionNavPackage == navApp.packageName
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                scope.launch {
+                                    app.preferencesRepository.updateCompanionNavPackage(navApp.packageName)
+                                }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = null
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = navApp.appName,
+                                    color = Color.White,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                                Text(
+                                    text = if (navApp.isInstalled) "Installed on device" else "Not installed",
+                                    color = if (navApp.isInstalled) SpeedometerGreen else TextMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                    if (index < navApps.size - 1) {
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
         }
     }

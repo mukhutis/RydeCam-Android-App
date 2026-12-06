@@ -498,7 +498,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
     };
   }, [useRealCamera, speedKmh, speedUnit, driveSide, trafficSide, isRhd, isLeftTraffic, tripDistanceKm, activeSpeedLimitKmh, onSignRecognized, batteryLevel, isCharging, nightModeEnabled]);
 
-  // Handle window resizing for sharp canvas
+  // Handle window and split-screen container resizing for sharp canvas
   useEffect(() => {
     const handleResize = () => {
       if (canvasRef.current) {
@@ -508,8 +508,18 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
     };
     handleResize();
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && canvasRef.current?.parentElement) {
+      observer = new ResizeObserver(() => handleResize());
+      observer.observe(canvasRef.current.parentElement);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+    };
+  }, [useRealCamera]);
 
   return (
     <div className="relative w-full h-full bg-neutral-950 overflow-hidden select-none">

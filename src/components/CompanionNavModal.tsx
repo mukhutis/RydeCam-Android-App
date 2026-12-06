@@ -20,6 +20,9 @@ interface CompanionNavModalProps {
   onClose: () => void;
   selectedNavApp: string;
   onSelectNavApp: (appKey: string) => void;
+  destination?: string;
+  onDestinationChange?: (dest: string) => void;
+  onOpenSplitScreen?: () => void;
   driveSide?: DriveSideOption;
   onToggleDriveSide?: () => void;
   trafficSide?: TrafficSideOption;
@@ -33,6 +36,9 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
   onClose,
   selectedNavApp,
   onSelectNavApp,
+  destination: controlledDestination,
+  onDestinationChange,
+  onOpenSplitScreen,
   driveSide = 'LHD',
   onToggleDriveSide,
   trafficSide = 'RIGHT',
@@ -40,7 +46,12 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
   nightModeEnabled = false,
   speedUnit = 'KMH'
 }) => {
-  const [destination, setDestination] = useState('');
+  const [localDestination, setLocalDestination] = useState('');
+  const destination = controlledDestination !== undefined ? controlledDestination : localDestination;
+  const setDestination = (val: string) => {
+    setLocalDestination(val);
+    if (onDestinationChange) onDestinationChange(val);
+  };
 
   if (!isOpen) return null;
 
@@ -448,6 +459,23 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
                   }`}
                 />
               </div>
+              {onOpenSplitScreen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenSplitScreen();
+                    onClose();
+                  }}
+                  className={`px-3.5 py-2 font-bold text-xs rounded-xl border transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+                    nightModeEnabled
+                      ? 'bg-neutral-900 hover:bg-neutral-800 border-amber-500/70 text-amber-300'
+                      : 'bg-neutral-900 hover:bg-neutral-800 border-cyan-500/70 text-cyan-300'
+                  }`}
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Open Split Screen</span>
+                </button>
+              )}
               <a
                 href={launchUrl}
                 target="_blank"

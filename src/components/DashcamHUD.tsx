@@ -114,8 +114,14 @@ export interface DashcamHUDProps {
   onOpenLibrary: () => void;
   /** Callback to open cockpit configuration and sensor settings modal */
   onOpenSettings: () => void;
-  /** Callback to launch third-party navigation companion (Google Maps / Waze) */
+  /** Callback to launch/open companion navigation modal/config */
   onOpenNavCompanion: () => void;
+  /** True when split-screen navigation pane is actively shown alongside the dashcam */
+  isNavSplitVisible?: boolean;
+  /** True when a companion navigation session exists in background while hidden */
+  hasBackgroundNavSession?: boolean;
+  /** Callback to toggle companion nav split-screen visibility */
+  onToggleNavSplit?: () => void;
   /** Callback to open the native Android Kotlin/Compose project files explorer */
   onOpenProjectExplorer: () => void;
   /** Callback to open the automated test suite runner modal */
@@ -168,6 +174,9 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
   onOpenLibrary,
   onOpenSettings,
   onOpenNavCompanion,
+  isNavSplitVisible = false,
+  hasBackgroundNavSession = false,
+  onToggleNavSplit,
   onOpenProjectExplorer,
   onOpenTestRunner
 }) => {
@@ -752,16 +761,41 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           isRhd ? 'flex-row-reverse' : 'flex-row'
         }`}>
 
-          {/* Navigation Companion Button */}
+          {/* Navigation Companion Toggle Button (Opens / brings split-screen nav or hides in background) */}
           <button
-            onClick={onOpenNavCompanion}
-            className={`flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl border transition ${
-              nightModeEnabled
-                ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/60 text-amber-400 hover:text-amber-300'
-                : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-cyan-400'
+            onClick={onToggleNavSplit || onOpenNavCompanion}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              onOpenNavCompanion();
+            }}
+            className={`relative flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl border transition ${
+              isNavSplitVisible
+                ? nightModeEnabled
+                  ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
+                  : 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-lg shadow-cyan-500/25'
+                : nightModeEnabled
+                  ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/60 text-amber-400 hover:text-amber-300'
+                  : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-cyan-400'
             }`}
-            title="Companion Navigation & Split Screen"
+            title={
+              isNavSplitVisible
+                ? 'Nav visible in split screen (Click to hide in background · Right-click for app selector)'
+                : hasBackgroundNavSession
+                  ? 'Nav running in background (Click to bring back in split screen · Right-click for app selector)'
+                  : 'Open selected navigation in split screen (Right-click for app selector)'
+            }
           >
+            {(isNavSplitVisible || hasBackgroundNavSession) && (
+              <span
+                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
+                  isNavSplitVisible
+                    ? nightModeEnabled
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-cyan-400 animate-pulse'
+                    : 'bg-emerald-400'
+                }`}
+              />
+            )}
             <Map className="w-5 h-5" />
             <span className="text-[9px] font-bold tracking-wider">NAV</span>
           </button>

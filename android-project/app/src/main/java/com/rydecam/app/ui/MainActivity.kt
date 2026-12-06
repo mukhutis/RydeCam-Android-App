@@ -1,14 +1,17 @@
 package com.rydecam.app.ui
 
 import android.Manifest
+import android.app.PictureInPictureParams
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -38,6 +41,9 @@ class MainActivity : ComponentActivity() {
     private var recordingService by mutableStateOf<DashcamRecordingService?>(null)
     private var hasCameraPermission by mutableStateOf(false)
     private var hasLocationPermission by mutableStateOf(false)
+    private var isInSplitScreen by mutableStateOf(false)
+    private var isNavSplitVisible by mutableStateOf(false)
+    private var isLaunchingCompanionNav = false
     private var isBound = false
 
     private val serviceConnection = object : ServiceConnection {
@@ -71,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         refreshPermissionStates()
+        isInSplitScreen = isInMultiWindowMode
         requestRequiredPermissions()
 
         val intent = Intent(this, DashcamRecordingService::class.java)
@@ -86,6 +93,10 @@ class MainActivity : ComponentActivity() {
                         activity = this,
                         recordingService = recordingService,
                         hasCameraPermission = hasCameraPermission,
+                        isInSplitScreen = isInSplitScreen,
+                        isNavSplitVisible = isNavSplitVisible,
+                        onSetNavLaunching = { isLaunchingCompanionNav = true },
+                        onNavVisibilityChanged = { visible -> isNavSplitVisible = visible },
                         onRequestPermissions = { requestRequiredPermissions() }
                     )
                 }
@@ -96,9 +107,51 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionStates()
+        isInSplitScreen = isInMultiWindowMode
+        isLaunchingCompanionNav = false
+        if (!isInMultiWindowMode && isNavSplitVisible) {
+            // Returning fullscreen to RydeCam places companion nav back in background
+            isNavSplitVisible = false
+        }
         if (hasLocationPermission) {
             recordingService?.gpsSpeedProvider?.startTracking()
         }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        isInSplitScreen = isInMultiWindowMode
+        if (!isInMultiWindowMode) {
+            isNavSplitVisible = false
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (!isInPictureInPictureMode && !isInMultiWindowMode) {
+            isNavSplitVisible = false
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val isRecActive = recordingService?.segmentedRecorder?.isRecording?.value == true
+        val shouldEnterPip = (isLaunchingCompanionNav || isRecActive) &&
+            !isInMultiWindowMode &&
+            hasCameraPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+        if (shouldEnterPip) {
+            try {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            } catch (_: Exception) {
+            }
+        }
+        isLaunchingCompanionNav = false
     }
 
     private fun refreshPermissionStates() {
@@ -151,6 +204,10 @@ fun AppNavigation(
     activity: MainActivity,
     recordingService: DashcamRecordingService?,
     hasCameraPermission: Boolean,
+    isInSplitScreen: Boolean,
+    isNavSplitVisible: Boolean,
+    onSetNavLaunching: () -> Unit,
+    onNavVisibilityChanged: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.MAIN) }
@@ -166,6 +223,10 @@ fun AppNavigation(
             activity = activity,
             service = recordingService,
             hasCameraPermission = hasCameraPermission,
+            isInSplitScreen = isInSplitScreen,
+            isNavSplitVisible = isNavSplitVisible,
+            onSetNavLaunching = onSetNavLaunching,
+            onNavVisibilityChanged = onNavVisibilityChanged,
             onRequestPermissions = onRequestPermissions,
             onOpenSettings = { currentScreen = Screen.SETTINGS },
             onOpenLibrary = { currentScreen = Screen.LIBRARY },
@@ -194,6 +255,10 @@ fun AppNavigation(
     if (showSplitScreenGuide) {
         SplitScreenGuideDialog(
             context = activity,
+            onNavOpened = {
+                onSetNavLaunching()
+                onNavVisibilityChanged(true)
+            },
             onDismiss = { showSplitScreenGuide = false }
         )
     }

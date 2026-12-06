@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { RoadCanvas } from './components/RoadCanvas';
 import { DashcamHUD } from './components/DashcamHUD';
+import { SplitScreenNavPane } from './components/SplitScreenNavPane';
 import { webStorage } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
 import { lightSensor } from './services/lightSensorManager';
@@ -236,6 +237,11 @@ export default function App() {
       lastUpdateTimestamp: Date.now()
     };
   });
+
+  // Companion navigation split-screen state (preserved in background when hidden)
+  const [hasNavSessionStarted, setHasNavSessionStarted] = useState(false);
+  const [isNavSplitVisible, setIsNavSplitVisible] = useState(false);
+  const [navDestination, setNavDestination] = useState('');
 
   // Modals state
   const [showGallery, setShowGallery] = useState(false);
@@ -619,66 +625,122 @@ export default function App() {
     }));
   };
 
-  return (
-    <div className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${
-      isNightModeEffective ? 'bg-black' : 'bg-neutral-950'
-    }`}>
-      {/* 1. Live Road Canvas / Camera Preview */}
-      <RoadCanvas
-        speedKmh={telemetry.speedKmh}
-        speedUnit={settings.speedUnit}
-        driveSide={settings.driveSide || 'LHD'}
-        trafficSide={settings.trafficSide || 'RIGHT'}
-        tripDistanceKm={telemetry.tripDistanceKm}
-        activeSpeedLimitKmh={detectedSpeedLimit.limitKmh}
-        batteryLevel={batteryLevel}
-        isCharging={isCharging}
-        nightModeEnabled={isNightModeEffective}
-        onSignRecognized={handleSignRecognized}
-        isRecording={isRecording}
-        isDualCameraActive={settings.frontCameraEnabled && entitlements.canUseFrontCamera}
-      />
+  // Toggle companion navigation visibility: open/bring to split screen or hide in background
+  const handleToggleNavSplit = () => {
+    if (!hasNavSessionStarted) {
+      setHasNavSessionStarted(true);
+      setIsNavSplitVisible(true);
+    } else if (!isNavSplitVisible) {
+      setIsNavSplitVisible(true);
+    } else {
+      setIsNavSplitVisible(false);
+    }
+  };
 
-      {/* 2. Automotive HUD Overlay & Cockpit Controls */}
-      <DashcamHUD
-        isRecording={isRecording}
-        recordingElapsedSec={recordingElapsedSec}
-        telemetry={telemetry}
-        storageStats={storageStats}
-        resolution={settings.videoResolution}
-        isAudioEnabled={settings.audioRecordingEnabled}
-        speedUnit={settings.speedUnit}
-        driveSide={settings.driveSide || 'LHD'}
-        trafficSide={settings.trafficSide || 'RIGHT'}
-        currentGForce={currentGForce}
-        activeIncidentMessage={activeIncidentMessage}
-        detectedSpeedLimit={detectedSpeedLimit}
-        isOverSpeed={isOverSpeed}
-        overspeedAmount={overspeedAmount}
-        speedLimitBeepEnabled={settings.speedLimitBeepEnabled}
-        tsrDetectionNotice={tsrDetectionNotice}
-        batteryLevel={batteryLevel}
-        isCharging={isCharging}
-        nightModeEnabled={isNightModeEffective}
-        nightModePreference={settings.nightModePreference || 'AUTO'}
-        ambientLight={ambientLight}
-        onToggleNightMode={handleToggleNightMode}
-        onToggleDriveSide={handleToggleDriveSide}
-        onToggleTrafficSide={handleToggleTrafficSide}
-        onToggleCharging={handleToggleCharging}
-        onToggleRecording={() => setIsRecording(prev => !prev)}
-        onToggleSpeedUnit={handleToggleSpeedUnit}
-        onResetTrip={handleResetTrip}
-        onToggleBeepSound={handleToggleBeepSound}
-        onCycleSpeedLimit={handleCycleSpeedLimit}
-        onTriggerManualLock={handleTriggerManualLock}
-        onSimulateShock={(g, label) => handleShockDetected(g, label)}
-        onOpenLibrary={() => setShowGallery(true)}
-        onOpenSettings={() => setShowSettings(true)}
-        onOpenNavCompanion={() => setShowNavCompanion(true)}
-        onOpenProjectExplorer={() => setShowProjectExplorer(true)}
-        onOpenTestRunner={() => setShowTestRunner(true)}
-      />
+  const isRhd = (settings.driveSide || 'LHD') === 'RHD';
+
+  return (
+    <div
+      className={`relative w-screen h-screen overflow-hidden font-sans flex flex-col transition-colors duration-500 ${
+        isRhd ? 'md:flex-row-reverse' : 'md:flex-row'
+      } ${isNightModeEffective ? 'bg-black' : 'bg-neutral-950'}`}
+    >
+      {/* Persistent Companion Navigation Pane (stays mounted in background once opened) */}
+      {hasNavSessionStarted && (
+        <div
+          aria-hidden={!isNavSplitVisible}
+          className={
+            isNavSplitVisible
+              ? `w-full h-[45%] md:h-full md:w-[44%] lg:w-[42%] shrink-0 overflow-hidden z-20 ${
+                  isNightModeEffective ? 'border-amber-950/80' : 'border-neutral-800'
+                } ${isRhd ? 'border-b md:border-b-0 md:border-l' : 'border-b md:border-b-0 md:border-r'}`
+              : 'hidden'
+          }
+        >
+          <SplitScreenNavPane
+            selectedNavApp={settings.companionNavApp}
+            destination={navDestination}
+            onDestinationChange={setNavDestination}
+            latitude={telemetry.latitude}
+            longitude={telemetry.longitude}
+            speedKmh={telemetry.speedKmh}
+            speedMph={telemetry.speedMph}
+            speedUnit={settings.speedUnit}
+            driveSide={settings.driveSide || 'LHD'}
+            trafficSide={settings.trafficSide || 'RIGHT'}
+            nightModeEnabled={isNightModeEffective}
+            onHideNav={() => setIsNavSplitVisible(false)}
+            onOpenNavSettings={() => setShowNavCompanion(true)}
+          />
+        </div>
+      )}
+
+      {/* Primary Dashcam Road View & HUD Container */}
+      <div
+        className={`relative overflow-hidden ${
+          isNavSplitVisible ? 'flex-1 h-[55%] md:h-full' : 'flex-1 w-full h-full'
+        }`}
+      >
+        {/* 1. Live Road Canvas / Camera Preview */}
+        <RoadCanvas
+          speedKmh={telemetry.speedKmh}
+          speedUnit={settings.speedUnit}
+          driveSide={settings.driveSide || 'LHD'}
+          trafficSide={settings.trafficSide || 'RIGHT'}
+          tripDistanceKm={telemetry.tripDistanceKm}
+          activeSpeedLimitKmh={detectedSpeedLimit.limitKmh}
+          batteryLevel={batteryLevel}
+          isCharging={isCharging}
+          nightModeEnabled={isNightModeEffective}
+          onSignRecognized={handleSignRecognized}
+          isRecording={isRecording}
+          isDualCameraActive={settings.frontCameraEnabled && entitlements.canUseFrontCamera}
+        />
+
+        {/* 2. Automotive HUD Overlay & Cockpit Controls */}
+        <DashcamHUD
+          isRecording={isRecording}
+          recordingElapsedSec={recordingElapsedSec}
+          telemetry={telemetry}
+          storageStats={storageStats}
+          resolution={settings.videoResolution}
+          isAudioEnabled={settings.audioRecordingEnabled}
+          speedUnit={settings.speedUnit}
+          driveSide={settings.driveSide || 'LHD'}
+          trafficSide={settings.trafficSide || 'RIGHT'}
+          currentGForce={currentGForce}
+          activeIncidentMessage={activeIncidentMessage}
+          detectedSpeedLimit={detectedSpeedLimit}
+          isOverSpeed={isOverSpeed}
+          overspeedAmount={overspeedAmount}
+          speedLimitBeepEnabled={settings.speedLimitBeepEnabled}
+          tsrDetectionNotice={tsrDetectionNotice}
+          batteryLevel={batteryLevel}
+          isCharging={isCharging}
+          nightModeEnabled={isNightModeEffective}
+          nightModePreference={settings.nightModePreference || 'AUTO'}
+          ambientLight={ambientLight}
+          onToggleNightMode={handleToggleNightMode}
+          onToggleDriveSide={handleToggleDriveSide}
+          onToggleTrafficSide={handleToggleTrafficSide}
+          onToggleCharging={handleToggleCharging}
+          onToggleRecording={() => setIsRecording(prev => !prev)}
+          onToggleSpeedUnit={handleToggleSpeedUnit}
+          onResetTrip={handleResetTrip}
+          onToggleBeepSound={handleToggleBeepSound}
+          onCycleSpeedLimit={handleCycleSpeedLimit}
+          onTriggerManualLock={handleTriggerManualLock}
+          onSimulateShock={(g, label) => handleShockDetected(g, label)}
+          onOpenLibrary={() => setShowGallery(true)}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenNavCompanion={() => setShowNavCompanion(true)}
+          isNavSplitVisible={isNavSplitVisible}
+          hasBackgroundNavSession={hasNavSessionStarted && !isNavSplitVisible}
+          onToggleNavSplit={handleToggleNavSplit}
+          onOpenProjectExplorer={() => setShowProjectExplorer(true)}
+          onOpenTestRunner={() => setShowTestRunner(true)}
+        />
+      </div>
 
       {/* Secondary Modals (Code-split via React.lazy for minimal initial bundle size) */}
       <Suspense fallback={null}>
@@ -737,6 +799,12 @@ export default function App() {
             onClose={() => setShowNavCompanion(false)}
             selectedNavApp={settings.companionNavApp}
             onSelectNavApp={(appKey) => setSettings(prev => ({ ...prev, companionNavApp: appKey }))}
+            destination={navDestination}
+            onDestinationChange={setNavDestination}
+            onOpenSplitScreen={() => {
+              setHasNavSessionStarted(true);
+              setIsNavSplitVisible(true);
+            }}
             driveSide={settings.driveSide || 'LHD'}
             trafficSide={settings.trafficSide || 'RIGHT'}
             onToggleDriveSide={handleToggleDriveSide}

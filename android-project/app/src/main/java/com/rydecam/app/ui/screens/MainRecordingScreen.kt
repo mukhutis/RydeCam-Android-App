@@ -16,9 +16,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +87,10 @@ fun MainRecordingScreen(
     activity: MainActivity,
     service: DashcamRecordingService?,
     hasCameraPermission: Boolean,
+    isInSplitScreen: Boolean,
+    isNavSplitVisible: Boolean,
+    onSetNavLaunching: () -> Unit,
+    onNavVisibilityChanged: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
@@ -93,6 +99,7 @@ fun MainRecordingScreen(
     val app = RydeCamApplication.instance
     val prefs by app.preferencesRepository.userPreferencesFlow.collectAsState(initial = com.rydecam.app.settings.UserPreferences())
     val storageStats by app.storageQuotaManager.storageStats.collectAsState()
+    val navManager = remember(activity) { com.rydecam.app.navigation.NavigationCompanionManager(activity) }
 
     val isRecording = service?.segmentedRecorder?.isRecording?.collectAsState()?.value ?: false
     val totalSec = service?.segmentedRecorder?.totalRecordingDurationSec?.collectAsState()?.value ?: 0L
@@ -102,6 +109,47 @@ fun MainRecordingScreen(
     var showStopConfirmation by remember { mutableStateOf(false) }
     var cameraErrorText by remember { mutableStateOf<String?>(null) }
     var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
+    var navStatusBanner by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(navStatusBanner) {
+        if (navStatusBanner != null) {
+            kotlinx.coroutines.delay(3500L)
+            navStatusBanner = null
+        }
+    }
+
+    fun handleNavToggle() {
+        val selectedPkg = prefs.companionNavPackage
+        val appName = navManager.getAppDisplayName(selectedPkg)
+        if (!isNavSplitVisible) {
+            when (navManager.openOrBringToSplitScreen(selectedPkg)) {
+                com.rydecam.app.navigation.SplitNavLaunchStatus.OPENED_OR_BROUGHT_TO_SPLIT -> {
+                    onSetNavLaunching()
+                    onNavVisibilityChanged(true)
+                    navStatusBanner = if (isInSplitScreen) {
+                        "$appName brought to split-screen"
+                    } else {
+                        "Opening $appName in split/companion view"
+                    }
+                }
+                com.rydecam.app.navigation.SplitNavLaunchStatus.APP_NOT_INSTALLED -> {
+                    navStatusBanner = "$appName not installed — choose nav app"
+                    onOpenNavigationCompanion()
+                }
+                com.rydecam.app.navigation.SplitNavLaunchStatus.FAILED -> {
+                    onOpenNavigationCompanion()
+                }
+            }
+        } else {
+            onNavVisibilityChanged(false)
+            val backgroundedCleanly = navManager.hideNavToBackground(activity)
+            navStatusBanner = if (backgroundedCleanly) {
+                "$appName hidden in background"
+            } else {
+                "Focus returned to RydeCam • Slide OS split handle to close second pane"
+            }
+        }
+    }
 
     val previewView = remember(activity) {
         PreviewView(activity).apply {
@@ -347,6 +395,26 @@ fun MainRecordingScreen(
             )
         }
 
+        // NAV TOGGLE STATUS BANNER
+        if (navStatusBanner != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 86.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.86f))
+                    .border(1.dp, HudCyan.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = navStatusBanner ?: "",
+                    color = HudCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
         // SPEEDOMETER HUD CENTER
         Box(
             modifier = Modifier
@@ -440,7 +508,9 @@ fun MainRecordingScreen(
                     icon = Icons.Default.Map,
                     label = "NAV",
                     tint = HudCyan,
-                    onClick = onOpenNavigationCompanion
+                    isActive = isNavSplitVisible,
+                    onClick = { handleNavToggle() },
+                    onLongClick = onOpenNavigationCompanion
                 )
 
                 DockIconButton(
@@ -528,26 +598,43 @@ fun MainRecordingScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DockIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     tint: Color,
     isProminent: Boolean = false,
-    onClick: () -> Unit
+    isActive: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
+    val bgColor = when {
+        isActive -> tint.copy(alpha = 0.25f)
+        isProminent -> AccentAmber.copy(alpha = 0.2f)
+        else -> RydeCamSurface
+    }
+    val borderColor = when {
+        isActive -> tint
+        isProminent -> AccentAmber
+        else -> Color.White.copy(alpha = 0.15f)
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
     ) {
         Box(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(if (isProminent) AccentAmber.copy(alpha = 0.2f) else RydeCamSurface)
+                .background(bgColor)
                 .border(
-                    width = 1.dp,
-                    color = if (isProminent) AccentAmber else Color.White.copy(alpha = 0.15f),
+                    width = if (isActive) 1.5.dp else 1.dp,
+                    color = borderColor,
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
