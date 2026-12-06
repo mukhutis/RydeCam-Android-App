@@ -136,6 +136,102 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
         <div className="flex-1 min-h-0 overflow-auto p-5">
           <div className="min-w-[460px] space-y-5">
 
+          {/* Navigation App Selector */}
+          <div>
+            <span className={`text-xs font-bold text-neutral-300 block mb-2 ${
+              isRhd ? 'text-right' : 'text-left'
+            }`}>
+              SELECT COMPANION NAVIGATION APP
+            </span>
+            <div className="space-y-2">
+              {navApps.map(app => {
+                const isActiveInSplit = activeSplitNavApp === app.id;
+                const isRunningInBackground = !isActiveInSplit && launchedNavApps.includes(app.id);
+                const isSelected = selectedNavApp === app.id;
+                const statusLabel = isActiveInSplit
+                  ? 'Launched - click to exit split view'
+                  : isRunningInBackground
+                    ? 'Launched - running in background'
+                    : 'Installed - Ready to launch';
+
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => {
+                      if (isActiveInSplit) {
+                        if (onExitSplitNav) onExitSplitNav();
+                      } else {
+                        onSelectNavApp(app.id);
+                        if (onActivateSplitNav) onActivateSplitNav(app.id);
+                      }
+                    }}
+                    className={`w-full p-3 rounded-xl border cursor-pointer transition flex items-center justify-between ${
+                      isRhd ? 'flex-row-reverse text-right' : 'flex-row text-left'
+                    } ${
+                      isActiveInSplit
+                        ? 'bg-emerald-950/50 border-emerald-400 text-white shadow-lg shadow-emerald-950/40'
+                        : isRunningInBackground
+                          ? 'bg-amber-950/35 border-amber-500/60 text-white'
+                          : isSelected
+                            ? nightModeEnabled
+                              ? 'bg-amber-950/30 border-amber-500/50 text-white'
+                              : 'bg-cyan-950/40 border-cyan-500/50 text-white'
+                            : 'bg-neutral-950/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
+                    }`}
+                  >
+                    <div>
+                      <div className={`flex items-center gap-2 ${isRhd ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <span className="text-xs font-bold">{app.name}</span>
+                        {app.id === 'google_maps' && (
+                          <span className="text-[9px] bg-neutral-800 text-cyan-300 px-1.5 py-0.5 rounded font-bold">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={`text-[11px] font-semibold mt-0.5 ${
+                          isActiveInSplit
+                            ? 'text-emerald-400'
+                            : isRunningInBackground
+                              ? 'text-amber-300'
+                              : 'text-neutral-400'
+                        }`}
+                      >
+                        {statusLabel}
+                      </p>
+                      <p className="text-[10px] text-neutral-500 font-mono mt-0.5">{app.package}</p>
+                    </div>
+
+                    <div
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                        isActiveInSplit
+                          ? 'border-emerald-400 bg-emerald-500/20'
+                          : isRunningInBackground
+                            ? 'border-amber-400 bg-amber-500/20'
+                            : isSelected
+                              ? nightModeEnabled ? 'border-amber-400 bg-amber-500/20' : 'border-cyan-400 bg-cyan-500/20'
+                              : 'border-neutral-700'
+                      }`}
+                    >
+                      {(isActiveInSplit || isRunningInBackground || isSelected) && (
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isActiveInSplit
+                              ? 'bg-emerald-400'
+                              : isRunningInBackground
+                                ? 'bg-amber-400'
+                                : nightModeEnabled ? 'bg-amber-400' : 'bg-cyan-400'
+                          }`}
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Independent Car Steering & Road Traffic Orientation Controls */}
           <div className={`rounded-xl border p-3.5 space-y-3 ${
             nightModeEnabled
@@ -468,11 +564,16 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
                   }`}
                 />
               </div>
-              {onOpenSplitScreen && (
+              {(onActivateSplitNav || onOpenSplitScreen) && (
                 <button
                   type="button"
                   onClick={() => {
-                    onOpenSplitScreen();
+                    onSelectNavApp(activeApp.id);
+                    if (onActivateSplitNav) {
+                      onActivateSplitNav(activeApp.id);
+                    } else if (onOpenSplitScreen) {
+                      onOpenSplitScreen();
+                    }
                     onClose();
                   }}
                   className={`px-3.5 py-2 font-bold text-xs rounded-xl border transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
@@ -489,6 +590,10 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
                 href={launchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  onSelectNavApp(activeApp.id);
+                  if (onActivateSplitNav) onActivateSplitNav(activeApp.id);
+                }}
                 className={`px-4 py-2 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                   nightModeEnabled
                     ? 'bg-amber-600 hover:bg-amber-500 text-black shadow-amber-600/30'
@@ -499,102 +604,6 @@ export const CompanionNavModal: React.FC<CompanionNavModalProps> = ({
                 <span>Launch App</span>
                 <ExternalLink className="w-3 h-3 opacity-80" />
               </a>
-            </div>
-          </div>
-
-          {/* Navigation App Selector */}
-          <div>
-            <span className={`text-xs font-bold text-neutral-300 block mb-2 ${
-              isRhd ? 'text-right' : 'text-left'
-            }`}>
-              SELECT COMPANION NAVIGATION APP
-            </span>
-            <div className="space-y-2">
-              {navApps.map(app => {
-                const isActiveInSplit = activeSplitNavApp === app.id;
-                const isRunningInBackground = !isActiveInSplit && launchedNavApps.includes(app.id);
-                const isSelected = selectedNavApp === app.id;
-                const statusLabel = isActiveInSplit
-                  ? 'Launched - click to exit split view'
-                  : isRunningInBackground
-                    ? 'Launched - running in background'
-                    : 'Installed - Ready to launch';
-
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => {
-                      if (isActiveInSplit) {
-                        if (onExitSplitNav) onExitSplitNav();
-                      } else {
-                        onSelectNavApp(app.id);
-                        if (onActivateSplitNav) onActivateSplitNav(app.id);
-                      }
-                    }}
-                    className={`w-full p-3 rounded-xl border cursor-pointer transition flex items-center justify-between ${
-                      isRhd ? 'flex-row-reverse text-right' : 'flex-row text-left'
-                    } ${
-                      isActiveInSplit
-                        ? 'bg-emerald-950/50 border-emerald-400 text-white shadow-lg shadow-emerald-950/40'
-                        : isRunningInBackground
-                          ? 'bg-amber-950/35 border-amber-500/60 text-white'
-                          : isSelected
-                            ? nightModeEnabled
-                              ? 'bg-amber-950/30 border-amber-500/50 text-white'
-                              : 'bg-cyan-950/40 border-cyan-500/50 text-white'
-                            : 'bg-neutral-950/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
-                    }`}
-                  >
-                    <div>
-                      <div className={`flex items-center gap-2 ${isRhd ? 'flex-row-reverse' : 'flex-row'}`}>
-                        <span className="text-xs font-bold">{app.name}</span>
-                        {app.id === 'google_maps' && (
-                          <span className="text-[9px] bg-neutral-800 text-cyan-300 px-1.5 py-0.5 rounded font-bold">
-                            Default
-                          </span>
-                        )}
-                      </div>
-                      <p
-                        className={`text-[11px] font-semibold mt-0.5 ${
-                          isActiveInSplit
-                            ? 'text-emerald-400'
-                            : isRunningInBackground
-                              ? 'text-amber-300'
-                              : 'text-neutral-400'
-                        }`}
-                      >
-                        {statusLabel}
-                      </p>
-                      <p className="text-[10px] text-neutral-500 font-mono mt-0.5">{app.package}</p>
-                    </div>
-
-                    <div
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                        isActiveInSplit
-                          ? 'border-emerald-400 bg-emerald-500/20'
-                          : isRunningInBackground
-                            ? 'border-amber-400 bg-amber-500/20'
-                            : isSelected
-                              ? nightModeEnabled ? 'border-amber-400 bg-amber-500/20' : 'border-cyan-400 bg-cyan-500/20'
-                              : 'border-neutral-700'
-                      }`}
-                    >
-                      {(isActiveInSplit || isRunningInBackground || isSelected) && (
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            isActiveInSplit
-                              ? 'bg-emerald-400'
-                              : isRunningInBackground
-                                ? 'bg-amber-400'
-                                : nightModeEnabled ? 'bg-amber-400' : 'bg-cyan-400'
-                          }`}
-                        />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
 

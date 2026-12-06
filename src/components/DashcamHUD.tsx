@@ -869,6 +869,19 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           nightModeEnabled ? 'border-amber-950/60' : 'border-neutral-800/60'
         } ${isRhd ? 'flex-row-reverse' : 'flex-row'}`}>
           <button
+            onClick={onOpenNavCompanion}
+            className={`flex items-center gap-1.5 font-semibold px-3 py-1 rounded border transition whitespace-nowrap ${
+              nightModeEnabled
+                ? 'text-amber-300 hover:text-amber-200 bg-neutral-950 hover:bg-neutral-900 border-amber-900/50'
+                : 'text-cyan-300 hover:text-cyan-200 bg-neutral-900/60 hover:bg-neutral-900 border-neutral-700/50'
+            }`}
+            title="Open Select Companion Navigation App popup"
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>Nav Apps</span>
+          </button>
+
+          <button
             onClick={onOpenProjectExplorer}
             className={`flex items-center gap-1.5 font-semibold px-3 py-1 rounded border transition whitespace-nowrap ${
               nightModeEnabled

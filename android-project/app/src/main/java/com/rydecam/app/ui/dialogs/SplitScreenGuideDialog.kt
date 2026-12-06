@@ -222,6 +222,7 @@ fun SplitScreenGuideDialog(
                                             scope.launch {
                                                 app.preferencesRepository.updateCompanionNavPackage(appInfo.packageName)
                                             }
+                                            onActivateSplitNav(appInfo.packageName)
                                             onExternalNavLaunched()
                                             navManager.launchCompanionApp(appInfo.packageName)
                                             onDismiss()

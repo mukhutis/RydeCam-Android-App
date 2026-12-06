@@ -398,19 +398,33 @@ fun MainRecordingScreen(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = onOpenNavigationCompanion,
-                                modifier = Modifier.size(30.dp)
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(HudCyan.copy(alpha = 0.16f))
+                                    .border(1.dp, HudCyan.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                    .clickable { onOpenNavigationCompanion() }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Tune,
-                                    contentDescription = "Switch Navigation App",
+                                    contentDescription = "Select Companion Navigation App",
                                     tint = HudCyan,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "APPS",
+                                    color = HudCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
+                            Spacer(modifier = Modifier.width(4.dp))
                             IconButton(
                                 onClick = {
+                                    onActivateSplitNav(activeSplitNavPackage)
                                     onSetExternalNavLaunching()
                                     navManager.openOrBringToSplitScreen(activeSplitNavPackage)
                                 },
@@ -587,6 +601,32 @@ fun MainRecordingScreen(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(HudCyan.copy(alpha = 0.16f))
+                                .border(1.dp, HudCyan.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                                .clickable { onOpenNavigationCompanion() }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Nav Apps",
+                                tint = HudCyan,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "NAV APPS",
+                                color = HudCyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))

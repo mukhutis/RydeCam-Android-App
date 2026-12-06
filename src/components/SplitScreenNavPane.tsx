@@ -145,14 +145,15 @@ export const SplitScreenNavPane: React.FC<SplitScreenNavPaneProps> = ({
           <button
             type="button"
             onClick={onOpenNavSettings}
-            className={`p-1.5 rounded-md border transition cursor-pointer ${
+            className={`px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition flex items-center gap-1 cursor-pointer ${
               nightModeEnabled
                 ? 'bg-neutral-900 hover:bg-neutral-800 border-amber-900/60 text-amber-200'
-                : 'bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300'
+                : 'bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-200'
             }`}
-            title="Switch companion navigation app & split settings"
+            title="Select companion navigation app & split settings"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>APPS</span>
           </button>
 
           {/* Hide Nav to Background */}
