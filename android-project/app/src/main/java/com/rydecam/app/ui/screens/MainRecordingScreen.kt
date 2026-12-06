@@ -74,6 +74,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,11 +111,11 @@ fun MainRecordingScreen(
     service: DashcamRecordingService?,
     hasCameraPermission: Boolean,
     isInSplitScreen: Boolean,
-    hasNavSessionStarted: Boolean,
-    isNavSplitVisible: Boolean,
+    launchedNavPackages: Set<String>,
+    activeSplitNavPackage: String?,
     onSetExternalNavLaunching: () -> Unit,
-    onNavSessionStarted: () -> Unit,
-    onNavVisibilityChanged: (Boolean) -> Unit,
+    onActivateSplitNav: (String) -> Unit,
+    onExitSplitNav: () -> Unit,
     onRequestPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
@@ -133,7 +135,8 @@ fun MainRecordingScreen(
     var cameraErrorText by remember { mutableStateOf<String?>(null) }
     var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var navStatusBanner by remember { mutableStateOf<String?>(null) }
-    var loadedNavPackage by remember { mutableStateOf<String?>(null) }
+
+    val isNavSplitVisible = activeSplitNavPackage != null
 
     LaunchedEffect(navStatusBanner) {
         if (navStatusBanner != null) {
@@ -170,9 +173,11 @@ fun MainRecordingScreen(
         }
     }
 
-    // Persistent WebView for split-screen navigation — retained in background when hidden so state is never lost
-    val navWebView = remember(activity) {
-        WebView(activity).apply {
+    // One persistent WebView per launched companion package so multiple apps retain live background state
+    val webViewsByPackage = remember { mutableStateMapOf<String, WebView>() }
+
+    fun getOrCreateWebView(packageName: String): WebView {
+        return webViewsByPackage[packageName] ?: WebView(activity).apply {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -191,7 +196,6 @@ fun MainRecordingScreen(
                     request: WebResourceRequest?
                 ): Boolean {
                     val scheme = request?.url?.scheme?.lowercase() ?: ""
-                    // Keep http/https inside the split-screen pane; block intent:// redirects from hijacking fullscreen
                     return !(scheme == "http" || scheme == "https")
                 }
             }
@@ -211,40 +215,39 @@ fun MainRecordingScreen(
                     callback?.invoke(origin, granted, false)
                 }
             }
+            loadUrl(resolveNavUrl(packageName))
+            webViewsByPackage[packageName] = this
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            try {
-                (navWebView.parent as? ViewGroup)?.removeView(navWebView)
-                navWebView.destroy()
-            } catch (_: Exception) {
+            webViewsByPackage.values.forEach { wv ->
+                try {
+                    (wv.parent as? ViewGroup)?.removeView(wv)
+                    wv.destroy()
+                } catch (_: Exception) {
+                }
             }
-        }
-    }
-
-    // Load target navigation URL only when first opened or when the user changes selected nav app
-    LaunchedEffect(hasNavSessionStarted, prefs.companionNavPackage) {
-        if (hasNavSessionStarted && loadedNavPackage != prefs.companionNavPackage) {
-            loadedNavPackage = prefs.companionNavPackage
-            navWebView.loadUrl(resolveNavUrl(prefs.companionNavPackage))
+            webViewsByPackage.clear()
         }
     }
 
     fun handleNavToggle() {
-        val selectedPkg = prefs.companionNavPackage
-        val appName = navManager.getAppDisplayName(selectedPkg)
-        if (!hasNavSessionStarted) {
-            onNavSessionStarted()
-            onNavVisibilityChanged(true)
-            navStatusBanner = "$appName opened in split-screen"
-        } else if (!isNavSplitVisible) {
-            onNavVisibilityChanged(true)
-            navStatusBanner = "$appName brought to split-screen"
+        if (activeSplitNavPackage != null) {
+            val activeName = navManager.getAppDisplayName(activeSplitNavPackage)
+            onExitSplitNav()
+            navStatusBanner = "$activeName hidden in background"
         } else {
-            onNavVisibilityChanged(false)
-            navStatusBanner = "$appName hidden in background"
+            val targetPkg = prefs.companionNavPackage
+            val targetName = navManager.getAppDisplayName(targetPkg)
+            val wasInBg = launchedNavPackages.contains(targetPkg)
+            onActivateSplitNav(targetPkg)
+            navStatusBanner = if (wasInBg) {
+                "$targetName brought back to split-screen"
+            } else {
+                "$targetName opened in split-screen"
+            }
         }
     }
 
@@ -307,7 +310,6 @@ fun MainRecordingScreen(
         }
     }
 
-    // Ensure SegmentedRecorder always receives the active CameraX VideoCapture once service binds
     LaunchedEffect(service, activeVideoCapture) {
         service?.segmentedRecorder?.attachVideoCapture(activeVideoCapture)
     }
@@ -355,8 +357,8 @@ fun MainRecordingScreen(
                 .align(Alignment.TopCenter)
         }
 
-        // 1. PERSISTENT SPLIT-SCREEN NAVIGATION PANE (Remains alive in background when hidden)
-        if (hasNavSessionStarted) {
+        // 1. PERSISTENT SPLIT-SCREEN NAVIGATION PANE (Only active split app visible; other launched apps stay alive in background)
+        if (launchedNavPackages.isNotEmpty()) {
             Column(
                 modifier = navPaneModifier
                     .background(Color(0xFF0A0F1A))
@@ -366,7 +368,7 @@ fun MainRecordingScreen(
                         } else Modifier
                     )
             ) {
-                if (isNavSplitVisible) {
+                if (activeSplitNavPackage != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -382,12 +384,12 @@ fun MainRecordingScreen(
                             Icon(
                                 imageVector = Icons.Default.Navigation,
                                 contentDescription = null,
-                                tint = HudCyan,
+                                tint = SpeedometerGreen,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = navManager.getAppDisplayName(prefs.companionNavPackage),
+                                text = navManager.getAppDisplayName(activeSplitNavPackage),
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -410,7 +412,7 @@ fun MainRecordingScreen(
                             IconButton(
                                 onClick = {
                                     onSetExternalNavLaunching()
-                                    navManager.openOrBringToSplitScreen(prefs.companionNavPackage)
+                                    navManager.openOrBringToSplitScreen(activeSplitNavPackage)
                                 },
                                 modifier = Modifier.size(30.dp)
                             ) {
@@ -427,7 +429,7 @@ fun MainRecordingScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VisibilityOff,
-                                    contentDescription = "Hide Navigation",
+                                    contentDescription = "Exit Split Screen",
                                     tint = AccentAmber,
                                     modifier = Modifier.size(17.dp)
                                 )
@@ -436,14 +438,7 @@ fun MainRecordingScreen(
                     }
                 }
 
-                AndroidView(
-                    factory = {
-                        (navWebView.parent as? ViewGroup)?.removeView(navWebView)
-                        navWebView
-                    },
-                    update = { view ->
-                        view.visibility = if (isNavSplitVisible) View.VISIBLE else View.GONE
-                    },
+                Box(
                     modifier = if (isNavSplitVisible) {
                         Modifier
                             .fillMaxWidth()
@@ -451,14 +446,34 @@ fun MainRecordingScreen(
                     } else {
                         Modifier.size(0.dp)
                     }
-                )
+                ) {
+                    launchedNavPackages.forEach { pkg ->
+                        val isThisActive = pkg == activeSplitNavPackage
+                        key(pkg) {
+                            AndroidView(
+                                factory = {
+                                    val wv = getOrCreateWebView(pkg)
+                                    (wv.parent as? ViewGroup)?.removeView(wv)
+                                    wv
+                                },
+                                update = { view ->
+                                    view.visibility = if (isThisActive) View.VISIBLE else View.GONE
+                                },
+                                modifier = if (isThisActive) {
+                                    Modifier.fillMaxSize()
+                                } else {
+                                    Modifier.size(0.dp)
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // 2. PRIMARY RYDECAM DASHCAM VIEW & HUD (Full screen when nav hidden; 55-56% in split-screen)
+        // 2. PRIMARY RYDECAM DASHCAM VIEW & HUD (Full screen when split exited; 55-56% in split-screen)
         Box(modifier = dashcamModifier.background(RydeCamBlack)) {
 
-            // LIVE CAMERAX ROAD VIEWFINDER
             if (hasCameraPermission) {
                 AndroidView(
                     factory = { previewView },
@@ -677,7 +692,6 @@ fun MainRecordingScreen(
                         )
                     }
 
-                    // Trip Distance Odometer
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
@@ -745,7 +759,7 @@ fun MainRecordingScreen(
                         label = "NAV",
                         tint = HudCyan,
                         isActive = isNavSplitVisible,
-                        hasBackgroundSession = hasNavSessionStarted && !isNavSplitVisible,
+                        hasBackgroundSession = launchedNavPackages.isNotEmpty() && !isNavSplitVisible,
                         isCompact = isCompactHud,
                         onClick = { handleNavToggle() },
                         onLongClick = onOpenNavigationCompanion
@@ -896,7 +910,7 @@ fun DockIconButton(
                         .padding(6.dp)
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(if (isActive) HudCyan else SpeedometerGreen)
+                        .background(if (isActive) SpeedometerGreen else AccentAmber)
                 )
             }
         }

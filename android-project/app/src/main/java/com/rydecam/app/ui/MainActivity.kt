@@ -42,8 +42,8 @@ class MainActivity : ComponentActivity() {
     private var hasCameraPermission by mutableStateOf(false)
     private var hasLocationPermission by mutableStateOf(false)
     private var isInSplitScreen by mutableStateOf(false)
-    private var hasNavSessionStarted by mutableStateOf(false)
-    private var isNavSplitVisible by mutableStateOf(false)
+    private var launchedNavPackages by mutableStateOf(setOf<String>())
+    private var activeSplitNavPackage by mutableStateOf<String?>(null)
     private var isLaunchingCompanionNav = false
     private var isBound = false
 
@@ -95,11 +95,16 @@ class MainActivity : ComponentActivity() {
                         recordingService = recordingService,
                         hasCameraPermission = hasCameraPermission,
                         isInSplitScreen = isInSplitScreen,
-                        hasNavSessionStarted = hasNavSessionStarted,
-                        isNavSplitVisible = isNavSplitVisible,
+                        launchedNavPackages = launchedNavPackages,
+                        activeSplitNavPackage = activeSplitNavPackage,
                         onSetExternalNavLaunching = { isLaunchingCompanionNav = true },
-                        onNavSessionStarted = { hasNavSessionStarted = true },
-                        onNavVisibilityChanged = { visible -> isNavSplitVisible = visible },
+                        onActivateSplitNav = { pkg ->
+                            launchedNavPackages = launchedNavPackages + pkg
+                            activeSplitNavPackage = pkg
+                        },
+                        onExitSplitNav = {
+                            activeSplitNavPackage = null
+                        },
                         onRequestPermissions = { requestRequiredPermissions() }
                     )
                 }
@@ -198,22 +203,22 @@ fun AppNavigation(
     recordingService: DashcamRecordingService?,
     hasCameraPermission: Boolean,
     isInSplitScreen: Boolean,
-    hasNavSessionStarted: Boolean,
-    isNavSplitVisible: Boolean,
+    launchedNavPackages: Set<String>,
+    activeSplitNavPackage: String?,
     onSetExternalNavLaunching: () -> Unit,
-    onNavSessionStarted: () -> Unit,
-    onNavVisibilityChanged: (Boolean) -> Unit,
+    onActivateSplitNav: (String) -> Unit,
+    onExitSplitNav: () -> Unit,
     onRequestPermissions: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.MAIN) }
     var showPaywall by remember { mutableStateOf(false) }
     var showSplitScreenGuide by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = currentScreen != Screen.MAIN || isNavSplitVisible) {
+    BackHandler(enabled = currentScreen != Screen.MAIN || activeSplitNavPackage != null) {
         if (currentScreen != Screen.MAIN) {
             currentScreen = Screen.MAIN
-        } else if (isNavSplitVisible) {
-            onNavVisibilityChanged(false)
+        } else if (activeSplitNavPackage != null) {
+            onExitSplitNav()
         }
     }
 
@@ -223,11 +228,11 @@ fun AppNavigation(
             service = recordingService,
             hasCameraPermission = hasCameraPermission,
             isInSplitScreen = isInSplitScreen,
-            hasNavSessionStarted = hasNavSessionStarted,
-            isNavSplitVisible = isNavSplitVisible,
+            launchedNavPackages = launchedNavPackages,
+            activeSplitNavPackage = activeSplitNavPackage,
             onSetExternalNavLaunching = onSetExternalNavLaunching,
-            onNavSessionStarted = onNavSessionStarted,
-            onNavVisibilityChanged = onNavVisibilityChanged,
+            onActivateSplitNav = onActivateSplitNav,
+            onExitSplitNav = onExitSplitNav,
             onRequestPermissions = onRequestPermissions,
             onOpenSettings = { currentScreen = Screen.SETTINGS },
             onOpenLibrary = { currentScreen = Screen.LIBRARY },
@@ -256,10 +261,10 @@ fun AppNavigation(
     if (showSplitScreenGuide) {
         SplitScreenGuideDialog(
             context = activity,
-            onNavOpened = {
-                onNavSessionStarted()
-                onNavVisibilityChanged(true)
-            },
+            launchedNavPackages = launchedNavPackages,
+            activeSplitNavPackage = activeSplitNavPackage,
+            onActivateSplitNav = onActivateSplitNav,
+            onExitSplitNav = onExitSplitNav,
             onExternalNavLaunched = {
                 onSetExternalNavLaunching()
             },

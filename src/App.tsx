@@ -238,10 +238,12 @@ export default function App() {
     };
   });
 
-  // Companion navigation split-screen state (preserved in background when hidden)
-  const [hasNavSessionStarted, setHasNavSessionStarted] = useState(false);
-  const [isNavSplitVisible, setIsNavSplitVisible] = useState(false);
+  // Companion navigation split-screen state (multiple apps preserved in background; max 1 in split-screen)
+  const [launchedNavApps, setLaunchedNavApps] = useState<string[]>([]);
+  const [activeSplitNavApp, setActiveSplitNavApp] = useState<string | null>(null);
   const [navDestination, setNavDestination] = useState('');
+  const isNavSplitVisible = activeSplitNavApp !== null;
+  const hasNavSessionStarted = launchedNavApps.length > 0;
 
   // Modals state
   const [showGallery, setShowGallery] = useState(false);
@@ -625,15 +627,23 @@ export default function App() {
     }));
   };
 
-  // Toggle companion navigation visibility: open/bring to split screen or hide in background
+  // Activate a companion app in split-screen (any previous active split app moves to background)
+  const handleActivateSplitNav = (appKey: string) => {
+    setLaunchedNavApps(prev => (prev.includes(appKey) ? prev : [...prev, appKey]));
+    setActiveSplitNavApp(appKey);
+  };
+
+  // Exit split-screen and keep current companion app running in background
+  const handleExitSplitNav = () => {
+    setActiveSplitNavApp(null);
+  };
+
+  // Toggle companion navigation visibility from the HUD NAV dock button
   const handleToggleNavSplit = () => {
-    if (!hasNavSessionStarted) {
-      setHasNavSessionStarted(true);
-      setIsNavSplitVisible(true);
-    } else if (!isNavSplitVisible) {
-      setIsNavSplitVisible(true);
+    if (activeSplitNavApp !== null) {
+      handleExitSplitNav();
     } else {
-      setIsNavSplitVisible(false);
+      handleActivateSplitNav(settings.companionNavApp);
     }
   };
 
@@ -645,35 +655,39 @@ export default function App() {
         isRhd ? 'md:flex-row-reverse' : 'md:flex-row'
       } ${isNightModeEffective ? 'bg-black' : 'bg-neutral-950'}`}
     >
-      {/* Persistent Companion Navigation Pane (stays mounted in background once opened) */}
-      {hasNavSessionStarted && (
-        <div
-          aria-hidden={!isNavSplitVisible}
-          className={
-            isNavSplitVisible
-              ? `w-full h-[45%] md:h-full md:w-[44%] lg:w-[42%] shrink-0 overflow-hidden z-20 ${
-                  isNightModeEffective ? 'border-amber-950/80' : 'border-neutral-800'
-                } ${isRhd ? 'border-b md:border-b-0 md:border-l' : 'border-b md:border-b-0 md:border-r'}`
-              : 'hidden'
-          }
-        >
-          <SplitScreenNavPane
-            selectedNavApp={settings.companionNavApp}
-            destination={navDestination}
-            onDestinationChange={setNavDestination}
-            latitude={telemetry.latitude}
-            longitude={telemetry.longitude}
-            speedKmh={telemetry.speedKmh}
-            speedMph={telemetry.speedMph}
-            speedUnit={settings.speedUnit}
-            driveSide={settings.driveSide || 'LHD'}
-            trafficSide={settings.trafficSide || 'RIGHT'}
-            nightModeEnabled={isNightModeEffective}
-            onHideNav={() => setIsNavSplitVisible(false)}
-            onOpenNavSettings={() => setShowNavCompanion(true)}
-          />
-        </div>
-      )}
+      {/* Persistent Companion Navigation Panes (only activeSplitNavApp visible in split-screen; others kept in background) */}
+      {launchedNavApps.map((appKey) => {
+        const isActivePane = activeSplitNavApp === appKey;
+        return (
+          <div
+            key={appKey}
+            aria-hidden={!isActivePane}
+            className={
+              isActivePane
+                ? `w-full h-[45%] md:h-full md:w-[44%] lg:w-[42%] shrink-0 overflow-hidden z-20 ${
+                    isNightModeEffective ? 'border-amber-950/80' : 'border-neutral-800'
+                  } ${isRhd ? 'border-b md:border-b-0 md:border-l' : 'border-b md:border-b-0 md:border-r'}`
+                : 'hidden'
+            }
+          >
+            <SplitScreenNavPane
+              selectedNavApp={appKey}
+              destination={navDestination}
+              onDestinationChange={setNavDestination}
+              latitude={telemetry.latitude}
+              longitude={telemetry.longitude}
+              speedKmh={telemetry.speedKmh}
+              speedMph={telemetry.speedMph}
+              speedUnit={settings.speedUnit}
+              driveSide={settings.driveSide || 'LHD'}
+              trafficSide={settings.trafficSide || 'RIGHT'}
+              nightModeEnabled={isNightModeEffective}
+              onHideNav={handleExitSplitNav}
+              onOpenNavSettings={() => setShowNavCompanion(true)}
+            />
+          </div>
+        );
+      })}
 
       {/* Primary Dashcam Road View & HUD Container */}
       <div
@@ -799,12 +813,13 @@ export default function App() {
             onClose={() => setShowNavCompanion(false)}
             selectedNavApp={settings.companionNavApp}
             onSelectNavApp={(appKey) => setSettings(prev => ({ ...prev, companionNavApp: appKey }))}
+            launchedNavApps={launchedNavApps}
+            activeSplitNavApp={activeSplitNavApp}
+            onActivateSplitNav={handleActivateSplitNav}
+            onExitSplitNav={handleExitSplitNav}
             destination={navDestination}
             onDestinationChange={setNavDestination}
-            onOpenSplitScreen={() => {
-              setHasNavSessionStarted(true);
-              setIsNavSplitVisible(true);
-            }}
+            onOpenSplitScreen={() => handleActivateSplitNav(settings.companionNavApp)}
             driveSide={settings.driveSide || 'LHD'}
             trafficSide={settings.trafficSide || 'RIGHT'}
             onToggleDriveSide={handleToggleDriveSide}
