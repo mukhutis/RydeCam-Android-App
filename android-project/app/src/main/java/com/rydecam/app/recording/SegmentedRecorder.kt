@@ -90,17 +90,19 @@ class SegmentedRecorder(
         return true
     }
 
-    suspend fun stopRecording() = mutex.withLock {
-        if (!_isRecording.value) return
+    suspend fun stopRecording() {
+        mutex.withLock<Unit> {
+            if (!_isRecording.value) return@withLock
 
-        tickerJob?.cancel()
-        activeRecordingJob?.cancel()
+            tickerJob?.cancel()
+            activeRecordingJob?.cancel()
 
-        finalizeCurrentSegment()
+            finalizeCurrentSegment()
 
-        _isRecording.value = false
-        _currentSegmentDurationSec.value = 0
-        Log.i(tag, "RydeCam recording stopped.")
+            _isRecording.value = false
+            _currentSegmentDurationSec.value = 0
+            Log.i(tag, "RydeCam recording stopped.")
+        }
     }
 
     private fun startTicker() {

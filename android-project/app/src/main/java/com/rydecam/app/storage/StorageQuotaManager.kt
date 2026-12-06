@@ -146,22 +146,24 @@ class StorageQuotaManager(
         }
     }
 
-    suspend fun reconcileStorage() = mutex.withLock {
-        try {
-            val allRecordings = recordingDao.getAllRecordingsList()
-            for (recording in allRecordings) {
-                val file = File(recording.filePath)
-                if (!file.exists()) {
-                    Log.i(tag, "Reconciling: removing missing file record from DB: ${recording.filePath}")
-                    recordingDao.deleteRecording(recording)
-                } else {
-                    if (file.length() != recording.fileSizeBytes && file.length() > 0) {
-                        recordingDao.updateRecording(recording.copy(fileSizeBytes = file.length()))
+    suspend fun reconcileStorage() {
+        mutex.withLock<Unit> {
+            try {
+                val allRecordings = recordingDao.getAllRecordingsList()
+                for (recording in allRecordings) {
+                    val file = File(recording.filePath)
+                    if (!file.exists()) {
+                        Log.i(tag, "Reconciling: removing missing file record from DB: ${recording.filePath}")
+                        recordingDao.deleteRecording(recording)
+                    } else {
+                        if (file.length() != recording.fileSizeBytes && file.length() > 0) {
+                            recordingDao.updateRecording(recording.copy(fileSizeBytes = file.length()))
+                        }
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(tag, "Storage reconciliation error", e)
             }
-        } catch (e: Exception) {
-            Log.e(tag, "Storage reconciliation error", e)
         }
     }
 
