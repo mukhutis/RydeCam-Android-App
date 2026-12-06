@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private var hasCameraPermission by mutableStateOf(false)
     private var hasLocationPermission by mutableStateOf(false)
     private var isInSplitScreen by mutableStateOf(false)
+    private var hasNavSessionStarted by mutableStateOf(false)
     private var isNavSplitVisible by mutableStateOf(false)
     private var isLaunchingCompanionNav = false
     private var isBound = false
@@ -94,8 +95,10 @@ class MainActivity : ComponentActivity() {
                         recordingService = recordingService,
                         hasCameraPermission = hasCameraPermission,
                         isInSplitScreen = isInSplitScreen,
+                        hasNavSessionStarted = hasNavSessionStarted,
                         isNavSplitVisible = isNavSplitVisible,
-                        onSetNavLaunching = { isLaunchingCompanionNav = true },
+                        onSetExternalNavLaunching = { isLaunchingCompanionNav = true },
+                        onNavSessionStarted = { hasNavSessionStarted = true },
                         onNavVisibilityChanged = { visible -> isNavSplitVisible = visible },
                         onRequestPermissions = { requestRequiredPermissions() }
                     )
@@ -109,10 +112,6 @@ class MainActivity : ComponentActivity() {
         refreshPermissionStates()
         isInSplitScreen = isInMultiWindowMode
         isLaunchingCompanionNav = false
-        if (!isInMultiWindowMode && isNavSplitVisible) {
-            // Returning fullscreen to RydeCam places companion nav back in background
-            isNavSplitVisible = false
-        }
         if (hasLocationPermission) {
             recordingService?.gpsSpeedProvider?.startTracking()
         }
@@ -121,16 +120,10 @@ class MainActivity : ComponentActivity() {
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
         isInSplitScreen = isInMultiWindowMode
-        if (!isInMultiWindowMode) {
-            isNavSplitVisible = false
-        }
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        if (!isInPictureInPictureMode && !isInMultiWindowMode) {
-            isNavSplitVisible = false
-        }
     }
 
     override fun onUserLeaveHint() {
@@ -205,8 +198,10 @@ fun AppNavigation(
     recordingService: DashcamRecordingService?,
     hasCameraPermission: Boolean,
     isInSplitScreen: Boolean,
+    hasNavSessionStarted: Boolean,
     isNavSplitVisible: Boolean,
-    onSetNavLaunching: () -> Unit,
+    onSetExternalNavLaunching: () -> Unit,
+    onNavSessionStarted: () -> Unit,
     onNavVisibilityChanged: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit
 ) {
@@ -214,8 +209,12 @@ fun AppNavigation(
     var showPaywall by remember { mutableStateOf(false) }
     var showSplitScreenGuide by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = currentScreen != Screen.MAIN) {
-        currentScreen = Screen.MAIN
+    BackHandler(enabled = currentScreen != Screen.MAIN || isNavSplitVisible) {
+        if (currentScreen != Screen.MAIN) {
+            currentScreen = Screen.MAIN
+        } else if (isNavSplitVisible) {
+            onNavVisibilityChanged(false)
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -224,8 +223,10 @@ fun AppNavigation(
             service = recordingService,
             hasCameraPermission = hasCameraPermission,
             isInSplitScreen = isInSplitScreen,
+            hasNavSessionStarted = hasNavSessionStarted,
             isNavSplitVisible = isNavSplitVisible,
-            onSetNavLaunching = onSetNavLaunching,
+            onSetExternalNavLaunching = onSetExternalNavLaunching,
+            onNavSessionStarted = onNavSessionStarted,
             onNavVisibilityChanged = onNavVisibilityChanged,
             onRequestPermissions = onRequestPermissions,
             onOpenSettings = { currentScreen = Screen.SETTINGS },
@@ -256,8 +257,11 @@ fun AppNavigation(
         SplitScreenGuideDialog(
             context = activity,
             onNavOpened = {
-                onSetNavLaunching()
+                onNavSessionStarted()
                 onNavVisibilityChanged(true)
+            },
+            onExternalNavLaunched = {
+                onSetExternalNavLaunching()
             },
             onDismiss = { showSplitScreenGuide = false }
         )
