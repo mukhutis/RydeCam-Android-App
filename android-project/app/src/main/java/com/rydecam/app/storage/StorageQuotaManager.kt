@@ -1,8 +1,11 @@
 package com.rydecam.app.storage
 
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import android.os.StatFs
 import android.util.Log
+import androidx.core.content.FileProvider
 import com.rydecam.app.database.IncidentDao
 import com.rydecam.app.database.RecordingDao
 import com.rydecam.app.database.RecordingEntity
@@ -20,6 +23,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 class StorageQuotaManager(
     private val context: Context,
@@ -30,6 +35,9 @@ class StorageQuotaManager(
 ) {
     private val mutex = Mutex()
     private val tag = "RydeCamStorageQuota"
+
+    @Volatile
+    private var activeRecordingPath: String? = null
 
     val safetyMarginBytes: Long = 500L * 1024L * 1024L // 500 MB
 
@@ -56,9 +64,14 @@ class StorageQuotaManager(
 
     init {
         scope.launch {
+            ensureStorageDirectories()
             reconcileStorage()
             refreshStats()
         }
+    }
+
+    fun setActiveRecordingPath(path: String?) {
+        activeRecordingPath = path
     }
 
     suspend fun getSelectedQuotaBytes(): Long {
@@ -73,7 +86,7 @@ class StorageQuotaManager(
         val protectedBytes = allRecordings.filter { it.isProtected }.sumOf { it.fileSizeBytes }
         val unprotectedBytes = totalUsedBytes - protectedBytes
 
-        val freeDeviceBytes = getAvailableInternalStorageBytes()
+        val freeDeviceBytes = getAvailableStorageBytes()
         val currentBitrate = getCurrentEstimatedBytesPerSecond()
 
         val availableQuotaBytes = (quotaBytes - totalUsedBytes - safetyMarginBytes).coerceAtLeast(0L)
@@ -99,8 +112,9 @@ class StorageQuotaManager(
     }
 
     suspend fun ensureSpaceForNextSegment(estimatedSegmentBytes: Long = 300L * 1024L * 1024L): Boolean = mutex.withLock {
+        ensureStorageDirectories()
         val quotaBytes = getSelectedQuotaBytes()
-        val deviceFreeBytes = getAvailableInternalStorageBytes()
+        val deviceFreeBytes = getAvailableStorageBytes()
 
         if (deviceFreeBytes < safetyMarginBytes) {
             _storageAlerts.emit(StorageAlert.LowDeviceStorage(deviceFreeBytes / (1024 * 1024)))
@@ -134,11 +148,11 @@ class StorageQuotaManager(
     suspend fun deleteRecordingFileAndRecord(recording: RecordingEntity): Boolean {
         return try {
             val file = File(recording.filePath)
-            if (file.exists()) {
+            if (file.exists() && file.absolutePath != activeRecordingPath) {
                 file.delete()
             }
             recordingDao.deleteRecording(recording)
-            Log.d(tag, "FIFO pruned recording: ${recording.fileName} (${recording.fileSizeBytes / 1024 / 1024} MB)")
+            Log.d(tag, "Deleted recording: ${recording.fileName} (${recording.fileSizeBytes / 1024 / 1024} MB)")
             true
         } catch (e: Exception) {
             Log.e(tag, "Failed to delete recording file: ${recording.filePath}", e)
@@ -146,49 +160,329 @@ class StorageQuotaManager(
         }
     }
 
+    suspend fun moveRecordingToFolder(
+        recording: RecordingEntity,
+        toIncidents: Boolean,
+        incidentId: Long? = recording.incidentId
+    ): RecordingEntity = mutex.withLock {
+        return@withLock moveRecordingToFolderInternal(recording, toIncidents, incidentId)
+    }
+
+    suspend fun moveRecordingProtectionState(
+        recording: RecordingEntity,
+        protect: Boolean
+    ): RecordingEntity {
+        val updated = moveRecordingToFolder(
+            recording = recording,
+            toIncidents = protect,
+            incidentId = if (protect) recording.incidentId else null
+        )
+        refreshStats()
+        return updated
+    }
+
+    private suspend fun moveRecordingToFolderInternal(
+        recording: RecordingEntity,
+        toIncidents: Boolean,
+        incidentId: Long?
+    ): RecordingEntity {
+        val activePath = activeRecordingPath
+        val updatedFlags = recording.copy(isProtected = toIncidents, incidentId = incidentId)
+
+        if (activePath != null && recording.filePath == activePath) {
+            recordingDao.updateRecording(updatedFlags)
+            Log.d(tag, "Deferring move of actively recording file: ${recording.fileName}")
+            return updatedFlags
+        }
+
+        val sourceFile = File(recording.filePath)
+        val targetDir = if (toIncidents) getIncidentRecordingsDirectory() else getRecordingsDirectory()
+        val targetFile = File(targetDir, recording.fileName)
+
+        if (!sourceFile.exists()) {
+            // If file is already at destination, update DB path cleanly.
+            return if (targetFile.exists()) {
+                val reconciled = updatedFlags.copy(
+                    filePath = targetFile.absolutePath,
+                    fileSizeBytes = if (targetFile.length() > 0L) targetFile.length() else recording.fileSizeBytes
+                )
+                recordingDao.updateRecording(reconciled)
+                reconciled
+            } else {
+                recordingDao.updateRecording(updatedFlags)
+                updatedFlags
+            }
+        }
+
+        val sameFile = try {
+            sourceFile.canonicalPath == targetFile.canonicalPath
+        } catch (_: Exception) {
+            sourceFile.absolutePath == targetFile.absolutePath
+        }
+
+        if (sameFile) {
+            val synced = updatedFlags.copy(
+                fileSizeBytes = if (sourceFile.length() > 0L) sourceFile.length() else recording.fileSizeBytes
+            )
+            recordingDao.updateRecording(synced)
+            return synced
+        }
+
+        val movedFile = moveFilePreservingMetadata(sourceFile, targetFile)
+        val finalFile = movedFile ?: sourceFile
+        val finalSize = if (finalFile.length() > 0L) finalFile.length() else recording.fileSizeBytes
+
+        val updated = updatedFlags.copy(
+            filePath = finalFile.absolutePath,
+            fileSizeBytes = finalSize
+        )
+        recordingDao.updateRecording(updated)
+
+        if (movedFile != null) {
+            Log.i(
+                tag,
+                "Moved ${recording.fileName} -> ${if (toIncidents) "$RYDECAM_ROOT_DIR/$INCIDENTS_SUBDIR" else "$RYDECAM_ROOT_DIR/$NORMAL_SUBDIR"}"
+            )
+        } else {
+            Log.w(tag, "Could not move ${recording.fileName}; kept existing path ${sourceFile.absolutePath}")
+        }
+        return updated
+    }
+
+    private fun moveFilePreservingMetadata(sourceFile: File, targetFile: File): File? {
+        val originalLastModified = sourceFile.lastModified()
+        val parent = targetFile.parentFile ?: return null
+        if (!parent.exists()) {
+            parent.mkdirs()
+        }
+        ensureNoMediaFile(parent)
+
+        // If target already has the exact same byte length, remove duplicate source safely.
+        if (targetFile.exists() && targetFile.length() == sourceFile.length() && sourceFile.length() > 0L) {
+            if (originalLastModified > 0L) {
+                targetFile.setLastModified(originalLastModified)
+            }
+            sourceFile.delete()
+            return targetFile
+        }
+
+        // Fast path: atomic rename preserving exact contents, filename, and timestamp.
+        if (!targetFile.exists() && sourceFile.renameTo(targetFile)) {
+            if (originalLastModified > 0L) {
+                targetFile.setLastModified(originalLastModified)
+            }
+            return targetFile
+        }
+
+        // Fallback path: copy bit-for-bit to temp file, verify length, rename into place, restore timestamp.
+        val tempFile = File(parent, ".tmp_${targetFile.name}")
+        return try {
+            FileInputStream(sourceFile).use { input ->
+                FileOutputStream(tempFile).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        output.write(buffer, 0, read)
+                    }
+                    output.fd.sync()
+                }
+            }
+
+            if (tempFile.length() != sourceFile.length()) {
+                tempFile.delete()
+                return null
+            }
+
+            if (targetFile.exists()) {
+                targetFile.delete()
+            }
+
+            if (!tempFile.renameTo(targetFile)) {
+                tempFile.delete()
+                return null
+            }
+
+            if (originalLastModified > 0L) {
+                targetFile.setLastModified(originalLastModified)
+            }
+            sourceFile.delete()
+            targetFile
+        } catch (e: Exception) {
+            tempFile.delete()
+            Log.e(tag, "Failed to copy/move ${sourceFile.absolutePath} -> ${targetFile.absolutePath}", e)
+            null
+        }
+    }
+
     suspend fun reconcileStorage() {
         mutex.withLock<Unit> {
             try {
+                ensureStorageDirectories()
+                val activePath = activeRecordingPath
                 val allRecordings = recordingDao.getAllRecordingsList()
+
                 for (recording in allRecordings) {
                     val file = File(recording.filePath)
                     if (!file.exists()) {
-                        Log.i(tag, "Reconciling: removing missing file record from DB: ${recording.filePath}")
-                        recordingDao.deleteRecording(recording)
-                    } else {
-                        if (file.length() != recording.fileSizeBytes && file.length() > 0) {
-                            recordingDao.updateRecording(recording.copy(fileSizeBytes = file.length()))
+                        if (activePath != null && recording.filePath == activePath) {
+                            continue
                         }
+                        val targetDir = if (recording.isProtected) {
+                            getIncidentRecordingsDirectory()
+                        } else {
+                            getRecordingsDirectory()
+                        }
+                        val relocatedFile = File(targetDir, recording.fileName)
+                        if (relocatedFile.exists()) {
+                            recordingDao.updateRecording(
+                                recording.copy(
+                                    filePath = relocatedFile.absolutePath,
+                                    fileSizeBytes = if (relocatedFile.length() > 0L) relocatedFile.length() else recording.fileSizeBytes
+                                )
+                            )
+                        } else {
+                            Log.i(tag, "Reconciling: removing missing file record from DB: ${recording.filePath}")
+                            recordingDao.deleteRecording(recording)
+                        }
+                        continue
+                    }
+
+                    val isInCorrectFolder = if (recording.isProtected) {
+                        isInDirectory(file, getIncidentRecordingsDirectory())
+                    } else {
+                        isInDirectory(file, getRecordingsDirectory())
+                    }
+
+                    if (!isInCorrectFolder && (activePath == null || recording.filePath != activePath)) {
+                        moveRecordingToFolderInternal(recording, recording.isProtected, recording.incidentId)
+                    } else if (file.length() != recording.fileSizeBytes && file.length() > 0L) {
+                        recordingDao.updateRecording(recording.copy(fileSizeBytes = file.length()))
                     }
                 }
+
+                // Migrate any orphaned files still sitting in legacy internal directories.
+                migrateOrphanedLegacyFiles(File(context.filesDir, LEGACY_NORMAL_DIR), getRecordingsDirectory(), isProtected = false)
+                migrateOrphanedLegacyFiles(File(context.filesDir, LEGACY_INCIDENTS_DIR), getIncidentRecordingsDirectory(), isProtected = true)
             } catch (e: Exception) {
                 Log.e(tag, "Storage reconciliation error", e)
             }
         }
     }
 
+    private suspend fun migrateOrphanedLegacyFiles(legacyDir: File, targetDir: File, isProtected: Boolean) {
+        if (!legacyDir.exists() || !legacyDir.isDirectory) return
+        val files = legacyDir.listFiles { f -> f.isFile && f.extension.equals("mp4", ignoreCase = true) } ?: return
+        for (legacyFile in files) {
+            if (legacyFile.absolutePath == activeRecordingPath) continue
+            val existingDb = recordingDao.getRecordingByPath(legacyFile.absolutePath)
+            val destination = File(targetDir, legacyFile.name)
+            val moved = moveFilePreservingMetadata(legacyFile, destination) ?: continue
+            if (existingDb != null) {
+                recordingDao.updateRecording(
+                    existingDb.copy(
+                        filePath = moved.absolutePath,
+                        isProtected = existingDb.isProtected || isProtected,
+                        fileSizeBytes = if (moved.length() > 0L) moved.length() else existingDb.fileSizeBytes
+                    )
+                )
+            }
+        }
+    }
+
+    private fun isInDirectory(file: File, dir: File): Boolean {
+        return try {
+            file.parentFile?.canonicalPath == dir.canonicalPath
+        } catch (_: Exception) {
+            file.parentFile?.absolutePath == dir.absolutePath
+        }
+    }
+
+    fun isIncidentFolderPath(filePath: String): Boolean {
+        val parentName = File(filePath).parentFile?.name ?: return false
+        return parentName == INCIDENTS_SUBDIR || parentName == LEGACY_INCIDENTS_DIR
+    }
+
+    fun getPlayableUri(file: File): Uri {
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    }
+
+    fun ensureStorageDirectories() {
+        val root = getRydeCamRootDirectory()
+        val normal = File(root, NORMAL_SUBDIR)
+        val incidents = File(root, INCIDENTS_SUBDIR)
+        if (!normal.exists()) normal.mkdirs()
+        if (!incidents.exists()) incidents.mkdirs()
+        ensureNoMediaFile(root)
+        ensureNoMediaFile(normal)
+        ensureNoMediaFile(incidents)
+    }
+
+    /**
+     * App-specific external storage (`Android/data/<pkg>/files/RydeCam`) requires zero
+     * runtime storage permissions on Android 10–16 (Scoped Storage) and stays hidden from
+     * Gallery/MediaStore scanning. Falls back to internal `filesDir/RydeCam` if unmounted.
+     */
+    fun getRydeCamRootDirectory(): File {
+        val baseDir = try {
+            if (Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED) {
+                context.getExternalFilesDir(null) ?: context.filesDir
+            } else {
+                context.filesDir
+            }
+        } catch (_: Exception) {
+            context.filesDir
+        }
+        val root = File(baseDir, RYDECAM_ROOT_DIR)
+        if (!root.exists()) {
+            root.mkdirs()
+        }
+        ensureNoMediaFile(root)
+        return root
+    }
+
     fun getRecordingsDirectory(): File {
-        val dir = File(context.filesDir, "rydecam_recordings")
+        val dir = File(getRydeCamRootDirectory(), NORMAL_SUBDIR)
         if (!dir.exists()) {
             dir.mkdirs()
         }
+        ensureNoMediaFile(dir)
         return dir
     }
 
     fun getIncidentRecordingsDirectory(): File {
-        val dir = File(context.filesDir, "rydecam_incidents")
+        val dir = File(getRydeCamRootDirectory(), INCIDENTS_SUBDIR)
         if (!dir.exists()) {
             dir.mkdirs()
         }
+        ensureNoMediaFile(dir)
         return dir
     }
 
-    private fun getAvailableInternalStorageBytes(): Long {
+    private fun ensureNoMediaFile(dir: File) {
+        try {
+            val noMedia = File(dir, NO_MEDIA_FILE)
+            if (!noMedia.exists()) {
+                noMedia.createNewFile()
+            }
+        } catch (e: Exception) {
+            Log.w(tag, "Unable to create .nomedia in ${dir.absolutePath}", e)
+        }
+    }
+
+    private fun getAvailableStorageBytes(): Long {
         return try {
-            val stat = StatFs(context.filesDir.absolutePath)
+            val stat = StatFs(getRydeCamRootDirectory().absolutePath)
             stat.availableBytes
         } catch (e: Exception) {
-            Long.MAX_VALUE
+            try {
+                StatFs(context.filesDir.absolutePath).availableBytes
+            } catch (_: Exception) {
+                Long.MAX_VALUE
+            }
         }
     }
 
@@ -197,5 +491,14 @@ class StorageQuotaManager(
         val is4k = prefs.videoResolution.equals("4K", ignoreCase = true)
         val base = if (is4k) bytesPerSecond4K else bytesPerSecond1080p
         return if (prefs.frontCameraEnabled) (base * 1.6).toLong() else base
+    }
+
+    companion object {
+        const val RYDECAM_ROOT_DIR = "RydeCam"
+        const val NORMAL_SUBDIR = "Normal"
+        const val INCIDENTS_SUBDIR = "Incidents"
+        private const val NO_MEDIA_FILE = ".nomedia"
+        private const val LEGACY_NORMAL_DIR = "rydecam_recordings"
+        private const val LEGACY_INCIDENTS_DIR = "rydecam_incidents"
     }
 }

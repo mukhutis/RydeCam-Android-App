@@ -70,6 +70,8 @@ class SegmentedRecorder(
     private val speedReadings = mutableListOf<Double>()
     private var currentTelemetry: GpsTelemetry = GpsTelemetry()
 
+    fun getCurrentSegmentFilePath(): String? = currentSegmentFile?.absolutePath
+
     fun attachVideoCapture(capture: VideoCapture<Recorder>?) {
         videoCapture = capture
         if (capture != null && _isRecording.value && activeVideoRecording == null && currentSegmentFile != null) {
@@ -170,6 +172,7 @@ class SegmentedRecorder(
         val file = File(storageDir, fileName)
 
         currentSegmentFile = file
+        storageQuotaManager.setActiveRecordingPath(file.absolutePath)
         segmentStartTimeMillis = System.currentTimeMillis()
         _currentSegmentDurationSec.value = 0
         speedReadings.clear()
@@ -279,10 +282,12 @@ class SegmentedRecorder(
         val id = recordingDao.insertRecording(recordingEntity)
         val savedEntity = recordingEntity.copy(id = id)
 
-        rollingIncidentBuffer.onSegmentFinalized(savedEntity)
-        storageQuotaManager.refreshStats()
-        Log.i(tag, "Finalized segment: ${file.name} ($durationSec sec, ${fileSizeBytes / 1024 / 1024} MB)")
-
+        // Clear active file markers before handing off so incident clips can be moved immediately.
         currentSegmentFile = null
+        storageQuotaManager.setActiveRecordingPath(null)
+
+        val finalEntity = rollingIncidentBuffer.onSegmentFinalized(savedEntity)
+        storageQuotaManager.refreshStats()
+        Log.i(tag, "Finalized segment: ${finalEntity.fileName} -> ${finalEntity.filePath} ($durationSec sec, ${fileSizeBytes / 1024 / 1024} MB)")
     }
 }

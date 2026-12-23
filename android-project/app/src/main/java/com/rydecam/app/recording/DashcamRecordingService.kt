@@ -57,7 +57,11 @@ class DashcamRecordingService : Service() {
 
         rollingIncidentBuffer = RollingIncidentBuffer(
             recordingDao = app.database.recordingDao(),
-            incidentDao = app.database.incidentDao()
+            incidentDao = app.database.incidentDao(),
+            storageQuotaManager = app.storageQuotaManager,
+            activeRecordingPathProvider = {
+                if (::segmentedRecorder.isInitialized) segmentedRecorder.getCurrentSegmentFilePath() else null
+            }
         )
 
         segmentedRecorder = SegmentedRecorder(
