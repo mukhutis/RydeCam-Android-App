@@ -1,8 +1,14 @@
 package com.rydecam.app.ui.screens
 
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -71,9 +77,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.recording.DashcamRecordingService
+import com.rydecam.app.recording.RearLensStrategy
+import com.rydecam.app.recording.formatZoomLabel
 import com.rydecam.app.recording.selectPreferredRearCamera
 import com.rydecam.app.settings.UserPreferences
 import com.rydecam.app.ui.MainActivity
@@ -106,6 +115,7 @@ fun MainRecordingScreen(
 
     var showStopConfirmation by remember { mutableStateOf(false) }
     var cameraErrorText by remember { mutableStateOf<String?>(null) }
+    var activeLensLabel by remember { mutableStateOf("1.0x") }
     var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var navComingSoonTick by remember { mutableIntStateOf(0) }
     var showNavComingSoon by remember { mutableStateOf(false) }
@@ -126,14 +136,86 @@ fun MainRecordingScreen(
     }
 
     // Bind native CameraX Preview + VideoCapture directly for full resolution, frame rate, and stability.
-    // Defaults to the ultra-wide rear camera when available (via logical zoom ratio or standalone lens),
-    // falling back cleanly to the main rear camera if unavailable or binding fails.
+    // Defaults to the ultra-wide rear camera (logical zoom < 0.92x, standalone UW lens, or physical UW ID),
+    // applies zoom reliably after CameraState.OPEN, and falls back cleanly to the main rear camera.
     // GPS speed & coordinates are permanently burned into finalized frames by VideoGpsBurnInProcessor (Media3 Transformer).
     DisposableEffect(hasCameraPermission, prefs.videoResolution) {
         var disposed = false
         var boundProvider: ProcessCameraProvider? = null
-        var zoomLiveData: androidx.lifecycle.LiveData<ZoomState>? = null
+        var zoomLiveData: LiveData<ZoomState>? = null
         var zoomObserver: Observer<ZoomState>? = null
+        var cameraStateLiveData: LiveData<CameraState>? = null
+        var cameraStateObserver: Observer<CameraState>? = null
+
+        fun clearObservers() {
+            zoomObserver?.let { obs ->
+                try {
+                    zoomLiveData?.removeObserver(obs)
+                } catch (_: Exception) {
+                }
+            }
+            zoomObserver = null
+            zoomLiveData = null
+            cameraStateObserver?.let { obs ->
+                try {
+                    cameraStateLiveData?.removeObserver(obs)
+                } catch (_: Exception) {
+                }
+            }
+            cameraStateObserver = null
+            cameraStateLiveData = null
+        }
+
+        fun buildPreview(physicalCameraId: String?): Preview =
+            buildRearPreview(previewView, physicalCameraId)
+
+        fun buildVideoCapture(): VideoCapture<Recorder> {
+            val targetQuality = if (prefs.videoResolution == "4K") Quality.UHD else Quality.FHD
+            val qualitySelector = QualitySelector.fromOrderedList(
+                listOf(targetQuality, Quality.FHD, Quality.HD),
+                FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+            )
+            val recorder = Recorder.Builder()
+                .setQualitySelector(qualitySelector)
+                .build()
+            return VideoCapture.withOutput(recorder)
+        }
+
+        fun applyZoomWithVerification(
+            camera: Camera,
+            provider: ProcessCameraProvider,
+            targetZoom: Float,
+            standaloneFallback: CameraSelector?,
+            standaloneLabel: String?
+        ) {
+            val mainExecutor = ContextCompat.getMainExecutor(activity)
+            val future = camera.cameraControl.setZoomRatio(targetZoom)
+            future.addListener({
+                if (disposed) return@addListener
+                try {
+                    future.get()
+                    activeLensLabel = formatZoomLabel(targetZoom)
+                    Log.i("MainRecordingScreen", "Ultra-wide zoom ratio applied: $targetZoom")
+                } catch (e: Exception) {
+                    Log.w("MainRecordingScreen", "setZoomRatio($targetZoom) rejected", e)
+                    if (standaloneFallback != null) {
+                        try {
+                            clearObservers()
+                            val fallbackPreview = buildPreview(null)
+                            val fallbackVideo = buildVideoCapture()
+                            provider.unbindAll()
+                            provider.bindToLifecycle(activity, standaloneFallback, fallbackPreview, fallbackVideo)
+                            activeVideoCapture = fallbackVideo
+                            activeLensLabel = standaloneLabel ?: "UW"
+                            Log.i("MainRecordingScreen", "Switched to standalone ultra-wide fallback: $activeLensLabel")
+                        } catch (bindErr: Exception) {
+                            Log.w("MainRecordingScreen", "Standalone ultra-wide fallback bind failed", bindErr)
+                        }
+                    }
+                }
+            }, mainExecutor)
+        }
+
         if (hasCameraPermission) {
             val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
             cameraProviderFuture.addListener({
@@ -142,24 +224,12 @@ fun MainRecordingScreen(
                     val provider = cameraProviderFuture.get()
                     boundProvider = provider
 
-                    val preview = Preview.Builder().build().apply {
-                        surfaceProvider = previewView.surfaceProvider
-                    }
+                    val selectedCamera = selectPreferredRearCamera(activity, provider)
+                    var preview = buildPreview(selectedCamera.physicalCameraId)
+                    var videoCapture = buildVideoCapture()
+                    var activeStrategy = selectedCamera.strategy
 
-                    val targetQuality = if (prefs.videoResolution == "4K") Quality.UHD else Quality.FHD
-                    val qualitySelector = QualitySelector.fromOrderedList(
-                        listOf(targetQuality, Quality.FHD, Quality.HD),
-                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
-                    )
-                    val recorder = Recorder.Builder()
-                        .setQualitySelector(qualitySelector)
-                        .build()
-                    val videoCapture = VideoCapture.withOutput(recorder)
-
-                    val selectedCamera = selectPreferredRearCamera(provider)
                     provider.unbindAll()
-
-                    var activeIsLogicalFallback = false
                     val boundCamera = try {
                         provider.bindToLifecycle(
                             activity,
@@ -168,9 +238,11 @@ fun MainRecordingScreen(
                             videoCapture
                         )
                     } catch (e: Exception) {
-                        if (selectedCamera.selector != CameraSelector.DEFAULT_BACK_CAMERA) {
-                            Log.w("MainRecordingScreen", "Ultra-wide camera bind failed; falling back to main rear camera", e)
-                            activeIsLogicalFallback = true
+                        if (selectedCamera.strategy != RearLensStrategy.MAIN_REAR) {
+                            Log.w("MainRecordingScreen", "Ultra-wide bind failed (${selectedCamera.strategy}); falling back to main rear camera", e)
+                            activeStrategy = RearLensStrategy.MAIN_REAR
+                            preview = buildPreview(null)
+                            videoCapture = buildVideoCapture()
                             provider.unbindAll()
                             provider.bindToLifecycle(
                                 activity,
@@ -183,45 +255,83 @@ fun MainRecordingScreen(
                         }
                     }
 
-                    if (!activeIsLogicalFallback && selectedCamera.initialZoomRatio < 0.9f) {
-                        try {
-                            boundCamera.cameraControl.setZoomRatio(selectedCamera.initialZoomRatio)
-                        } catch (e: Exception) {
-                            Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio ${selectedCamera.initialZoomRatio}", e)
+                    activeVideoCapture = videoCapture
+                    activeLensLabel = when (activeStrategy) {
+                        RearLensStrategy.STANDALONE_ULTRAWIDE,
+                        RearLensStrategy.PHYSICAL_ULTRAWIDE -> selectedCamera.label
+                        RearLensStrategy.LOGICAL_ZOOM_ULTRAWIDE -> "1.0x"
+                        RearLensStrategy.MAIN_REAR -> "1.0x"
+                    }
+                    cameraErrorText = null
+
+                    // Apply ultra-wide zoom immediately AND again once CameraState.Type.OPEN fires,
+                    // because Samsung/Pixel/OnePlus devices can ignore setZoomRatio() sent during OPENING.
+                    val needsLogicalZoom = activeStrategy == RearLensStrategy.LOGICAL_ZOOM_ULTRAWIDE
+                    val targetZoom = if (needsLogicalZoom) selectedCamera.initialZoomRatio else null
+                    var zoomAppliedAfterOpen = false
+
+                    val stateData = boundCamera.cameraInfo.cameraState
+                    val stateObs = Observer<CameraState> { state ->
+                        if (disposed || state.type != CameraState.Type.OPEN || zoomAppliedAfterOpen) return@Observer
+                        val liveMin = boundCamera.cameraInfo.zoomState.value?.minZoomRatio
+                        val resolvedTarget = when {
+                            targetZoom != null && liveMin != null && liveMin < 0.92f -> maxOf(targetZoom, liveMin)
+                            targetZoom != null -> targetZoom
+                            liveMin != null && liveMin < 0.92f -> liveMin
+                            else -> null
                         }
-                    } else if (!selectedCamera.isUltraWide || activeIsLogicalFallback) {
-                        // On API 26-29 (or if a standalone lens fell back), still activate ultra-wide zoom
-                        // once ZoomState reports minZoomRatio < 0.9x.
-                        val liveData = boundCamera.cameraInfo.zoomState
-                        val currentMin = liveData.value?.minZoomRatio
-                        if (currentMin != null && currentMin < 0.9f) {
-                            try {
-                                boundCamera.cameraControl.setZoomRatio(currentMin)
-                            } catch (e: Exception) {
-                                Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio $currentMin", e)
-                            }
-                        } else if (currentMin == null) {
-                            val observer = object : Observer<ZoomState> {
-                                override fun onChanged(value: ZoomState) {
-                                    liveData.removeObserver(this)
-                                    zoomObserver = null
-                                    if (!disposed && value.minZoomRatio < 0.9f) {
-                                        try {
-                                            boundCamera.cameraControl.setZoomRatio(value.minZoomRatio)
-                                        } catch (e: Exception) {
-                                            Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio ${value.minZoomRatio}", e)
-                                        }
-                                    }
-                                }
-                            }
-                            zoomLiveData = liveData
-                            zoomObserver = observer
-                            liveData.observe(activity, observer)
+                        if (resolvedTarget != null && resolvedTarget < 0.92f) {
+                            zoomAppliedAfterOpen = true
+                            applyZoomWithVerification(
+                                camera = boundCamera,
+                                provider = provider,
+                                targetZoom = resolvedTarget,
+                                standaloneFallback = selectedCamera.fallbackStandaloneSelector,
+                                standaloneLabel = selectedCamera.fallbackStandaloneLabel
+                            )
                         }
                     }
+                    cameraStateLiveData = stateData
+                    cameraStateObserver = stateObs
+                    stateData.observe(activity, stateObs)
 
-                    activeVideoCapture = videoCapture
-                    cameraErrorText = null
+                    val zData = boundCamera.cameraInfo.zoomState
+                    val zObs = Observer<ZoomState> { zState ->
+                        if (disposed) return@Observer
+                        if (activeStrategy == RearLensStrategy.LOGICAL_ZOOM_ULTRAWIDE ||
+                            activeStrategy == RearLensStrategy.MAIN_REAR
+                        ) {
+                            if (zState.zoomRatio < 0.92f) {
+                                activeLensLabel = formatZoomLabel(zState.zoomRatio)
+                            } else if (!zoomAppliedAfterOpen && zState.minZoomRatio < 0.92f &&
+                                stateData.value?.type == CameraState.Type.OPEN
+                            ) {
+                                zoomAppliedAfterOpen = true
+                                applyZoomWithVerification(
+                                    camera = boundCamera,
+                                    provider = provider,
+                                    targetZoom = zState.minZoomRatio,
+                                    standaloneFallback = selectedCamera.fallbackStandaloneSelector,
+                                    standaloneLabel = selectedCamera.fallbackStandaloneLabel
+                                )
+                            } else if (activeStrategy == RearLensStrategy.MAIN_REAR) {
+                                activeLensLabel = "1.0x"
+                            }
+                        }
+                    }
+                    zoomLiveData = zData
+                    zoomObserver = zObs
+                    zData.observe(activity, zObs)
+
+                    if (targetZoom != null && targetZoom < 0.92f) {
+                        applyZoomWithVerification(
+                            camera = boundCamera,
+                            provider = provider,
+                            targetZoom = targetZoom,
+                            standaloneFallback = selectedCamera.fallbackStandaloneSelector,
+                            standaloneLabel = selectedCamera.fallbackStandaloneLabel
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.e("MainRecordingScreen", "CameraX bind failed", e)
                     cameraErrorText = "Camera unavailable: ${e.localizedMessage ?: "hardware error"}"
@@ -233,14 +343,7 @@ fun MainRecordingScreen(
 
         onDispose {
             disposed = true
-            zoomObserver?.let { obs ->
-                try {
-                    zoomLiveData?.removeObserver(obs)
-                } catch (_: Exception) {
-                }
-            }
-            zoomObserver = null
-            zoomLiveData = null
+            clearObservers()
             try {
                 boundProvider?.unbindAll()
             } catch (_: Exception) {
@@ -379,6 +482,22 @@ fun MainRecordingScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = activeLensLabel,
+                            color = if (activeLensLabel != "1.0x") SpeedometerGreen else TextMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
@@ -641,6 +760,20 @@ fun MainRecordingScreen(
                 }
             )
         }
+    }
+}
+
+@OptIn(ExperimentalCamera2Interop::class)
+private fun buildRearPreview(
+    previewView: PreviewView,
+    physicalCameraId: String?
+): Preview {
+    val builder = Preview.Builder()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && physicalCameraId != null) {
+        Camera2Interop.Extender(builder).setPhysicalCameraId(physicalCameraId)
+    }
+    return builder.build().apply {
+        surfaceProvider = previewView.surfaceProvider
     }
 }
 
