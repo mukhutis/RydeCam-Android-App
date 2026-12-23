@@ -3,6 +3,8 @@ package com.rydecam.app.ui.screens
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import android.view.OrientationEventListener
+import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
@@ -71,8 +74,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -116,9 +121,27 @@ fun MainRecordingScreen(
     var showStopConfirmation by remember { mutableStateOf(false) }
     var cameraErrorText by remember { mutableStateOf<String?>(null) }
     var activeLensLabel by remember { mutableStateOf("1.0x") }
+    var activePreview by remember { mutableStateOf<Preview?>(null) }
     var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
+    val currentTargetRotation = remember { mutableIntStateOf(getDisplayRotation(activity)) }
+    val configuration = LocalConfiguration.current
     var navComingSoonTick by remember { mutableIntStateOf(0) }
     var showNavComingSoon by remember { mutableStateOf(false) }
+    var landscapeHintTick by remember { mutableIntStateOf(0) }
+    var showLandscapeHint by remember { mutableStateOf(false) }
+    val lastKnownPortrait = remember { mutableStateOf<Boolean?>(null) }
+
+    fun handlePortraitState(isPortrait: Boolean) {
+        val previous = lastKnownPortrait.value
+        lastKnownPortrait.value = isPortrait
+        if (isPortrait) {
+            if (previous == null || previous == false) {
+                landscapeHintTick++
+            }
+        } else {
+            showLandscapeHint = false
+        }
+    }
 
     LaunchedEffect(navComingSoonTick) {
         if (navComingSoonTick > 0) {
@@ -128,10 +151,53 @@ fun MainRecordingScreen(
         }
     }
 
+    LaunchedEffect(landscapeHintTick) {
+        if (landscapeHintTick > 0) {
+            showLandscapeHint = true
+            delay(3000L)
+            showLandscapeHint = false
+        }
+    }
+
     val previewView = remember(activity) {
         PreviewView(activity).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+    }
+
+    // Track display orientation changes (covers launch, emulators, and system auto-rotate changes)
+    // without overwriting physical sensor orientation on camera rebind.
+    LaunchedEffect(configuration.orientation) {
+        val displayRotation = getDisplayRotation(activity)
+        currentTargetRotation.intValue = displayRotation
+        activePreview?.targetRotation = displayRotation
+        activeVideoCapture?.targetRotation = displayRotation
+        handlePortraitState(isPortraitRotation(displayRotation))
+    }
+
+    // Track physical device orientation even when configChanges prevents Activity recreation
+    // or when Android's auto-rotate toggle is turned off.
+    DisposableEffect(activity) {
+        val orientationListener = object : OrientationEventListener(activity) {
+            override fun onOrientationChanged(orientation: Int) {
+                val mappedRotation = mapSensorOrientationToSurfaceRotation(
+                    orientation = orientation,
+                    currentRotation = currentTargetRotation.intValue
+                )
+                if (mappedRotation != currentTargetRotation.intValue) {
+                    currentTargetRotation.intValue = mappedRotation
+                    activePreview?.targetRotation = mappedRotation
+                    activeVideoCapture?.targetRotation = mappedRotation
+                    handlePortraitState(isPortraitRotation(mappedRotation))
+                }
+            }
+        }
+        if (orientationListener.canDetectOrientation()) {
+            orientationListener.enable()
+        }
+        onDispose {
+            orientationListener.disable()
         }
     }
 
@@ -167,7 +233,7 @@ fun MainRecordingScreen(
         }
 
         fun buildPreview(physicalCameraId: String?): Preview =
-            buildRearPreview(previewView, physicalCameraId)
+            buildRearPreview(previewView, physicalCameraId, currentTargetRotation.intValue)
 
         fun buildVideoCapture(): VideoCapture<Recorder> {
             val targetQuality = if (prefs.videoResolution == "4K") Quality.UHD else Quality.FHD
@@ -178,7 +244,9 @@ fun MainRecordingScreen(
             val recorder = Recorder.Builder()
                 .setQualitySelector(qualitySelector)
                 .build()
-            return VideoCapture.withOutput(recorder)
+            return VideoCapture.withOutput(recorder).apply {
+                targetRotation = currentTargetRotation.intValue
+            }
         }
 
         fun applyZoomWithVerification(
@@ -205,6 +273,7 @@ fun MainRecordingScreen(
                             val fallbackVideo = buildVideoCapture()
                             provider.unbindAll()
                             provider.bindToLifecycle(activity, standaloneFallback, fallbackPreview, fallbackVideo)
+                            activePreview = fallbackPreview
                             activeVideoCapture = fallbackVideo
                             activeLensLabel = standaloneLabel ?: "UW"
                             Log.i("MainRecordingScreen", "Switched to standalone ultra-wide fallback: $activeLensLabel")
@@ -255,6 +324,7 @@ fun MainRecordingScreen(
                         }
                     }
 
+                    activePreview = preview
                     activeVideoCapture = videoCapture
                     activeLensLabel = when (activeStrategy) {
                         RearLensStrategy.STANDALONE_ULTRAWIDE,
@@ -348,6 +418,7 @@ fun MainRecordingScreen(
                 boundProvider?.unbindAll()
             } catch (_: Exception) {
             }
+            activePreview = null
             activeVideoCapture = null
         }
     }
@@ -554,31 +625,65 @@ fun MainRecordingScreen(
             )
         }
 
-        // COMING SOON BANNER (shown for 3 seconds when NAV button is pressed)
-        if (showNavComingSoon) {
-            Row(
+        // TOP BANNERS (stacked cleanly so they never overlap)
+        if (showNavComingSoon || showLandscapeHint) {
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 92.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.9f))
-                    .border(1.dp, HudCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(top = 92.dp, start = 20.dp, end = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Map,
-                    contentDescription = null,
-                    tint = HudCyan,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Coming soon",
-                    color = HudCyan,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (showNavComingSoon) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.9f))
+                            .border(1.dp, HudCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Map,
+                            contentDescription = null,
+                            tint = HudCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Coming soon",
+                            color = HudCyan,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                if (showLandscapeHint) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.9f))
+                            .border(1.dp, AccentAmber.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ScreenRotation,
+                            contentDescription = null,
+                            tint = AccentAmber,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Use RydeCam with your phone in Landscape orientation for optimal use",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         }
 
@@ -766,14 +871,47 @@ fun MainRecordingScreen(
 @OptIn(ExperimentalCamera2Interop::class)
 private fun buildRearPreview(
     previewView: PreviewView,
-    physicalCameraId: String?
+    physicalCameraId: String?,
+    targetRotation: Int
 ): Preview {
     val builder = Preview.Builder()
+        .setTargetRotation(targetRotation)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && physicalCameraId != null) {
         Camera2Interop.Extender(builder).setPhysicalCameraId(physicalCameraId)
     }
     return builder.build().apply {
         surfaceProvider = previewView.surfaceProvider
+    }
+}
+
+private fun getDisplayRotation(activity: MainActivity): Int {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        activity.display?.rotation ?: Surface.ROTATION_0
+    } else {
+        @Suppress("DEPRECATION")
+        activity.windowManager.defaultDisplay?.rotation ?: Surface.ROTATION_0
+    }
+}
+
+private fun isPortraitRotation(rotation: Int): Boolean {
+    return rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180
+}
+
+/**
+ * Maps physical OrientationEventListener degrees to Android Surface rotation constants
+ * using a deadband around the 45° diagonals to prevent flipping on bumpy road mounts.
+ */
+private fun mapSensorOrientationToSurfaceRotation(
+    orientation: Int,
+    currentRotation: Int
+): Int {
+    if (orientation == OrientationEventListener.ORIENTATION_UNKNOWN) return currentRotation
+    return when {
+        orientation <= 30 || orientation >= 330 -> Surface.ROTATION_0
+        orientation in 60..120 -> Surface.ROTATION_270
+        orientation in 150..210 -> Surface.ROTATION_180
+        orientation in 240..300 -> Surface.ROTATION_90
+        else -> currentRotation
     }
 }
 
