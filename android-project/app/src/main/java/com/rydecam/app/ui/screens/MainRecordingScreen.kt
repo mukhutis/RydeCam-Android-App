@@ -1,6 +1,10 @@
 package com.rydecam.app.ui.screens
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
 import android.util.Log
 import android.view.OrientationEventListener
@@ -42,6 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
@@ -130,6 +135,40 @@ fun MainRecordingScreen(
     var landscapeHintTick by remember { mutableIntStateOf(0) }
     var showLandscapeHint by remember { mutableStateOf(false) }
     val lastKnownPortrait = remember { mutableStateOf<Boolean?>(null) }
+    var batteryPercent by remember { mutableStateOf<Int?>(null) }
+    val showLowBatteryBanner = batteryPercent != null && batteryPercent!! <= 20
+
+    DisposableEffect(activity) {
+        fun updateBatteryFromIntent(intent: Intent?) {
+            if (intent == null) return
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            if (level >= 0 && scale > 0) {
+                batteryPercent = (level * 100) / scale
+            }
+        }
+
+        val batteryReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                updateBatteryFromIntent(intent)
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        val initialSticky = ContextCompat.registerReceiver(
+            activity,
+            batteryReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        updateBatteryFromIntent(initialSticky)
+
+        onDispose {
+            try {
+                activity.unregisterReceiver(batteryReceiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     fun handlePortraitState(isPortrait: Boolean) {
         val previous = lastKnownPortrait.value
@@ -626,7 +665,7 @@ fun MainRecordingScreen(
         }
 
         // TOP BANNERS (stacked cleanly so they never overlap)
-        if (showNavComingSoon || showLandscapeHint) {
+        if (showLowBatteryBanner || showNavComingSoon || showLandscapeHint) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -634,6 +673,32 @@ fun MainRecordingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (showLowBatteryBanner) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF450A0A).copy(alpha = 0.94f))
+                            .border(1.dp, RecRed, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BatteryAlert,
+                            contentDescription = "Low battery",
+                            tint = RecRed,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Battery low (${batteryPercent}%) — plug in to a power source after safely stopping the car",
+                            color = Color(0xFFFCA5A5),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
                 if (showNavComingSoon) {
                     Row(
                         modifier = Modifier
