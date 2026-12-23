@@ -86,6 +86,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.camera.effects)
 
     // Media3 Video Player
     implementation(libs.androidx.media3.exoplayer)
