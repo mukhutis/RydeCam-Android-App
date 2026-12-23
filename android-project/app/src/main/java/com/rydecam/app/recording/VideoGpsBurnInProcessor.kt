@@ -14,11 +14,10 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
-import androidx.media3.common.OverlaySettings
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -333,7 +332,7 @@ class VideoGpsBurnInProcessor(
         private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         private val reusableDate = Date()
 
-        private val overlaySettings: OverlaySettings = StaticOverlaySettings.Builder()
+        private val overlaySettings: OverlaySettings = OverlaySettings.Builder()
             .setAlphaScale(1f)
             // NDC: (0, -0.94) pins bottom-center just above the bottom edge so road stays unobstructed
             .setBackgroundFrameAnchor(0f, -0.94f)
