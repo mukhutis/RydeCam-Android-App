@@ -498,7 +498,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
     };
   }, [useRealCamera, speedKmh, speedUnit, driveSide, trafficSide, isRhd, isLeftTraffic, tripDistanceKm, activeSpeedLimitKmh, onSignRecognized, batteryLevel, isCharging, nightModeEnabled]);
 
-  // Handle window and split-screen container resizing for sharp canvas
+  // Handle window and container resizing for sharp canvas
   useEffect(() => {
     const handleResize = () => {
       if (canvasRef.current) {

@@ -242,7 +242,7 @@ validateDistributionUrl=true`);
               <div className="p-2 border-b border-neutral-800">
                 <input
                   type="text"
-                  placeholder="Filter 44 project files..."
+                  placeholder={`Filter ${ANDROID_PROJECT_FILES.length} project files...`}
                   value={fileFilter}
                   onChange={(e) => setFileFilter(e.target.value)}
                   className="w-full bg-neutral-900 border border-neutral-800 rounded px-2.5 py-1 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-400 font-mono"
@@ -336,9 +336,9 @@ validateDistributionUrl=true`);
                 </div>
 
                 <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-                  <h4 className="font-bold text-cyan-300 mb-1">location & navigation</h4>
+                  <h4 className="font-bold text-cyan-300 mb-1">location</h4>
                   <p className="text-neutral-400 text-[11px]">
-                    Fused Location speed calculation with tunnel staleness guards and multi-window split-screen intent launcher.
+                    Fused Location speed calculation with accuracy filtering and tunnel staleness guards.
                   </p>
                 </div>
               </div>

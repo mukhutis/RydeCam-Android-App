@@ -13,8 +13,7 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
-    <!-- Core Dashcam & Companion Navigation Permissions -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Core Dashcam Permissions -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -29,23 +28,6 @@
 
     <!-- Google Play Billing -->
     <uses-permission android:name="com.android.vending.BILLING" />
-
-    <!-- Android 11+ (API 30+) Package Visibility for Companion Navigation Apps -->
-    <queries>
-        <package android:name="com.google.android.apps.maps" />
-        <package android:name="com.waze" />
-        <package android:name="com.here.app.maps" />
-        <package android:name="net.osmand" />
-        <package android:name="com.mapfactor.navigator" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="geo" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="google.navigation" />
-        </intent>
-    </queries>
 
     <application
         android:name=".RydeCamApplication"
@@ -62,7 +44,6 @@
             android:name=".ui.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:resizeableActivity="true"
             android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:supportsPictureInPicture="true"

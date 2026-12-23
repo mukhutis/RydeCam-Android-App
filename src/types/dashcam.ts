@@ -95,8 +95,6 @@ export interface DashcamSettings {
   postEventSeconds: number;
   /** Display power and thermal management behavior */
   screenOffBehavior: ScreenOffOption;
-  /** Package identifier for third-party navigation companion (e.g., 'google_maps' | 'waze') */
-  companionNavApp: string;
   /** Enables visual speedometer color shift warning when exceeding detected speed limit */
   speedLimitAlertEnabled: boolean;
   /** Enables acoustic dual-tone alert chime when exceeding detected speed limit */

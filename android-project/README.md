@@ -49,7 +49,6 @@ RydeCam follows strict Clean Architecture and MVVM patterns with decoupled servi
 - **`incident`**: `GSensorIncidentDetector.kt` (Low-pass gravity isolation + high-pass impact shock detection, debounce lockout, sensitivity tiers: 1.8G, 2.5G, 3.5G).
 - **`location`**: `GpsSpeedProvider.kt` (Google Play Services Fused Location, accuracy discard (>35m), tunnel staleness timeout, km/h & mph conversion).
 - **`billing`**: `BillingRepository.kt` (Google Play Billing client for 64GB quota, 4K UHD, and dual-camera unlocks: `rydecam_pro_monthly` at $3/mo and `rydecam_pro_annual` at $30/yr auto-renewing subscriptions, purchase restoration, and offline sandbox testing).
-- **`navigation`**: `NavigationCompanionManager.kt` (Detects Google Maps, Waze, HERE, OsmAnd; multi-window `FLAG_ACTIVITY_LAUNCH_ADJACENT` launcher & OEM split-screen guide).
 - **`database`**: Room Database (`DashcamDatabase.kt` -> `rydecam_dashcam.db`, `RecordingEntity.kt`, `IncidentEntity.kt`).
 - **`ui`**: Jetpack Compose screens styled for automotive cockpits (high-contrast dark OLED theme, large speedometer numerals, one-tap emergency lock, guard dialog against accidental stops).
 
@@ -71,7 +70,7 @@ Declared in `AndroidManifest.xml` and requested contextually:
 - `android.permission.CAMERA`: Live video feed capture.
 - `android.permission.RECORD_AUDIO`: Optional in-cabin audio recording (opt-in only).
 - `android.permission.ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION`: Vehicle speed & GPS coordinate overlay.
-- `android.permission.FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_LOCATION`: Uninterrupted recording while navigation runs or screen is dimmed.
+- `android.permission.FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_LOCATION`: Uninterrupted recording while in the background or screen is dimmed.
 - `android.permission.WAKE_LOCK`: `PARTIAL_WAKE_LOCK` keeps the CPU active while allowing the OLED display to turn off, preventing overheating.
 - `android.permission.POST_NOTIFICATIONS`: Ongoing notification controls.
 - `com.android.vending.BILLING`: Google Play Billing.
@@ -120,8 +119,5 @@ cd android-project
 1. **Concurrent Front & Rear Camera:**
    - Supported natively on devices exposing `CameraManager.concurrentCameraIds` (Android 11+).
    - If a device does not support concurrent streams, RydeCam cleanly reports this in Settings and keeps the primary rear road-facing camera feed active without crashing.
-2. **Programmatic Split-Screen:**
-   - Android does not permit third-party apps to forcibly split the screen without user intervention on all OEM ROMs.
-   - RydeCam sets `FLAG_ACTIVITY_LAUNCH_ADJACENT` and provides an in-app OEM guide with steps for OneUI, Pixel, and MIUI.
-3. **Emergency Disclaimers:**
+2. **Emergency Disclaimers:**
    - G-sensor incident preservation is a software heuristic designed to safeguard video files, not an automotive crash-notification or eCall system.

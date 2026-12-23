@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { RoadCanvas } from './components/RoadCanvas';
 import { DashcamHUD } from './components/DashcamHUD';
-import { SplitScreenNavPane } from './components/SplitScreenNavPane';
 import { webStorage } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
 import { lightSensor } from './services/lightSensorManager';
@@ -24,9 +23,6 @@ const SettingsModal = lazy(() =>
 );
 const PaywallModal = lazy(() =>
   import('./components/PaywallModal').then((m) => ({ default: m.PaywallModal }))
-);
-const CompanionNavModal = lazy(() =>
-  import('./components/CompanionNavModal').then((m) => ({ default: m.CompanionNavModal }))
 );
 const AndroidProjectExplorer = lazy(() =>
   import('./components/AndroidProjectExplorer').then((m) => ({ default: m.AndroidProjectExplorer }))
@@ -72,7 +68,6 @@ const DEFAULT_SETTINGS: DashcamSettings = {
   customGThreshold: 2.5,
   postEventSeconds: 30,
   screenOffBehavior: 'DIM_AFTER_1_MIN',
-  companionNavApp: 'google_maps',
   speedLimitAlertEnabled: true,
   speedLimitBeepEnabled: true,
   speedLimitTolerance: 5,
@@ -238,18 +233,22 @@ export default function App() {
     };
   });
 
-  // Companion navigation split-screen state (multiple apps preserved in background; max 1 in split-screen)
-  const [launchedNavApps, setLaunchedNavApps] = useState<string[]>([]);
-  const [activeSplitNavApp, setActiveSplitNavApp] = useState<string | null>(null);
-  const [navDestination, setNavDestination] = useState('');
-  const isNavSplitVisible = activeSplitNavApp !== null;
-  const hasNavSessionStarted = launchedNavApps.length > 0;
+  // Navigation placeholder banner state (displays "Coming soon" for 3 seconds)
+  const [showNavComingSoon, setShowNavComingSoon] = useState(false);
+  const navComingSoonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navComingSoonTimerRef.current) {
+        clearTimeout(navComingSoonTimerRef.current);
+      }
+    };
+  }, []);
 
   // Modals state
   const [showGallery, setShowGallery] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
-  const [showNavCompanion, setShowNavCompanion] = useState(false);
   const [showProjectExplorer, setShowProjectExplorer] = useState(false);
   const [showTestRunner, setShowTestRunner] = useState(false);
 
@@ -627,74 +626,26 @@ export default function App() {
     }));
   };
 
-  // Activate a companion app in split-screen (any previous active split app moves to background)
-  const handleActivateSplitNav = (appKey: string) => {
-    setLaunchedNavApps(prev => (prev.includes(appKey) ? prev : [...prev, appKey]));
-    setActiveSplitNavApp(appKey);
-  };
-
-  // Exit split-screen and keep current companion app running in background
-  const handleExitSplitNav = () => {
-    setActiveSplitNavApp(null);
-  };
-
-  // Toggle companion navigation visibility from the HUD NAV dock button
-  const handleToggleNavSplit = () => {
-    if (activeSplitNavApp !== null) {
-      handleExitSplitNav();
-    } else {
-      handleActivateSplitNav(settings.companionNavApp);
+  // Show "Coming soon" notice for 3 seconds when navigation button is pressed
+  const handleOpenNavComingSoon = () => {
+    if (navComingSoonTimerRef.current) {
+      clearTimeout(navComingSoonTimerRef.current);
     }
+    setShowNavComingSoon(true);
+    navComingSoonTimerRef.current = setTimeout(() => {
+      setShowNavComingSoon(false);
+      navComingSoonTimerRef.current = null;
+    }, 3000);
   };
-
-  const isRhd = (settings.driveSide || 'LHD') === 'RHD';
 
   return (
     <div
       className={`relative w-screen h-screen overflow-hidden font-sans flex flex-col transition-colors duration-500 ${
-        isRhd ? 'md:flex-row-reverse' : 'md:flex-row'
-      } ${isNightModeEffective ? 'bg-black' : 'bg-neutral-950'}`}
+        isNightModeEffective ? 'bg-black' : 'bg-neutral-950'
+      }`}
     >
-      {/* Persistent Companion Navigation Panes (only activeSplitNavApp visible in split-screen; others kept in background) */}
-      {launchedNavApps.map((appKey) => {
-        const isActivePane = activeSplitNavApp === appKey;
-        return (
-          <div
-            key={appKey}
-            aria-hidden={!isActivePane}
-            className={
-              isActivePane
-                ? `w-full h-[45%] md:h-full md:w-[44%] lg:w-[42%] shrink-0 overflow-hidden z-20 ${
-                    isNightModeEffective ? 'border-amber-950/80' : 'border-neutral-800'
-                  } ${isRhd ? 'border-b md:border-b-0 md:border-l' : 'border-b md:border-b-0 md:border-r'}`
-                : 'hidden'
-            }
-          >
-            <SplitScreenNavPane
-              selectedNavApp={appKey}
-              destination={navDestination}
-              onDestinationChange={setNavDestination}
-              latitude={telemetry.latitude}
-              longitude={telemetry.longitude}
-              speedKmh={telemetry.speedKmh}
-              speedMph={telemetry.speedMph}
-              speedUnit={settings.speedUnit}
-              driveSide={settings.driveSide || 'LHD'}
-              trafficSide={settings.trafficSide || 'RIGHT'}
-              nightModeEnabled={isNightModeEffective}
-              onHideNav={handleExitSplitNav}
-              onOpenNavSettings={() => setShowNavCompanion(true)}
-            />
-          </div>
-        );
-      })}
-
       {/* Primary Dashcam Road View & HUD Container */}
-      <div
-        className={`relative overflow-hidden ${
-          isNavSplitVisible ? 'flex-1 h-[55%] md:h-full' : 'flex-1 w-full h-full'
-        }`}
-      >
+      <div className="relative flex-1 w-full h-full overflow-hidden">
         {/* 1. Live Road Canvas / Camera Preview */}
         <RoadCanvas
           speedKmh={telemetry.speedKmh}
@@ -747,10 +698,8 @@ export default function App() {
           onSimulateShock={(g, label) => handleShockDetected(g, label)}
           onOpenLibrary={() => setShowGallery(true)}
           onOpenSettings={() => setShowSettings(true)}
-          onOpenNavCompanion={() => setShowNavCompanion(true)}
-          isNavSplitVisible={isNavSplitVisible}
-          hasBackgroundNavSession={hasNavSessionStarted && !isNavSplitVisible}
-          onToggleNavSplit={handleToggleNavSplit}
+          onOpenNavComingSoon={handleOpenNavComingSoon}
+          isNavComingSoonVisible={showNavComingSoon}
           onOpenProjectExplorer={() => setShowProjectExplorer(true)}
           onOpenTestRunner={() => setShowTestRunner(true)}
         />
@@ -806,30 +755,7 @@ export default function App() {
           />
         )}
 
-        {/* 6. Companion Navigation & Split-Screen Modal */}
-        {showNavCompanion && (
-          <CompanionNavModal
-            isOpen={showNavCompanion}
-            onClose={() => setShowNavCompanion(false)}
-            selectedNavApp={settings.companionNavApp}
-            onSelectNavApp={(appKey) => setSettings(prev => ({ ...prev, companionNavApp: appKey }))}
-            launchedNavApps={launchedNavApps}
-            activeSplitNavApp={activeSplitNavApp}
-            onActivateSplitNav={handleActivateSplitNav}
-            onExitSplitNav={handleExitSplitNav}
-            destination={navDestination}
-            onDestinationChange={setNavDestination}
-            onOpenSplitScreen={() => handleActivateSplitNav(settings.companionNavApp)}
-            driveSide={settings.driveSide || 'LHD'}
-            trafficSide={settings.trafficSide || 'RIGHT'}
-            onToggleDriveSide={handleToggleDriveSide}
-            onToggleTrafficSide={handleToggleTrafficSide}
-            nightModeEnabled={isNightModeEffective}
-            speedUnit={settings.speedUnit}
-          />
-        )}
-
-        {/* 7. Android Project Explorer & Code Exporter (.ZIP) */}
+        {/* 6. Android Project Explorer & Code Exporter (.ZIP) */}
         {showProjectExplorer && (
           <AndroidProjectExplorer
             isOpen={showProjectExplorer}

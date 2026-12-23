@@ -30,7 +30,6 @@ class UserPreferencesRepository(private val context: Context) {
         val POST_EVENT_SECONDS = intPreferencesKey("post_event_seconds")
         val SCREEN_OFF_BEHAVIOR = stringPreferencesKey("screen_off_behavior")
         val AUTO_START_ON_POWER = booleanPreferencesKey("auto_start_on_power")
-        val COMPANION_NAV_PACKAGE = stringPreferencesKey("companion_nav_package")
         val HAS_PURCHASED_PREMIUM = booleanPreferencesKey("has_purchased_premium")
     }
 
@@ -49,7 +48,6 @@ class UserPreferencesRepository(private val context: Context) {
             postEventSeconds = preferences[PreferencesKeys.POST_EVENT_SECONDS] ?: 30,
             screenOffBehavior = preferences[PreferencesKeys.SCREEN_OFF_BEHAVIOR] ?: "DIM_AFTER_1_MIN",
             autoStartOnPower = preferences[PreferencesKeys.AUTO_START_ON_POWER] ?: false,
-            companionNavPackage = preferences[PreferencesKeys.COMPANION_NAV_PACKAGE] ?: "com.google.android.apps.maps",
             hasPurchasedPremium = preferences[PreferencesKeys.HAS_PURCHASED_PREMIUM] ?: false
         )
     }
@@ -123,12 +121,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateScreenOffBehavior(behavior: String) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SCREEN_OFF_BEHAVIOR] = behavior
-        }
-    }
-
-    suspend fun updateCompanionNavPackage(packageName: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.COMPANION_NAV_PACKAGE] = packageName
         }
     }
 

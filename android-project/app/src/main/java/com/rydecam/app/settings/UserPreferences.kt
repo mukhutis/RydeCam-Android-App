@@ -14,6 +14,5 @@ data class UserPreferences(
     val postEventSeconds: Int = 30,
     val screenOffBehavior: String = "DIM_AFTER_1_MIN",
     val autoStartOnPower: Boolean = false,
-    val companionNavPackage: String = "com.google.android.apps.maps",
     val hasPurchasedPremium: Boolean = false
 )

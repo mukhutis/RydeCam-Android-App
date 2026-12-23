@@ -114,14 +114,10 @@ export interface DashcamHUDProps {
   onOpenLibrary: () => void;
   /** Callback to open cockpit configuration and sensor settings modal */
   onOpenSettings: () => void;
-  /** Callback to launch/open companion navigation modal/config */
-  onOpenNavCompanion: () => void;
-  /** True when split-screen navigation pane is actively shown alongside the dashcam */
-  isNavSplitVisible?: boolean;
-  /** True when a companion navigation session exists in background while hidden */
-  hasBackgroundNavSession?: boolean;
-  /** Callback to toggle companion nav split-screen visibility */
-  onToggleNavSplit?: () => void;
+  /** Callback to show the Coming soon placeholder notice for navigation */
+  onOpenNavComingSoon: () => void;
+  /** True while the navigation Coming soon banner is visible */
+  isNavComingSoonVisible?: boolean;
   /** Callback to open the native Android Kotlin/Compose project files explorer */
   onOpenProjectExplorer: () => void;
   /** Callback to open the automated test suite runner modal */
@@ -136,7 +132,7 @@ export interface DashcamHUDProps {
  * - Top Status Bar: Branding, REC/STANDBY state, resolution, audio status, battery level, temperature, and FIFO disk quota.
  * - Central Telemetry Cluster: High-visibility speedometer numerals, unit toggle button, trip odometer, and compass bearing.
  * - TSR Sign Widget: Regulatory European/US speed limit circle with pulsing overspeed warning state.
- * - Cockpit Quick-Action Bar: Instant manual lock button, G-sensor test triggers, and companion navigation launcher.
+ * - Cockpit Quick-Action Bar: Instant manual lock button, G-sensor test triggers, and navigation button.
  */
 export const DashcamHUD: React.FC<DashcamHUDProps> = ({
   isRecording,
@@ -173,10 +169,8 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
   onSimulateShock,
   onOpenLibrary,
   onOpenSettings,
-  onOpenNavCompanion,
-  isNavSplitVisible = false,
-  hasBackgroundNavSession = false,
-  onToggleNavSplit,
+  onOpenNavComingSoon,
+  isNavComingSoonVisible = false,
   onOpenProjectExplorer,
   onOpenTestRunner
 }) => {
@@ -499,6 +493,22 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           </div>
         )}
 
+        {/* Navigation Coming Soon Notice */}
+        {isNavComingSoonVisible && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`mb-3 px-5 py-2.5 rounded-xl border shadow-2xl flex items-center gap-2.5 backdrop-blur-md pointer-events-auto ${
+              nightModeEnabled
+                ? 'bg-neutral-950/95 border-amber-500/80 text-amber-200'
+                : 'bg-neutral-950/95 border-cyan-500/80 text-cyan-200'
+            }`}
+          >
+            <Map className={`w-4 h-4 shrink-0 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
+            <span className="text-sm font-bold tracking-wide">Coming soon</span>
+          </div>
+        )}
+
         {/* TSR Road Sign Detection Notification */}
         {tsrDetectionNotice && (
           <div className="mb-2 bg-cyan-950/90 border border-cyan-500/80 text-cyan-200 px-3.5 py-1.5 rounded-lg shadow-xl flex items-center gap-2 backdrop-blur-md animate-fadeIn pointer-events-auto">
@@ -761,15 +771,11 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           isRhd ? 'flex-row-reverse' : 'flex-row'
         }`}>
 
-          {/* Navigation Companion Toggle Button (Opens / brings split-screen nav or hides in background) */}
+          {/* Navigation Button (Displays "Coming soon" for 3 seconds) */}
           <button
-            onClick={onToggleNavSplit || onOpenNavCompanion}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              onOpenNavCompanion();
-            }}
-            className={`relative flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl border transition ${
-              isNavSplitVisible
+            onClick={onOpenNavComingSoon}
+            className={`relative flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl border transition cursor-pointer ${
+              isNavComingSoonVisible
                 ? nightModeEnabled
                   ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
                   : 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-lg shadow-cyan-500/25'
@@ -777,25 +783,8 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                   ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/60 text-amber-400 hover:text-amber-300'
                   : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-cyan-400'
             }`}
-            title={
-              isNavSplitVisible
-                ? 'Nav visible in split screen (Click to hide in background · Right-click for app selector)'
-                : hasBackgroundNavSession
-                  ? 'Nav running in background (Click to bring back in split screen · Right-click for app selector)'
-                  : 'Open selected navigation in split screen (Right-click for app selector)'
-            }
+            title="Navigation (Coming soon)"
           >
-            {(isNavSplitVisible || hasBackgroundNavSession) && (
-              <span
-                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
-                  isNavSplitVisible
-                    ? nightModeEnabled
-                      ? 'bg-amber-400 animate-pulse'
-                      : 'bg-cyan-400 animate-pulse'
-                    : 'bg-emerald-400'
-                }`}
-              />
-            )}
             <Map className="w-5 h-5" />
             <span className="text-[9px] font-bold tracking-wider">NAV</span>
           </button>
@@ -868,19 +857,6 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
         <div className={`flex flex-wrap items-center justify-center gap-3 pt-1 border-t text-xs ${
           nightModeEnabled ? 'border-amber-950/60' : 'border-neutral-800/60'
         } ${isRhd ? 'flex-row-reverse' : 'flex-row'}`}>
-          <button
-            onClick={onOpenNavCompanion}
-            className={`flex items-center gap-1.5 font-semibold px-3 py-1 rounded border transition whitespace-nowrap ${
-              nightModeEnabled
-                ? 'text-amber-300 hover:text-amber-200 bg-neutral-950 hover:bg-neutral-900 border-amber-900/50'
-                : 'text-cyan-300 hover:text-cyan-200 bg-neutral-900/60 hover:bg-neutral-900 border-neutral-700/50'
-            }`}
-            title="Open Select Companion Navigation App popup"
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            <span>Nav Apps</span>
-          </button>
-
           <button
             onClick={onOpenProjectExplorer}
             className={`flex items-center gap-1.5 font-semibold px-3 py-1 rounded border transition whitespace-nowrap ${

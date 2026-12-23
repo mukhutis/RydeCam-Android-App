@@ -430,7 +430,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <span className="text-xs font-bold text-white block mb-1">Car Steering Position (Cockpit Ergonomics)</span>
               <p className="text-[11px] text-neutral-400 mb-2">
-                Moves HUD primary buttons (NAV, LOCK, Launch App), top bar status, and companion pane to the driver&apos;s seat side.
+                Moves HUD primary buttons (NAV, LOCK) and top bar status to the driver&apos;s seat side.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[

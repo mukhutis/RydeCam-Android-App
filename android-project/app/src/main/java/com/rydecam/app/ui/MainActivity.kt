@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.ui.dialogs.PaywallDialog
-import com.rydecam.app.ui.dialogs.SplitScreenGuideDialog
 import com.rydecam.app.ui.screens.LibraryScreen
 import com.rydecam.app.ui.screens.MainRecordingScreen
 import com.rydecam.app.ui.screens.SettingsScreen
@@ -41,10 +40,6 @@ class MainActivity : ComponentActivity() {
     private var recordingService by mutableStateOf<DashcamRecordingService?>(null)
     private var hasCameraPermission by mutableStateOf(false)
     private var hasLocationPermission by mutableStateOf(false)
-    private var isInSplitScreen by mutableStateOf(false)
-    private var launchedNavPackages by mutableStateOf(setOf<String>())
-    private var activeSplitNavPackage by mutableStateOf<String?>(null)
-    private var isLaunchingCompanionNav = false
     private var isBound = false
 
     private val serviceConnection = object : ServiceConnection {
@@ -78,7 +73,6 @@ class MainActivity : ComponentActivity() {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         refreshPermissionStates()
-        isInSplitScreen = isInMultiWindowMode
         requestRequiredPermissions()
 
         val intent = Intent(this, DashcamRecordingService::class.java)
@@ -94,17 +88,6 @@ class MainActivity : ComponentActivity() {
                         activity = this,
                         recordingService = recordingService,
                         hasCameraPermission = hasCameraPermission,
-                        isInSplitScreen = isInSplitScreen,
-                        launchedNavPackages = launchedNavPackages,
-                        activeSplitNavPackage = activeSplitNavPackage,
-                        onSetExternalNavLaunching = { isLaunchingCompanionNav = true },
-                        onActivateSplitNav = { pkg ->
-                            launchedNavPackages = launchedNavPackages + pkg
-                            activeSplitNavPackage = pkg
-                        },
-                        onExitSplitNav = {
-                            activeSplitNavPackage = null
-                        },
                         onRequestPermissions = { requestRequiredPermissions() }
                     )
                 }
@@ -115,16 +98,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionStates()
-        isInSplitScreen = isInMultiWindowMode
-        isLaunchingCompanionNav = false
         if (hasLocationPermission) {
             recordingService?.gpsSpeedProvider?.startTracking()
         }
-    }
-
-    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
-        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
-        isInSplitScreen = isInMultiWindowMode
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -134,7 +110,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         val isRecActive = recordingService?.segmentedRecorder?.isRecording?.value == true
-        val shouldEnterPip = (isLaunchingCompanionNav || isRecActive) &&
+        val shouldEnterPip = isRecActive &&
             !isInMultiWindowMode &&
             hasCameraPermission &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -149,7 +125,6 @@ class MainActivity : ComponentActivity() {
             } catch (_: Exception) {
             }
         }
-        isLaunchingCompanionNav = false
     }
 
     private fun refreshPermissionStates() {
@@ -202,24 +177,13 @@ fun AppNavigation(
     activity: MainActivity,
     recordingService: DashcamRecordingService?,
     hasCameraPermission: Boolean,
-    isInSplitScreen: Boolean,
-    launchedNavPackages: Set<String>,
-    activeSplitNavPackage: String?,
-    onSetExternalNavLaunching: () -> Unit,
-    onActivateSplitNav: (String) -> Unit,
-    onExitSplitNav: () -> Unit,
     onRequestPermissions: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.MAIN) }
     var showPaywall by remember { mutableStateOf(false) }
-    var showSplitScreenGuide by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = currentScreen != Screen.MAIN || activeSplitNavPackage != null) {
-        if (currentScreen != Screen.MAIN) {
-            currentScreen = Screen.MAIN
-        } else if (activeSplitNavPackage != null) {
-            onExitSplitNav()
-        }
+    BackHandler(enabled = currentScreen != Screen.MAIN) {
+        currentScreen = Screen.MAIN
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -227,16 +191,9 @@ fun AppNavigation(
             activity = activity,
             service = recordingService,
             hasCameraPermission = hasCameraPermission,
-            isInSplitScreen = isInSplitScreen,
-            launchedNavPackages = launchedNavPackages,
-            activeSplitNavPackage = activeSplitNavPackage,
-            onSetExternalNavLaunching = onSetExternalNavLaunching,
-            onActivateSplitNav = onActivateSplitNav,
-            onExitSplitNav = onExitSplitNav,
             onRequestPermissions = onRequestPermissions,
             onOpenSettings = { currentScreen = Screen.SETTINGS },
-            onOpenLibrary = { currentScreen = Screen.LIBRARY },
-            onOpenNavigationCompanion = { showSplitScreenGuide = true }
+            onOpenLibrary = { currentScreen = Screen.LIBRARY }
         )
 
         when (currentScreen) {
@@ -255,20 +212,6 @@ fun AppNavigation(
         PaywallDialog(
             activity = activity,
             onDismiss = { showPaywall = false }
-        )
-    }
-
-    if (showSplitScreenGuide) {
-        SplitScreenGuideDialog(
-            context = activity,
-            launchedNavPackages = launchedNavPackages,
-            activeSplitNavPackage = activeSplitNavPackage,
-            onActivateSplitNav = onActivateSplitNav,
-            onExitSplitNav = onExitSplitNav,
-            onExternalNavLaunched = {
-                onSetExternalNavLaunching()
-            },
-            onDismiss = { showSplitScreenGuide = false }
         )
     }
 }
