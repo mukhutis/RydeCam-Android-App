@@ -92,6 +92,7 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
     val allRecordings by app.database.recordingDao().getAllRecordingsFlow().collectAsState(initial = emptyList())
     val normalRecordings by app.database.recordingDao().getNormalRecordingsFlow().collectAsState(initial = emptyList())
     val protectedRecordings by app.database.recordingDao().getProtectedRecordingsFlow().collectAsState(initial = emptyList())
+    val activeBurnInIds by app.videoGpsBurnInProcessor.activeBurnInRecordingIds.collectAsState()
 
     var deleteCandidate by remember { mutableStateOf<RecordingEntity?>(null) }
 
@@ -195,6 +196,7 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                         RecordingCard(
                             recording = recording,
                             isIncidentFolder = recording.isProtected || app.storageQuotaManager.isIncidentFolderPath(recording.filePath),
+                            isEmbeddingGps = recording.id in activeBurnInIds,
                             onPlay = {
                                 openRecordingInDefaultPlayer(context, recording, app.storageQuotaManager)
                             },
@@ -307,6 +309,7 @@ private fun shareRecording(
 fun RecordingCard(
     recording: RecordingEntity,
     isIncidentFolder: Boolean,
+    isEmbeddingGps: Boolean = false,
     onPlay: () -> Unit,
     onToggleProtection: () -> Unit,
     onDelete: () -> Unit,
@@ -374,31 +377,45 @@ fun RecordingCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isIncidentFolder) AccentAmber.copy(alpha = 0.16f) else HudCyan.copy(alpha = 0.14f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Icon(
-                    imageVector = if (isIncidentFolder) Icons.Default.Lock else Icons.Default.Folder,
-                    contentDescription = null,
-                    tint = if (isIncidentFolder) AccentAmber else HudCyan,
-                    modifier = Modifier.size(12.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = if (isIncidentFolder) {
-                        "${StorageQuotaManager.RYDECAM_ROOT_DIR}/${StorageQuotaManager.INCIDENTS_SUBDIR}"
-                    } else {
-                        "${StorageQuotaManager.RYDECAM_ROOT_DIR}/${StorageQuotaManager.NORMAL_SUBDIR}"
-                    },
-                    color = if (isIncidentFolder) AccentAmber else HudCyan,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (isIncidentFolder) AccentAmber.copy(alpha = 0.16f) else HudCyan.copy(alpha = 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isIncidentFolder) Icons.Default.Lock else Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = if (isIncidentFolder) AccentAmber else HudCyan,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (isIncidentFolder) {
+                                "${StorageQuotaManager.RYDECAM_ROOT_DIR}/${StorageQuotaManager.INCIDENTS_SUBDIR}"
+                            } else {
+                                "${StorageQuotaManager.RYDECAM_ROOT_DIR}/${StorageQuotaManager.NORMAL_SUBDIR}"
+                            },
+                            color = if (isIncidentFolder) AccentAmber else HudCyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (isEmbeddingGps) {
+                        Text(
+                            text = "Embedding GPS...",
+                            color = AccentAmber,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
 
             Spacer(modifier = Modifier.height(8.dp))
 

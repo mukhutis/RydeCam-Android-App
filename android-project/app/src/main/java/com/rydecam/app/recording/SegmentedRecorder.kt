@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Recorder
@@ -39,6 +40,9 @@ class SegmentedRecorder(
     private val recordingDao: RecordingDao,
     private val storageQuotaManager: StorageQuotaManager,
     private val rollingIncidentBuffer: RollingIncidentBuffer,
+    private val gpsTrackRecorder: GpsTrackRecorder? = null,
+    private val videoGpsBurnInProcessor: VideoGpsBurnInProcessor? = null,
+    private val gpsOverlayEnabledProvider: () -> Boolean = { true },
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO)
 ) {
     private val tag = "RydeCamSegmentedRecorder"
@@ -63,6 +67,7 @@ class SegmentedRecorder(
 
     private var currentSegmentFile: File? = null
     private var segmentStartTimeMillis: Long = 0L
+    private var segmentStartElapsedNanos: Long = 0L
     private var segmentLengthMinutes: Int = 2
     private var selectedResolution: VideoResolution = VideoResolution.FHD_1080P
     private var isAudioEnabled: Boolean = false
@@ -174,6 +179,12 @@ class SegmentedRecorder(
         currentSegmentFile = file
         storageQuotaManager.setActiveRecordingPath(file.absolutePath)
         segmentStartTimeMillis = System.currentTimeMillis()
+        segmentStartElapsedNanos = SystemClock.elapsedRealtimeNanos()
+        gpsTrackRecorder?.markSegmentStart(
+            startElapsedNanos = segmentStartElapsedNanos,
+            startWallMillis = segmentStartTimeMillis,
+            initialTelemetry = currentTelemetry
+        )
         _currentSegmentDurationSec.value = 0
         speedReadings.clear()
 
@@ -240,7 +251,7 @@ class SegmentedRecorder(
             try {
                 recording.stop()
                 if (deferred != null) {
-                    withTimeoutOrNull(1500L) {
+                    withTimeoutOrNull(5000L) {
                         deferred.await()
                     }
                 }
@@ -253,7 +264,9 @@ class SegmentedRecorder(
         }
 
         val startTime = segmentStartTimeMillis
+        val startElapsedNanos = segmentStartElapsedNanos
         val endTime = System.currentTimeMillis()
+        val endElapsedNanos = SystemClock.elapsedRealtimeNanos()
         val durationSec = ((endTime - startTime) / 1000).toInt().coerceAtLeast(1)
 
         val avgSpeed = if (speedReadings.isNotEmpty()) speedReadings.average() else currentTelemetry.speedKmh
@@ -288,6 +301,18 @@ class SegmentedRecorder(
 
         val finalEntity = rollingIncidentBuffer.onSegmentFinalized(savedEntity)
         storageQuotaManager.refreshStats()
+
+        // Enqueue asynchronous frame-synced GPS burn-in so rotation continues immediately.
+        if (gpsOverlayEnabledProvider() && file.exists() && file.length() > 0L && videoGpsBurnInProcessor != null) {
+            val trackSnapshot = gpsTrackRecorder?.snapshotForWindow(startElapsedNanos, endElapsedNanos) ?: emptyList()
+            videoGpsBurnInProcessor.enqueueBurnIn(
+                recordingId = finalEntity.id,
+                segmentStartElapsedNanos = startElapsedNanos,
+                segmentStartWallMillis = startTime,
+                samples = trackSnapshot
+            )
+        }
+
         Log.i(tag, "Finalized segment: ${finalEntity.fileName} -> ${finalEntity.filePath} ($durationSec sec, ${fileSizeBytes / 1024 / 1024} MB)")
     }
 }

@@ -39,6 +39,9 @@ class StorageQuotaManager(
     @Volatile
     private var activeRecordingPath: String? = null
 
+    @Volatile
+    private var burnInActivePaths: Set<String> = emptySet()
+
     val safetyMarginBytes: Long = 500L * 1024L * 1024L // 500 MB
 
     private val bytesPerSecond1080p: Long = 2_500_000L
@@ -72,6 +75,15 @@ class StorageQuotaManager(
 
     fun setActiveRecordingPath(path: String?) {
         activeRecordingPath = path
+    }
+
+    fun setBurnInActive(path: String, active: Boolean) {
+        burnInActivePaths = if (active) burnInActivePaths + path else burnInActivePaths - path
+    }
+
+    private fun isPathBusy(path: String?): Boolean {
+        if (path == null) return false
+        return path == activeRecordingPath || path in burnInActivePaths
     }
 
     suspend fun getSelectedQuotaBytes(): Long {
@@ -148,7 +160,7 @@ class StorageQuotaManager(
     suspend fun deleteRecordingFileAndRecord(recording: RecordingEntity): Boolean {
         return try {
             val file = File(recording.filePath)
-            if (file.exists() && file.absolutePath != activeRecordingPath) {
+            if (file.exists() && !isPathBusy(file.absolutePath)) {
                 file.delete()
             }
             recordingDao.deleteRecording(recording)
@@ -166,6 +178,60 @@ class StorageQuotaManager(
         incidentId: Long? = recording.incidentId
     ): RecordingEntity = mutex.withLock {
         return@withLock moveRecordingToFolderInternal(recording, toIncidents, incidentId)
+    }
+
+    suspend fun replaceRecordingFileAtomically(
+        recordingId: Long,
+        burnedTempFile: File
+    ): Boolean = mutex.withLock {
+        if (!burnedTempFile.exists() || burnedTempFile.length() <= 0L) return@withLock false
+        val recording = recordingDao.getRecordingById(recordingId) ?: return@withLock false
+        if (activeRecordingPath != null && recording.filePath == activeRecordingPath) {
+            return@withLock false
+        }
+
+        val currentFile = File(recording.filePath)
+        val originalLastModified = if (currentFile.exists()) currentFile.lastModified() else 0L
+        val targetParent = currentFile.parentFile ?: return@withLock false
+        if (!targetParent.exists()) {
+            targetParent.mkdirs()
+        }
+        ensureNoMediaFile(targetParent)
+
+        val backupFile = File(targetParent, ".bak_${currentFile.name}")
+        return@withLock try {
+            if (backupFile.exists()) backupFile.delete()
+            if (currentFile.exists() && !currentFile.renameTo(backupFile)) {
+                Log.w(tag, "Could not back up ${currentFile.absolutePath} before GPS burn-in swap.")
+                return@withLock false
+            }
+
+            val placed = if (burnedTempFile.renameTo(currentFile)) {
+                true
+            } else {
+                moveFilePreservingMetadata(burnedTempFile, currentFile) != null
+            }
+
+            if (!placed) {
+                if (backupFile.exists()) backupFile.renameTo(currentFile)
+                return@withLock false
+            }
+
+            if (originalLastModified > 0L) {
+                currentFile.setLastModified(originalLastModified)
+            }
+            if (backupFile.exists()) backupFile.delete()
+
+            val updatedSize = currentFile.length()
+            recordingDao.updateRecording(recording.copy(fileSizeBytes = updatedSize))
+            true
+        } catch (e: Exception) {
+            Log.e(tag, "Atomic swap failed for ${currentFile.absolutePath}", e)
+            if (!currentFile.exists() && backupFile.exists()) {
+                backupFile.renameTo(currentFile)
+            }
+            false
+        }
     }
 
     suspend fun moveRecordingProtectionState(
@@ -186,12 +252,11 @@ class StorageQuotaManager(
         toIncidents: Boolean,
         incidentId: Long?
     ): RecordingEntity {
-        val activePath = activeRecordingPath
         val updatedFlags = recording.copy(isProtected = toIncidents, incidentId = incidentId)
 
-        if (activePath != null && recording.filePath == activePath) {
+        if (isPathBusy(recording.filePath)) {
             recordingDao.updateRecording(updatedFlags)
-            Log.d(tag, "Deferring move of actively recording file: ${recording.fileName}")
+            Log.d(tag, "Deferring move of busy recording file: ${recording.fileName}")
             return updatedFlags
         }
 

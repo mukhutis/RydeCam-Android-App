@@ -4,7 +4,6 @@ import android.content.Intent
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
-import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.Quality
@@ -58,7 +57,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,9 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.rydecam.app.RydeCamApplication
-import com.rydecam.app.location.GpsTelemetry
 import com.rydecam.app.recording.DashcamRecordingService
-import com.rydecam.app.recording.VideoSpeedOverlayRenderer
 import com.rydecam.app.settings.UserPreferences
 import com.rydecam.app.ui.MainActivity
 import com.rydecam.app.ui.theme.AccentAmber
@@ -126,15 +122,11 @@ fun MainRecordingScreen(
         }
     }
 
-    val currentService by rememberUpdatedState(service)
-    val currentGpsOverlayEnabled by rememberUpdatedState(prefs.gpsOverlayEnabled)
-    val currentSpeedUnit by rememberUpdatedState(prefs.speedUnit)
-
-    // Bind live CameraX Preview + VideoCapture + GPS Speed OverlayEffect whenever permission or resolution changes
+    // Bind native CameraX Preview + VideoCapture directly for full resolution, frame rate, and stability.
+    // GPS speed & coordinates are permanently burned into finalized frames by VideoGpsBurnInProcessor (Media3 Transformer).
     DisposableEffect(hasCameraPermission, prefs.videoResolution) {
         var disposed = false
         var boundProvider: ProcessCameraProvider? = null
-        var overlayRenderer: VideoSpeedOverlayRenderer? = null
         if (hasCameraPermission) {
             val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
             cameraProviderFuture.addListener({
@@ -158,52 +150,12 @@ fun MainRecordingScreen(
                     val videoCapture = VideoCapture.withOutput(recorder)
 
                     provider.unbindAll()
-                    val renderer = try {
-                        VideoSpeedOverlayRenderer(
-                            isEnabledProvider = { currentGpsOverlayEnabled },
-                            telemetryProvider = { currentService?.gpsSpeedProvider?.telemetry?.value ?: GpsTelemetry() },
-                            speedUnitProvider = { currentSpeedUnit },
-                            onError = { err ->
-                                Log.w("MainRecordingScreen", "Video overlay error", err)
-                            }
-                        )
-                    } catch (e: Exception) {
-                        Log.w("MainRecordingScreen", "OverlayEffect unavailable; recording without burn-in", e)
-                        null
-                    }
-
-                    if (renderer != null) {
-                        try {
-                            val useCaseGroup = UseCaseGroup.Builder()
-                                .addUseCase(preview)
-                                .addUseCase(videoCapture)
-                                .addEffect(renderer.overlayEffect)
-                                .build()
-                            provider.bindToLifecycle(
-                                activity,
-                                CameraSelector.DEFAULT_BACK_CAMERA,
-                                useCaseGroup
-                            )
-                            overlayRenderer = renderer
-                        } catch (e: Exception) {
-                            Log.w("MainRecordingScreen", "Binding with OverlayEffect failed; falling back to plain VideoCapture", e)
-                            renderer.close()
-                            provider.unbindAll()
-                            provider.bindToLifecycle(
-                                activity,
-                                CameraSelector.DEFAULT_BACK_CAMERA,
-                                preview,
-                                videoCapture
-                            )
-                        }
-                    } else {
-                        provider.bindToLifecycle(
-                            activity,
-                            CameraSelector.DEFAULT_BACK_CAMERA,
-                            preview,
-                            videoCapture
-                        )
-                    }
+                    provider.bindToLifecycle(
+                        activity,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        videoCapture
+                    )
 
                     activeVideoCapture = videoCapture
                     cameraErrorText = null
@@ -222,8 +174,6 @@ fun MainRecordingScreen(
                 boundProvider?.unbindAll()
             } catch (_: Exception) {
             }
-            overlayRenderer?.close()
-            overlayRenderer = null
             activeVideoCapture = null
         }
     }

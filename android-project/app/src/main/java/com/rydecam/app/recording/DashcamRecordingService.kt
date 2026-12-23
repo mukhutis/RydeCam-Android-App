@@ -45,6 +45,9 @@ class DashcamRecordingService : Service() {
     lateinit var rollingIncidentBuffer: RollingIncidentBuffer
         private set
 
+    @Volatile
+    private var gpsOverlayEnabled: Boolean = true
+
     inner class LocalBinder : Binder() {
         fun getService(): DashcamRecordingService = this@DashcamRecordingService
     }
@@ -68,7 +71,10 @@ class DashcamRecordingService : Service() {
             context = this,
             recordingDao = app.database.recordingDao(),
             storageQuotaManager = app.storageQuotaManager,
-            rollingIncidentBuffer = rollingIncidentBuffer
+            rollingIncidentBuffer = rollingIncidentBuffer,
+            gpsTrackRecorder = app.gpsTrackRecorder,
+            videoGpsBurnInProcessor = app.videoGpsBurnInProcessor,
+            gpsOverlayEnabledProvider = { gpsOverlayEnabled }
         )
 
         incidentDetector = GSensorIncidentDetector(
@@ -98,8 +104,15 @@ class DashcamRecordingService : Service() {
         }
 
         serviceScope.launch {
+            app.preferencesRepository.userPreferencesFlow.collectLatest { prefs ->
+                gpsOverlayEnabled = prefs.gpsOverlayEnabled
+            }
+        }
+
+        serviceScope.launch {
             gpsSpeedProvider.telemetry.collectLatest { telemetry ->
                 segmentedRecorder.updateTelemetry(telemetry)
+                app.gpsTrackRecorder.recordSample(telemetry)
             }
         }
 

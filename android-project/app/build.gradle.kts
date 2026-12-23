@@ -86,11 +86,13 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
-    implementation(libs.androidx.camera.effects)
 
-    // Media3 Video Player
+    // Media3 Player & Transformer (Frame-synced GPS Video Burn-In)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.common)
 
     // Room Database
     implementation(libs.androidx.room.runtime)

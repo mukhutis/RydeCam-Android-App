@@ -7,6 +7,8 @@ import android.content.Context
 import android.os.Build
 import com.rydecam.app.billing.BillingRepository
 import com.rydecam.app.database.DashcamDatabase
+import com.rydecam.app.recording.GpsTrackRecorder
+import com.rydecam.app.recording.VideoGpsBurnInProcessor
 import com.rydecam.app.settings.UserPreferencesRepository
 import com.rydecam.app.storage.StorageQuotaManager
 
@@ -22,6 +24,11 @@ class RydeCamApplication : Application() {
         private set
 
     lateinit var billingRepository: BillingRepository
+        private set
+
+    val gpsTrackRecorder: GpsTrackRecorder = GpsTrackRecorder()
+
+    lateinit var videoGpsBurnInProcessor: VideoGpsBurnInProcessor
         private set
 
     override fun onCreate() {
@@ -40,6 +47,13 @@ class RydeCamApplication : Application() {
             recordingDao = database.recordingDao(),
             incidentDao = database.incidentDao(),
             preferencesRepository = preferencesRepository
+        )
+
+        // Initialize frame-synchronized GPS video burn-in pipeline
+        videoGpsBurnInProcessor = VideoGpsBurnInProcessor(
+            context = this,
+            recordingDao = database.recordingDao(),
+            storageQuotaManager = storageQuotaManager
         )
 
         // Initialize Google Play Billing Repository

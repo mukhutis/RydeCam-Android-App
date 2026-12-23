@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
@@ -172,20 +173,39 @@ class GpsSpeedProvider(
         }
 
         val prev = lastAcceptedLocation
+        var computedFallbackSpeedMps = 0.0
         if (prev != null) {
             val deltaMeters = prev.distanceTo(location).toDouble()
             // Ignore static GPS jitter (< 2m) or impossible teleports (> 150m/s)
             if (deltaMeters in 2.0..150.0) {
                 cumulativeDistanceMeters += deltaMeters
+                val deltaNanos = (location.elapsedRealtimeNanos - prev.elapsedRealtimeNanos).coerceAtLeast(0L)
+                val deltaSec = if (deltaNanos > 0L) deltaNanos / 1_000_000_000.0 else (location.time - prev.time) / 1000.0
+                if (deltaSec in 0.25..10.0) {
+                    computedFallbackSpeedMps = (deltaMeters / deltaSec).coerceAtLeast(0.0)
+                }
             }
         }
         lastAcceptedLocation = location
 
-        val speedMps = if (location.hasSpeed()) location.speed.toDouble() else 0.0
-        val speedKmh = (speedMps * 3.6).coerceAtLeast(0.0)
-        val speedMph = (speedKmh * 0.621371).coerceAtLeast(0.0)
+        val speedMps = if (location.hasSpeed()) {
+            location.speed.toDouble().coerceAtLeast(0.0)
+        } else {
+            computedFallbackSpeedMps
+        }
+        val rawSpeedKmh = speedMps * 3.6
+        // Clamp stationary GPS drift (< 0.8 km/h) cleanly to 0 km/h
+        val speedKmh = if (rawSpeedKmh < 0.8) 0.0 else rawSpeedKmh
+        val speedMph = speedKmh * 0.621371
         val tripKm = cumulativeDistanceMeters / 1000.0
         val tripMiles = tripKm * 0.621371
+        val sampleElapsedNanos = if (markFresh) {
+            SystemClock.elapsedRealtimeNanos()
+        } else if (location.elapsedRealtimeNanos > 0L) {
+            location.elapsedRealtimeNanos
+        } else {
+            SystemClock.elapsedRealtimeNanos()
+        }
 
         _telemetry.value = GpsTelemetry(
             speedKmh = speedKmh,
@@ -199,6 +219,7 @@ class GpsSpeedProvider(
             accuracyMeters = accuracy,
             isGpsLocked = true,
             lastUpdateTimestampMillis = if (markFresh) now else location.time,
+            elapsedRealtimeNanos = sampleElapsedNanos,
             isSignalStale = false
         )
     }

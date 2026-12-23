@@ -12,6 +12,7 @@ data class GpsTelemetry(
     val accuracyMeters: Float? = null,
     val isGpsLocked: Boolean = false,
     val lastUpdateTimestampMillis: Long = 0L,
+    val elapsedRealtimeNanos: Long = 0L,
     val isSignalStale: Boolean = true
 ) {
     fun getDisplaySpeed(unit: String): String {
