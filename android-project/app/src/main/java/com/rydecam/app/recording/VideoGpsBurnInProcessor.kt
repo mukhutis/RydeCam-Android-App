@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -267,50 +266,59 @@ class VideoGpsBurnInProcessor(
         private val refDim = min(uprightWidth, uprightHeight).toFloat().coerceAtLeast(360f)
         private val stripWidth = (uprightWidth * 0.94f).roundToInt().coerceAtLeast(320)
         private val padH = refDim * 0.024f
-        private val padV = refDim * 0.015f
+        private val padV = refDim * 0.018f
         private val speedTextSize = (refDim * 0.048f).coerceAtLeast(22f)
         private val unitTextSize = (refDim * 0.022f).coerceAtLeast(12f)
         private val metaTextSize = (refDim * 0.021f).coerceAtLeast(11f)
         private val brandTextSize = (refDim * 0.018f).coerceAtLeast(10f)
         private val lineGap = refDim * 0.006f
-        private val cornerRadius = refDim * 0.014f
         private val dotRadius = (refDim * 0.0085f).coerceAtLeast(4f)
-        private val strokeWidth = (refDim * 0.0022f).coerceAtLeast(1f)
+        private val shadowRadius = (refDim * 0.006f).coerceAtLeast(3f)
+        private val shadowDy = (refDim * 0.002f).coerceAtLeast(1f)
+        private val shadowColor = Color.argb(220, 0, 0, 0)
+        private val outlineColor = Color.argb(200, 0, 0, 0)
 
-        private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(188, 0, 0, 0)
-            style = Paint.Style.FILL
-        }
-        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(130, 34, 211, 238)
-            style = Paint.Style.STROKE
-            this.strokeWidth = this@FrameSyncedGpsBitmapOverlay.strokeWidth
-        }
         private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
+            setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
+        }
+        private val dotOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = outlineColor
+            style = Paint.Style.STROKE
+            strokeWidth = (refDim * 0.003f).coerceAtLeast(1.5f)
         }
         private val speedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.LEFT
             textSize = speedTextSize
+            setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
         }
         private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(235, 226, 232, 240)
+            color = Color.argb(245, 241, 245, 249)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.LEFT
             textSize = unitTextSize
+            setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
         }
         private val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(240, 255, 255, 255)
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+            color = Color.argb(250, 255, 255, 255)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
             textSize = metaTextSize
+            setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
         }
         private val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(230, 34, 211, 238)
+            color = Color.argb(245, 34, 211, 238)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
             textSize = brandTextSize
+            setShadowLayer(shadowRadius, 0f, shadowDy, shadowColor)
+        }
+        private val textOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = outlineColor
+            style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
         }
 
         private val stripHeight: Int = run {
@@ -328,7 +336,6 @@ class VideoGpsBurnInProcessor(
         private val canvases = arrayOf(Canvas(bitmaps[0]), Canvas(bitmaps[1]))
         private var currentSlot = 0
         private var lastRenderedKey: String? = null
-        private val rect = RectF(strokeWidth, strokeWidth, stripWidth - strokeWidth, stripHeight - strokeWidth)
         private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         private val reusableDate = Date()
 
@@ -373,33 +380,47 @@ class VideoGpsBurnInProcessor(
             val canvas = canvases[currentSlot]
 
             canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, barPaint)
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, borderPaint)
 
             val centerY = stripHeight / 2f
             dotPaint.color = if (sample.isGpsAvailable) Color.rgb(34, 197, 94) else Color.rgb(239, 68, 68)
             speedPaint.color = if (sample.isGpsAvailable) Color.rgb(34, 197, 94) else Color.rgb(245, 158, 11)
-            metaPaint.color = if (sample.isGpsAvailable) Color.argb(240, 255, 255, 255) else Color.rgb(245, 158, 11)
+            metaPaint.color = if (sample.isGpsAvailable) Color.argb(250, 255, 255, 255) else Color.rgb(245, 158, 11)
 
             val dotCx = padH + dotRadius
             canvas.drawCircle(dotCx, centerY, dotRadius, dotPaint)
+            canvas.drawCircle(dotCx, centerY, dotRadius, dotOutlinePaint)
 
             val speedX = dotCx + dotRadius + (padH * 0.65f)
             val speedBaseline = centerY - ((speedPaint.descent() + speedPaint.ascent()) / 2f)
-            canvas.drawText(speedValue, speedX, speedBaseline, speedPaint)
+            drawOutlinedText(canvas, speedValue, speedX, speedBaseline, speedPaint)
 
             val speedWidth = speedPaint.measureText(speedValue)
-            canvas.drawText("km/h", speedX + speedWidth + (padH * 0.35f), speedBaseline, unitPaint)
+            drawOutlinedText(canvas, "km/h", speedX + speedWidth + (padH * 0.35f), speedBaseline, unitPaint)
 
             val rightX = stripWidth - padH
             val topText = "RYDECAM  $timeText"
             val topY = padV - brandPaint.ascent()
-            canvas.drawText(topText, rightX, topY, brandPaint)
+            drawOutlinedText(canvas, topText, rightX, topY, brandPaint)
 
             val bottomY = topY + brandPaint.descent() + lineGap - metaPaint.ascent()
-            canvas.drawText(coordsText, rightX, bottomY, metaPaint)
+            drawOutlinedText(canvas, coordsText, rightX, bottomY, metaPaint)
 
             return bitmap
+        }
+
+        private fun drawOutlinedText(
+            canvas: Canvas,
+            text: String,
+            x: Float,
+            y: Float,
+            fillPaint: Paint
+        ) {
+            textOutlinePaint.typeface = fillPaint.typeface
+            textOutlinePaint.textAlign = fillPaint.textAlign
+            textOutlinePaint.textSize = fillPaint.textSize
+            textOutlinePaint.strokeWidth = (fillPaint.textSize * 0.14f).coerceAtLeast(2f)
+            canvas.drawText(text, x, y, textOutlinePaint)
+            canvas.drawText(text, x, y, fillPaint)
         }
 
         fun recycleBitmaps() {

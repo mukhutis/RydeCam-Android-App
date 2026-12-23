@@ -4,6 +4,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
+import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.Quality
@@ -70,8 +71,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.recording.DashcamRecordingService
+import com.rydecam.app.recording.selectPreferredRearCamera
 import com.rydecam.app.settings.UserPreferences
 import com.rydecam.app.ui.MainActivity
 import com.rydecam.app.ui.theme.AccentAmber
@@ -123,10 +126,14 @@ fun MainRecordingScreen(
     }
 
     // Bind native CameraX Preview + VideoCapture directly for full resolution, frame rate, and stability.
+    // Defaults to the ultra-wide rear camera when available (via logical zoom ratio or standalone lens),
+    // falling back cleanly to the main rear camera if unavailable or binding fails.
     // GPS speed & coordinates are permanently burned into finalized frames by VideoGpsBurnInProcessor (Media3 Transformer).
     DisposableEffect(hasCameraPermission, prefs.videoResolution) {
         var disposed = false
         var boundProvider: ProcessCameraProvider? = null
+        var zoomLiveData: androidx.lifecycle.LiveData<ZoomState>? = null
+        var zoomObserver: Observer<ZoomState>? = null
         if (hasCameraPermission) {
             val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
             cameraProviderFuture.addListener({
@@ -149,13 +156,69 @@ fun MainRecordingScreen(
                         .build()
                     val videoCapture = VideoCapture.withOutput(recorder)
 
+                    val selectedCamera = selectPreferredRearCamera(provider)
                     provider.unbindAll()
-                    provider.bindToLifecycle(
-                        activity,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview,
-                        videoCapture
-                    )
+
+                    var activeIsLogicalFallback = false
+                    val boundCamera = try {
+                        provider.bindToLifecycle(
+                            activity,
+                            selectedCamera.selector,
+                            preview,
+                            videoCapture
+                        )
+                    } catch (e: Exception) {
+                        if (selectedCamera.selector != CameraSelector.DEFAULT_BACK_CAMERA) {
+                            Log.w("MainRecordingScreen", "Ultra-wide camera bind failed; falling back to main rear camera", e)
+                            activeIsLogicalFallback = true
+                            provider.unbindAll()
+                            provider.bindToLifecycle(
+                                activity,
+                                CameraSelector.DEFAULT_BACK_CAMERA,
+                                preview,
+                                videoCapture
+                            )
+                        } else {
+                            throw e
+                        }
+                    }
+
+                    if (!activeIsLogicalFallback && selectedCamera.initialZoomRatio < 0.9f) {
+                        try {
+                            boundCamera.cameraControl.setZoomRatio(selectedCamera.initialZoomRatio)
+                        } catch (e: Exception) {
+                            Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio ${selectedCamera.initialZoomRatio}", e)
+                        }
+                    } else if (!selectedCamera.isUltraWide || activeIsLogicalFallback) {
+                        // On API 26-29 (or if a standalone lens fell back), still activate ultra-wide zoom
+                        // once ZoomState reports minZoomRatio < 0.9x.
+                        val liveData = boundCamera.cameraInfo.zoomState
+                        val currentMin = liveData.value?.minZoomRatio
+                        if (currentMin != null && currentMin < 0.9f) {
+                            try {
+                                boundCamera.cameraControl.setZoomRatio(currentMin)
+                            } catch (e: Exception) {
+                                Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio $currentMin", e)
+                            }
+                        } else if (currentMin == null) {
+                            val observer = object : Observer<ZoomState> {
+                                override fun onChanged(value: ZoomState) {
+                                    liveData.removeObserver(this)
+                                    zoomObserver = null
+                                    if (!disposed && value.minZoomRatio < 0.9f) {
+                                        try {
+                                            boundCamera.cameraControl.setZoomRatio(value.minZoomRatio)
+                                        } catch (e: Exception) {
+                                            Log.w("MainRecordingScreen", "Failed to apply ultra-wide zoom ratio ${value.minZoomRatio}", e)
+                                        }
+                                    }
+                                }
+                            }
+                            zoomLiveData = liveData
+                            zoomObserver = observer
+                            liveData.observe(activity, observer)
+                        }
+                    }
 
                     activeVideoCapture = videoCapture
                     cameraErrorText = null
@@ -170,6 +233,14 @@ fun MainRecordingScreen(
 
         onDispose {
             disposed = true
+            zoomObserver?.let { obs ->
+                try {
+                    zoomLiveData?.removeObserver(obs)
+                } catch (_: Exception) {
+                }
+            }
+            zoomObserver = null
+            zoomLiveData = null
             try {
                 boundProvider?.unbindAll()
             } catch (_: Exception) {
