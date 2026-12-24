@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23",
+  "referenceMarket": "US",
+  "baseCurrency": "USD",
+  "baseAnnualPrice": 20,
+  "baseMonthlyPrice": 2,
+  "pppModel": "MODERATED_PPP",
+  "notes": "Centralized ISO 3166-1 alpha-2 regional pricing config for RydeCam Pro using moderated Purchasing Power Parity (PPP) adjustments rounded to attractive whole-number local currency prices. Update or add country entries here without changing Kotlin logic. Live Google Play localized checkout prices always take precedence when returned by Play Billing.",
+  "fallbackPolicy": {
+    "defaultPppFactor": 0.75,
+    "minPppFactor": 0.35,
+    "maxPppFactor": 1.05,
+    "annualDiscountFactor": 0.8333,
+    "usdExchangeRates": {
+      "ARS": 1000.0,
+      "BGN": 1.80,
+      "BHD": 0.377,
+      "CRC": 510.0,
+      "DOP": 60.0,
+      "GEL": 2.75,
+      "GHS": 15.5,
+      "GTQ": 7.75,
+      "HUF": 365.0,
+      "ILS": 3.65,
+      "JOD": 0.709,
+      "KWD": 0.307,
+      "KZT": 495.0,
+      "LKR": 295.0,
+      "MAD": 10.0,
+      "NPR": 135.0,
+      "OMR": 0.385,
+      "QAR": 3.64,
+      "RSD": 108.0,
+      "TND": 3.10,
+      "TZS": 2650.0,
+      "UAH": 41.5,
+      "UGX": 3700.0,
+      "UYU": 42.0
+    }
+  },
+  "countries": {
+    "US": {
+      "currencyCode": "USD",
+      "currencySymbol": "$",
+      "annualPrice": 20,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "CA": {
+      "currencyCode": "CAD",
+      "currencySymbol": "CA$",
+      "annualPrice": 25,
+      "monthlyPrice": 3,
+      "pppFactor": 0.92,
+      "fractionDigits": 0
+    },
+    "MX": {
+      "currencyCode": "MXN",
+      "currencySymbol": "MX$",
+      "annualPrice": 249,
+      "monthlyPrice": 25,
+      "pppFactor": 0.65,
+      "fractionDigits": 0
+    },
+    "GB": {
+      "currencyCode": "GBP",
+      "currencySymbol": "£",
+      "annualPrice": 16,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "IE": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "DE": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "FR": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "NL": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "BE": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "AT": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "FI": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "IT": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 17,
+      "monthlyPrice": 2,
+      "pppFactor": 0.90,
+      "fractionDigits": 0
+    },
+    "ES": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 17,
+      "monthlyPrice": 2,
+      "pppFactor": 0.90,
+      "fractionDigits": 0
+    },
+    "PT": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 15,
+      "monthlyPrice": 2,
+      "pppFactor": 0.80,
+      "fractionDigits": 0
+    },
+    "GR": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 15,
+      "monthlyPrice": 2,
+      "pppFactor": 0.80,
+      "fractionDigits": 0
+    },
+    "CH": {
+      "currencyCode": "CHF",
+      "currencySymbol": "CHF ",
+      "annualPrice": 18,
+      "monthlyPrice": 2,
+      "pppFactor": 1.05,
+      "fractionDigits": 0
+    },
+    "SE": {
+      "currencyCode": "SEK",
+      "currencySymbol": "kr ",
+      "annualPrice": 209,
+      "monthlyPrice": 22,
+      "pppFactor": 0.95,
+      "fractionDigits": 0
+    },
+    "NO": {
+      "currencyCode": "NOK",
+      "currencySymbol": "kr ",
+      "annualPrice": 219,
+      "monthlyPrice": 22,
+      "pppFactor": 1.00,
+      "fractionDigits": 0
+    },
+    "DK": {
+      "currencyCode": "DKK",
+      "currencySymbol": "kr ",
+      "annualPrice": 139,
+      "monthlyPrice": 14,
+      "pppFactor": 0.98,
+      "fractionDigits": 0
+    },
+    "PL": {
+      "currencyCode": "PLN",
+      "currencySymbol": "zł ",
+      "annualPrice": 59,
+      "monthlyPrice": 6,
+      "pppFactor": 0.72,
+      "fractionDigits": 0
+    },
+    "CZ": {
+      "currencyCode": "CZK",
+      "currencySymbol": "Kč ",
+      "annualPrice": 349,
+      "monthlyPrice": 35,
+      "pppFactor": 0.75,
+      "fractionDigits": 0
+    },
+    "RO": {
+      "currencyCode": "RON",
+      "currencySymbol": "lei ",
+      "annualPrice": 59,
+      "monthlyPrice": 6,
+      "pppFactor": 0.65,
+      "fractionDigits": 0
+    },
+    "TR": {
+      "currencyCode": "TRY",
+      "currencySymbol": "₺",
+      "annualPrice": 299,
+      "monthlyPrice": 30,
+      "pppFactor": 0.45,
+      "fractionDigits": 0
+    },
+    "AU": {
+      "currencyCode": "AUD",
+      "currencySymbol": "A$",
+      "annualPrice": 29,
+      "monthlyPrice": 3,
+      "pppFactor": 0.96,
+      "fractionDigits": 0
+    },
+    "NZ": {
+      "currencyCode": "NZD",
+      "currencySymbol": "NZ$",
+      "annualPrice": 32,
+      "monthlyPrice": 3,
+      "pppFactor": 0.95,
+      "fractionDigits": 0
+    },
+    "JP": {
+      "currencyCode": "JPY",
+      "currencySymbol": "¥",
+      "annualPrice": 2500,
+      "monthlyPrice": 250,
+      "pppFactor": 0.85,
+      "fractionDigits": 0
+    },
+    "KR": {
+      "currencyCode": "KRW",
+      "currencySymbol": "₩",
+      "annualPrice": 22000,
+      "monthlyPrice": 2200,
+      "pppFactor": 0.82,
+      "fractionDigits": 0
+    },
+    "SG": {
+      "currencyCode": "SGD",
+      "currencySymbol": "S$",
+      "annualPrice": 26,
+      "monthlyPrice": 3,
+      "pppFactor": 0.98,
+      "fractionDigits": 0
+    },
+    "HK": {
+      "currencyCode": "HKD",
+      "currencySymbol": "HK$",
+      "annualPrice": 150,
+      "monthlyPrice": 15,
+      "pppFactor": 0.96,
+      "fractionDigits": 0
+    },
+    "TW": {
+      "currencyCode": "TWD",
+      "currencySymbol": "NT$",
+      "annualPrice": 490,
+      "monthlyPrice": 50,
+      "pppFactor": 0.78,
+      "fractionDigits": 0
+    },
+    "IN": {
+      "currencyCode": "INR",
+      "currencySymbol": "₹",
+      "annualPrice": 499,
+      "monthlyPrice": 49,
+      "pppFactor": 0.35,
+      "fractionDigits": 0
+    },
+    "ID": {
+      "currencyCode": "IDR",
+      "currencySymbol": "Rp ",
+      "annualPrice": 149000,
+      "monthlyPrice": 15000,
+      "pppFactor": 0.45,
+      "fractionDigits": 0
+    },
+    "PH": {
+      "currencyCode": "PHP",
+      "currencySymbol": "₱",
+      "annualPrice": 499,
+      "monthlyPrice": 50,
+      "pppFactor": 0.45,
+      "fractionDigits": 0
+    },
+    "MY": {
+      "currencyCode": "MYR",
+      "currencySymbol": "RM ",
+      "annualPrice": 49,
+      "monthlyPrice": 5,
+      "pppFactor": 0.55,
+      "fractionDigits": 0
+    },
+    "TH": {
+      "currencyCode": "THB",
+      "currencySymbol": "฿",
+      "annualPrice": 349,
+      "monthlyPrice": 35,
+      "pppFactor": 0.50,
+      "fractionDigits": 0
+    },
+    "VN": {
+      "currencyCode": "VND",
+      "currencySymbol": "₫",
+      "annualPrice": 229000,
+      "monthlyPrice": 25000,
+      "pppFactor": 0.45,
+      "fractionDigits": 0
+    },
+    "PK": {
+      "currencyCode": "PKR",
+      "currencySymbol": "Rs ",
+      "annualPrice": 1990,
+      "monthlyPrice": 199,
+      "pppFactor": 0.35,
+      "fractionDigits": 0
+    },
+    "BD": {
+      "currencyCode": "BDT",
+      "currencySymbol": "৳",
+      "annualPrice": 790,
+      "monthlyPrice": 79,
+      "pppFactor": 0.35,
+      "fractionDigits": 0
+    },
+    "BR": {
+      "currencyCode": "BRL",
+      "currencySymbol": "R$",
+      "annualPrice": 59,
+      "monthlyPrice": 6,
+      "pppFactor": 0.52,
+      "fractionDigits": 0
+    },
+    "CO": {
+      "currencyCode": "COP",
+      "currencySymbol": "COL$",
+      "annualPrice": 39000,
+      "monthlyPrice": 4000,
+      "pppFactor": 0.48,
+      "fractionDigits": 0
+    },
+    "CL": {
+      "currencyCode": "CLP",
+      "currencySymbol": "CLP ",
+      "annualPrice": 10900,
+      "monthlyPrice": 1100,
+      "pppFactor": 0.58,
+      "fractionDigits": 0
+    },
+    "PE": {
+      "currencyCode": "PEN",
+      "currencySymbol": "S/ ",
+      "annualPrice": 39,
+      "monthlyPrice": 4,
+      "pppFactor": 0.52,
+      "fractionDigits": 0
+    },
+    "AE": {
+      "currencyCode": "AED",
+      "currencySymbol": "AED ",
+      "annualPrice": 69,
+      "monthlyPrice": 7,
+      "pppFactor": 0.94,
+      "fractionDigits": 0
+    },
+    "SA": {
+      "currencyCode": "SAR",
+      "currencySymbol": "SAR ",
+      "annualPrice": 69,
+      "monthlyPrice": 7,
+      "pppFactor": 0.92,
+      "fractionDigits": 0
+    },
+    "ZA": {
+      "currencyCode": "ZAR",
+      "currencySymbol": "R ",
+      "annualPrice": 179,
+      "monthlyPrice": 18,
+      "pppFactor": 0.50,
+      "fractionDigits": 0
+    },
+    "NG": {
+      "currencyCode": "NGN",
+      "currencySymbol": "₦",
+      "annualPrice": 9900,
+      "monthlyPrice": 1000,
+      "pppFactor": 0.35,
+      "fractionDigits": 0
+    },
+    "KE": {
+      "currencyCode": "KES",
+      "currencySymbol": "KSh ",
+      "annualPrice": 1290,
+      "monthlyPrice": 130,
+      "pppFactor": 0.48,
+      "fractionDigits": 0
+    },
+    "EG": {
+      "currencyCode": "EGP",
+      "currencySymbol": "E£",
+      "annualPrice": 399,
+      "monthlyPrice": 40,
+      "pppFactor": 0.40,
+      "fractionDigits": 0
+    }
+  }
+}

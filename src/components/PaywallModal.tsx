@@ -114,7 +114,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           </div>
         </div>
 
-        {/* Pricing Selector: $30/yr or $3/mo */}
+        {/* Pricing Selector: $20/yr or $2/mo */}
         <div className="px-5 pt-3 grid grid-cols-2 gap-3">
           {/* Annual Plan */}
           <div
@@ -130,10 +130,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <span>Save 17%</span>
                 {selectedPlan === 'ANNUAL' && <Check className="w-3.5 h-3.5 text-amber-400" />}
               </div>
-              <div className="text-base font-black text-white font-mono">$30 <span className="text-xs font-normal text-neutral-400">/ yr</span></div>
+              <div className="text-base font-black text-white font-mono">$20 <span className="text-xs font-normal text-neutral-400">/ yr</span></div>
             </div>
             <p className="text-[10px] text-neutral-400 mt-1 font-medium leading-tight">
-              $2.50/mo • auto-renews yearly
+              $1.67/mo • auto-renews yearly
             </p>
           </div>
 
@@ -151,7 +151,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <span>Monthly</span>
                 {selectedPlan === 'MONTHLY' && <Check className="w-3.5 h-3.5 text-amber-400" />}
               </div>
-              <div className="text-base font-black text-white font-mono">$3 <span className="text-xs font-normal text-neutral-400">/ mo</span></div>
+              <div className="text-base font-black text-white font-mono">$2 <span className="text-xs font-normal text-neutral-400">/ mo</span></div>
             </div>
             <p className="text-[10px] text-neutral-400 mt-1 font-medium leading-tight">
               Auto-renews monthly
@@ -180,7 +180,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <Zap className="w-4 h-4 fill-current" />
             )}
             <span>
-              {entitlements.isProUnlocked ? 'PRO ALREADY ACTIVE' : `START SUBSCRIPTION (${selectedPlan === 'ANNUAL' ? '$30/YEAR' : '$3/MONTH'})`}
+              {entitlements.isProUnlocked ? 'PRO ALREADY ACTIVE' : `START SUBSCRIPTION (${selectedPlan === 'ANNUAL' ? '$20/YEAR' : '$2/MONTH'})`}
             </span>
           </button>
 

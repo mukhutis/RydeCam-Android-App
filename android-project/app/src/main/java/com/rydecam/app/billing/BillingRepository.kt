@@ -8,6 +8,7 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.GetBillingConfigParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
@@ -27,11 +28,29 @@ class BillingRepository(
 
     private val tag = "RydeCamBilling"
 
+    val regionalPricingRepository = RegionalPricingRepository(context)
+    private val gpsCountryResolver = GpsCountryResolver(context, scope)
+
+    @Volatile
+    private var playCountryCode: String? = null
+
+    @Volatile
+    private var gpsCountryCode: String? = null
+
     private val _entitlements = MutableStateFlow(PremiumEntitlements())
     val entitlements: StateFlow<PremiumEntitlements> = _entitlements.asStateFlow()
 
     private val _availableProducts = MutableStateFlow<List<ProductDetails>>(emptyList())
     val availableProducts: StateFlow<List<ProductDetails>> = _availableProducts.asStateFlow()
+
+    private val _resolvedPricing = MutableStateFlow(
+        regionalPricingRepository.resolvePricing(
+            playCountryCode = null,
+            gpsCountryCode = null,
+            availableProducts = emptyList()
+        )
+    )
+    val resolvedPricing: StateFlow<ResolvedPricing> = _resolvedPricing.asStateFlow()
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
@@ -44,6 +63,7 @@ class BillingRepository(
             override fun onBillingSetupFinished(billingResult: BillingResult) {
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     Log.d(tag, "Google Play Billing setup successful.")
+                    queryBillingCountry()
                     queryAvailableProducts()
                     refreshEntitlements()
                 } else {
@@ -80,11 +100,56 @@ class BillingRepository(
         billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 _availableProducts.value = productDetailsList
+                recomputePricing()
                 Log.d(tag, "Fetched ${productDetailsList.size} products from Google Play.")
             } else {
                 Log.w(tag, "Failed to query product details: ${billingResult.debugMessage}")
             }
         }
+    }
+
+    /**
+     * Queries the authoritative Google Play billing country via Play Billing Library.
+     * GPS is never permitted to override a valid value returned here.
+     */
+    fun queryBillingCountry() {
+        if (!billingClient.isReady) return
+        val params = GetBillingConfigParams.newBuilder().build()
+        billingClient.getBillingConfigAsync(params) { billingResult, billingConfig ->
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                val detected = billingConfig?.countryCode
+                if (!detected.isNullOrBlank()) {
+                    playCountryCode = detected.uppercase()
+                    Log.d(tag, "Authoritative Google Play billing country: $playCountryCode")
+                    recomputePricing()
+                }
+            } else {
+                Log.w(tag, "Unable to query Play billing country: ${billingResult.debugMessage}")
+            }
+        }
+    }
+
+    /**
+     * Feeds secondary GPS coordinates for regional fallback when Play country is unavailable.
+     * Mismatches against a known Google Play billing country are logged and ignored.
+     */
+    fun updateGpsLocation(latitude: Double?, longitude: Double?) {
+        gpsCountryResolver.resolveCountryIfMoved(latitude, longitude) { countryCode ->
+            gpsCountryCode = countryCode
+            val authoritative = playCountryCode
+            if (authoritative != null && !authoritative.equals(countryCode, ignoreCase = true)) {
+                Log.i(tag, "Country mismatch detected: Play=$authoritative (authoritative) vs GPS=$countryCode (ignored).")
+            }
+            recomputePricing()
+        }
+    }
+
+    private fun recomputePricing() {
+        _resolvedPricing.value = regionalPricingRepository.resolvePricing(
+            playCountryCode = playCountryCode,
+            gpsCountryCode = gpsCountryCode,
+            availableProducts = _availableProducts.value
+        )
     }
 
     fun refreshEntitlements() {

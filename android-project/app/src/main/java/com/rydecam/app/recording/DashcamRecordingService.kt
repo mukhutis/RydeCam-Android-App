@@ -113,6 +113,7 @@ class DashcamRecordingService : Service() {
             gpsSpeedProvider.telemetry.collectLatest { telemetry ->
                 segmentedRecorder.updateTelemetry(telemetry)
                 app.gpsTrackRecorder.recordSample(telemetry)
+                app.billingRepository.updateGpsLocation(telemetry.latitude, telemetry.longitude)
             }
         }
 

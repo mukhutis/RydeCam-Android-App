@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.billing.BillingConstants
+import com.rydecam.app.billing.ResolvedPricing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -101,6 +102,7 @@ fun PaywallDialog(
     val billingRepo = app.billingRepository
     val entitlements by billingRepo.entitlements.collectAsState()
     val availableProducts by billingRepo.availableProducts.collectAsState()
+    val resolvedPricing by billingRepo.resolvedPricing.collectAsState()
     val scope = rememberCoroutineScope()
 
     var selectedPlan by remember { mutableStateOf("ANNUAL") }
@@ -327,6 +329,7 @@ fun PaywallDialog(
                             ) {
                                 PlanSelectorSection(
                                     selectedPlan = selectedPlan,
+                                    pricing = resolvedPricing,
                                     onSelectPlan = { selectedPlan = it },
                                     stackVertically = bodyWidth < 680.dp
                                 )
@@ -336,6 +339,7 @@ fun PaywallDialog(
                                 SubscribeCtaSection(
                                     isProUnlocked = entitlements.isProUnlocked,
                                     selectedPlan = selectedPlan,
+                                    pricing = resolvedPricing,
                                     statusMessage = statusMessage,
                                     stackFooterVertically = bodyWidth < 640.dp,
                                     onStartSubscription = onStartSubscription,
@@ -354,6 +358,7 @@ fun PaywallDialog(
 
                         PlanSelectorSection(
                             selectedPlan = selectedPlan,
+                            pricing = resolvedPricing,
                             onSelectPlan = { selectedPlan = it },
                             stackVertically = bodyWidth < 300.dp
                         )
@@ -363,6 +368,7 @@ fun PaywallDialog(
                         SubscribeCtaSection(
                             isProUnlocked = entitlements.isProUnlocked,
                             selectedPlan = selectedPlan,
+                            pricing = resolvedPricing,
                             statusMessage = statusMessage,
                             stackFooterVertically = bodyWidth < 320.dp,
                             onStartSubscription = onStartSubscription,
@@ -428,19 +434,23 @@ private fun ProFeaturesList() {
 @Composable
 private fun PlanSelectorSection(
     selectedPlan: String,
+    pricing: ResolvedPricing,
     onSelectPlan: (String) -> Unit,
     stackVertically: Boolean
 ) {
+    val annualBadge = if (pricing.savingsPercent > 0) "SAVE ${pricing.savingsPercent}%" else "ANNUAL"
+    val annualSubtitle = "${pricing.annualMonthlyEquivalentFormatted}/mo • auto-renews yearly"
+
     if (stackVertically) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PlanSelectorCard(
-                badge = "SAVE 17%",
-                price = "$30",
+                badge = annualBadge,
+                price = pricing.annualFormatted,
                 period = "/ yr",
-                subtitle = "$2.50/mo • auto-renews yearly",
+                subtitle = annualSubtitle,
                 isSelected = selectedPlan == "ANNUAL",
                 isHighlightedBadge = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -448,7 +458,7 @@ private fun PlanSelectorSection(
             )
             PlanSelectorCard(
                 badge = "MONTHLY",
-                price = "$3",
+                price = pricing.monthlyFormatted,
                 period = "/ mo",
                 subtitle = "Auto-renews monthly",
                 isSelected = selectedPlan == "MONTHLY",
@@ -463,10 +473,10 @@ private fun PlanSelectorSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PlanSelectorCard(
-                badge = "SAVE 17%",
-                price = "$30",
+                badge = annualBadge,
+                price = pricing.annualFormatted,
                 period = "/ yr",
-                subtitle = "$2.50/mo • auto-renews yearly",
+                subtitle = annualSubtitle,
                 isSelected = selectedPlan == "ANNUAL",
                 isHighlightedBadge = true,
                 modifier = Modifier.weight(1f),
@@ -474,7 +484,7 @@ private fun PlanSelectorSection(
             )
             PlanSelectorCard(
                 badge = "MONTHLY",
-                price = "$3",
+                price = pricing.monthlyFormatted,
                 period = "/ mo",
                 subtitle = "Auto-renews monthly",
                 isSelected = selectedPlan == "MONTHLY",
@@ -517,6 +527,7 @@ private fun AutoRenewNotice() {
 private fun SubscribeCtaSection(
     isProUnlocked: Boolean,
     selectedPlan: String,
+    pricing: ResolvedPricing,
     statusMessage: String?,
     stackFooterVertically: Boolean,
     onStartSubscription: () -> Unit,
@@ -548,7 +559,11 @@ private fun SubscribeCtaSection(
                 text = if (isProUnlocked) {
                     "PRO ALREADY ACTIVE"
                 } else {
-                    val priceLabel = if (selectedPlan == "ANNUAL") "$30/YEAR" else "$3/MONTH"
+                    val priceLabel = if (selectedPlan == "ANNUAL") {
+                        "${pricing.annualFormatted}/YEAR"
+                    } else {
+                        "${pricing.monthlyFormatted}/MONTH"
+                    }
                     "START SUBSCRIPTION ($priceLabel)"
                 },
                 fontWeight = FontWeight.Black,
