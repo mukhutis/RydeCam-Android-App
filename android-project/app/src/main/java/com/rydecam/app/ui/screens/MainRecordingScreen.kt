@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.util.Log
+import android.util.Size
 import android.view.OrientationEventListener
 import android.view.Surface
 import androidx.annotation.OptIn
@@ -15,8 +16,11 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.Quality
@@ -46,17 +50,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,6 +80,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,11 +100,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import com.rydecam.app.RydeCamApplication
+import com.rydecam.app.audio.SpeedAlertPlayer
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.recording.RearLensStrategy
 import com.rydecam.app.recording.formatZoomLabel
 import com.rydecam.app.recording.selectPreferredRearCamera
 import com.rydecam.app.settings.UserPreferences
+import com.rydecam.app.tsr.SpeedLimitAnalyzer
+import com.rydecam.app.tsr.SpeedLimitSign
 import com.rydecam.app.ui.MainActivity
 import com.rydecam.app.ui.theme.AccentAmber
 import com.rydecam.app.ui.theme.HudCyan
@@ -103,7 +116,9 @@ import com.rydecam.app.ui.theme.RydeCamBlack
 import com.rydecam.app.ui.theme.RydeCamSurface
 import com.rydecam.app.ui.theme.SpeedometerGreen
 import com.rydecam.app.ui.theme.TextMuted
+import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainRecordingScreen(
@@ -123,11 +138,19 @@ fun MainRecordingScreen(
     val telemetry = service?.gpsSpeedProvider?.telemetry?.collectAsState()?.value ?: com.rydecam.app.location.GpsTelemetry()
     val gForce = service?.incidentDetector?.currentGForce?.collectAsState()?.value ?: 1.0f
 
+    val scope = rememberCoroutineScope()
+    val latestPrefs by rememberUpdatedState(prefs)
+
     var showStopConfirmation by remember { mutableStateOf(false) }
     var cameraErrorText by remember { mutableStateOf<String?>(null) }
     var activeLensLabel by remember { mutableStateOf("1.0x") }
     var activePreview by remember { mutableStateOf<Preview?>(null) }
     var activeVideoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
+    var activeImageAnalysis by remember { mutableStateOf<ImageAnalysis?>(null) }
+    var tsrAnalyzerActive by remember { mutableStateOf(false) }
+    var detectedSpeedLimit by remember { mutableStateOf<SpeedLimitSign?>(null) }
+    var tsrDetectionNotice by remember { mutableStateOf<String?>(null) }
+    var tsrNoticeTick by remember { mutableIntStateOf(0) }
     val currentTargetRotation = remember { mutableIntStateOf(getDisplayRotation(activity)) }
     val configuration = LocalConfiguration.current
     var navComingSoonTick by remember { mutableIntStateOf(0) }
@@ -137,6 +160,42 @@ fun MainRecordingScreen(
     val lastKnownPortrait = remember { mutableStateOf<Boolean?>(null) }
     var batteryPercent by remember { mutableStateOf<Int?>(null) }
     val showLowBatteryBanner = batteryPercent != null && batteryPercent!! <= 20
+
+    val isMph = SpeedLimitSign.isMphUnit(prefs.speedUnit)
+    val speedUnitLabel = telemetry.getDisplaySpeedUnit(prefs.speedUnit)
+    val currentNumericSpeed = if (isMph) telemetry.speedMph else telemetry.speedKmh
+    val activeSpeedLimitDisplay = detectedSpeedLimit?.getDisplayLimit(prefs.speedUnit)
+    val isOverSpeed = prefs.speedLimitAlertEnabled &&
+        activeSpeedLimitDisplay != null &&
+        telemetry.isGpsLocked &&
+        !telemetry.isSignalStale &&
+        currentNumericSpeed > activeSpeedLimitDisplay + prefs.speedLimitTolerance
+    val overspeedAmount = if (activeSpeedLimitDisplay != null) {
+        (currentNumericSpeed - activeSpeedLimitDisplay).toInt().coerceAtLeast(0)
+    } else {
+        0
+    }
+
+    val handleCycleSpeedLimit: () -> Unit = {
+        val kmhCycle = listOf(30, 40, 50, 60, 70, 80, 90, 100, 110)
+        val mphCycle = listOf(20, 25, 30, 35, 45, 50, 55, 65, 70)
+        val nextSign = if (isMph) {
+            val curIdx = mphCycle.indexOf(detectedSpeedLimit?.limitMph ?: -1)
+            val nextMph = mphCycle[(curIdx + 1) % mphCycle.size]
+            SpeedLimitSign.fromMph(nextMph, confidencePercent = 100, source = SpeedLimitSign.SOURCE_MANUAL)
+        } else {
+            val curIdx = kmhCycle.indexOf(detectedSpeedLimit?.limitKmh ?: -1)
+            val nextKmh = kmhCycle[(curIdx + 1) % kmhCycle.size]
+            SpeedLimitSign.fromKmh(nextKmh, confidencePercent = 100, source = SpeedLimitSign.SOURCE_MANUAL)
+        }
+        detectedSpeedLimit = nextSign
+        val label = nextSign.getDisplayLimit(prefs.speedUnit)
+        tsrDetectionNotice = "Speed Limit set to $label $speedUnitLabel"
+        tsrNoticeTick++
+        if (prefs.speedLimitBeepEnabled) {
+            SpeedAlertPlayer.playSignDetectedChime(activity)
+        }
+    }
 
     DisposableEffect(activity) {
         fun updateBatteryFromIntent(intent: Intent?) {
@@ -198,6 +257,22 @@ fun MainRecordingScreen(
         }
     }
 
+    LaunchedEffect(tsrNoticeTick) {
+        if (tsrNoticeTick > 0) {
+            delay(3500L)
+            tsrDetectionNotice = null
+        }
+    }
+
+    LaunchedEffect(isOverSpeed, prefs.speedLimitBeepEnabled) {
+        if (isOverSpeed && prefs.speedLimitBeepEnabled) {
+            while (true) {
+                SpeedAlertPlayer.playOverspeedChime(activity, force = false)
+                delay(2600L)
+            }
+        }
+    }
+
     val previewView = remember(activity) {
         PreviewView(activity).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -212,6 +287,7 @@ fun MainRecordingScreen(
         currentTargetRotation.intValue = displayRotation
         activePreview?.targetRotation = displayRotation
         activeVideoCapture?.targetRotation = displayRotation
+        activeImageAnalysis?.targetRotation = displayRotation
         handlePortraitState(isPortraitRotation(displayRotation))
     }
 
@@ -228,6 +304,7 @@ fun MainRecordingScreen(
                     currentTargetRotation.intValue = mappedRotation
                     activePreview?.targetRotation = mappedRotation
                     activeVideoCapture?.targetRotation = mappedRotation
+                    activeImageAnalysis?.targetRotation = mappedRotation
                     handlePortraitState(isPortraitRotation(mappedRotation))
                 }
             }
@@ -251,6 +328,41 @@ fun MainRecordingScreen(
         var zoomObserver: Observer<ZoomState>? = null
         var cameraStateLiveData: LiveData<CameraState>? = null
         var cameraStateObserver: Observer<CameraState>? = null
+        val tsrExecutor = Executors.newSingleThreadExecutor()
+        val tsrAnalyzer = SpeedLimitAnalyzer(
+            isEnabledProvider = { latestPrefs.speedLimitAlertEnabled },
+            speedUnitProvider = { latestPrefs.speedUnit },
+            onSignDetected = { sign ->
+                activity.runOnUiThread {
+                    if (disposed || !latestPrefs.speedLimitAlertEnabled) return@runOnUiThread
+                    val current = detectedSpeedLimit
+                    if (current != null &&
+                        current.source == SpeedLimitSign.SOURCE_OPTICAL_TSR &&
+                        current.limitKmh == sign.limitKmh &&
+                        current.limitMph == sign.limitMph
+                    ) {
+                        return@runOnUiThread
+                    }
+                    if (current != null &&
+                        current.source == SpeedLimitSign.SOURCE_MANUAL &&
+                        current.limitKmh == sign.limitKmh &&
+                        current.limitMph == sign.limitMph
+                    ) {
+                        detectedSpeedLimit = sign
+                        return@runOnUiThread
+                    }
+                    detectedSpeedLimit = sign
+                    val activeUnit = latestPrefs.speedUnit
+                    val displayVal = sign.getDisplayLimit(activeUnit)
+                    val displayUnit = if (SpeedLimitSign.isMphUnit(activeUnit)) "m/hr" else "km/hr"
+                    tsrDetectionNotice = "TSR: Speed Limit $displayVal $displayUnit"
+                    tsrNoticeTick++
+                    if (latestPrefs.speedLimitBeepEnabled) {
+                        SpeedAlertPlayer.playSignDetectedChime(activity)
+                    }
+                }
+            }
+        )
 
         fun clearObservers() {
             zoomObserver?.let { obs ->
@@ -288,6 +400,43 @@ fun MainRecordingScreen(
             }
         }
 
+        fun buildImageAnalysis(): ImageAnalysis {
+            val resolutionSelector = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(640, 480),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                    )
+                )
+                .build()
+            return ImageAnalysis.Builder()
+                .setResolutionSelector(resolutionSelector)
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setTargetRotation(currentTargetRotation.intValue)
+                .build()
+                .apply {
+                    setAnalyzer(tsrExecutor, tsrAnalyzer)
+                }
+        }
+
+        fun bindWithOptionalTsr(
+            provider: ProcessCameraProvider,
+            selector: CameraSelector,
+            preview: Preview,
+            videoCapture: VideoCapture<Recorder>,
+            analysis: ImageAnalysis
+        ): Pair<Camera, Boolean> {
+            return try {
+                val cam = provider.bindToLifecycle(activity, selector, preview, videoCapture, analysis)
+                Pair(cam, true)
+            } catch (analysisErr: Exception) {
+                Log.w("MainRecordingScreen", "ImageAnalysis surface combination unsupported; binding Preview + VideoCapture without live TSR", analysisErr)
+                provider.unbindAll()
+                val cam = provider.bindToLifecycle(activity, selector, preview, videoCapture)
+                Pair(cam, false)
+            }
+        }
+
         fun applyZoomWithVerification(
             camera: Camera,
             provider: ProcessCameraProvider,
@@ -310,12 +459,21 @@ fun MainRecordingScreen(
                             clearObservers()
                             val fallbackPreview = buildPreview(null)
                             val fallbackVideo = buildVideoCapture()
+                            val fallbackAnalysis = buildImageAnalysis()
                             provider.unbindAll()
-                            provider.bindToLifecycle(activity, standaloneFallback, fallbackPreview, fallbackVideo)
+                            val (_, hasTsr) = bindWithOptionalTsr(
+                                provider = provider,
+                                selector = standaloneFallback,
+                                preview = fallbackPreview,
+                                videoCapture = fallbackVideo,
+                                analysis = fallbackAnalysis
+                            )
                             activePreview = fallbackPreview
                             activeVideoCapture = fallbackVideo
+                            activeImageAnalysis = if (hasTsr) fallbackAnalysis else null
+                            tsrAnalyzerActive = hasTsr
                             activeLensLabel = standaloneLabel ?: "UW"
-                            Log.i("MainRecordingScreen", "Switched to standalone ultra-wide fallback: $activeLensLabel")
+                            Log.i("MainRecordingScreen", "Switched to standalone ultra-wide fallback: $activeLensLabel (TSR=$hasTsr)")
                         } catch (bindErr: Exception) {
                             Log.w("MainRecordingScreen", "Standalone ultra-wide fallback bind failed", bindErr)
                         }
@@ -335,15 +493,17 @@ fun MainRecordingScreen(
                     val selectedCamera = selectPreferredRearCamera(activity, provider)
                     var preview = buildPreview(selectedCamera.physicalCameraId)
                     var videoCapture = buildVideoCapture()
+                    var imageAnalysis = buildImageAnalysis()
                     var activeStrategy = selectedCamera.strategy
 
                     provider.unbindAll()
-                    val boundCamera = try {
-                        provider.bindToLifecycle(
-                            activity,
-                            selectedCamera.selector,
-                            preview,
-                            videoCapture
+                    val (boundCamera, hasTsr) = try {
+                        bindWithOptionalTsr(
+                            provider = provider,
+                            selector = selectedCamera.selector,
+                            preview = preview,
+                            videoCapture = videoCapture,
+                            analysis = imageAnalysis
                         )
                     } catch (e: Exception) {
                         if (selectedCamera.strategy != RearLensStrategy.MAIN_REAR) {
@@ -351,12 +511,14 @@ fun MainRecordingScreen(
                             activeStrategy = RearLensStrategy.MAIN_REAR
                             preview = buildPreview(null)
                             videoCapture = buildVideoCapture()
+                            imageAnalysis = buildImageAnalysis()
                             provider.unbindAll()
-                            provider.bindToLifecycle(
-                                activity,
-                                CameraSelector.DEFAULT_BACK_CAMERA,
-                                preview,
-                                videoCapture
+                            bindWithOptionalTsr(
+                                provider = provider,
+                                selector = CameraSelector.DEFAULT_BACK_CAMERA,
+                                preview = preview,
+                                videoCapture = videoCapture,
+                                analysis = imageAnalysis
                             )
                         } else {
                             throw e
@@ -365,6 +527,8 @@ fun MainRecordingScreen(
 
                     activePreview = preview
                     activeVideoCapture = videoCapture
+                    activeImageAnalysis = if (hasTsr) imageAnalysis else null
+                    tsrAnalyzerActive = hasTsr
                     activeLensLabel = when (activeStrategy) {
                         RearLensStrategy.STANDALONE_ULTRAWIDE,
                         RearLensStrategy.PHYSICAL_ULTRAWIDE -> selectedCamera.label
@@ -453,12 +617,16 @@ fun MainRecordingScreen(
         onDispose {
             disposed = true
             clearObservers()
+            tsrAnalyzer.close()
             try {
                 boundProvider?.unbindAll()
             } catch (_: Exception) {
             }
+            tsrExecutor.shutdown()
             activePreview = null
             activeVideoCapture = null
+            activeImageAnalysis = null
+            tsrAnalyzerActive = false
         }
     }
 
@@ -622,6 +790,36 @@ fun MainRecordingScreen(
                         )
                     }
 
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                when {
+                                    prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> HudCyan.copy(alpha = 0.2f)
+                                    prefs.speedLimitAlertEnabled -> AccentAmber.copy(alpha = 0.18f)
+                                    else -> Color.White.copy(alpha = 0.10f)
+                                }
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> "TSR"
+                                prefs.speedLimitAlertEnabled -> "TSR N/A"
+                                else -> "TSR OFF"
+                            },
+                            color = when {
+                                prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> HudCyan
+                                prefs.speedLimitAlertEnabled -> AccentAmber
+                                else -> TextMuted
+                            },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Icon(
@@ -665,7 +863,7 @@ fun MainRecordingScreen(
         }
 
         // TOP BANNERS (stacked cleanly so they never overlap)
-        if (showLowBatteryBanner || showNavComingSoon || showLandscapeHint) {
+        if (showLowBatteryBanner || isOverSpeed || tsrDetectionNotice != null || showNavComingSoon || showLandscapeHint) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -673,6 +871,95 @@ fun MainRecordingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (isOverSpeed && activeSpeedLimitDisplay != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF7F1D1D).copy(alpha = 0.94f))
+                            .border(1.5.dp, RecRed, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Overspeed warning",
+                            tint = Color(0xFFFCA5A5),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "SLOW DOWN • +$overspeedAmount $speedUnitLabel over $activeSpeedLimitDisplay",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    if (prefs.speedLimitBeepEnabled) Color.Black.copy(alpha = 0.35f)
+                                    else Color.Black.copy(alpha = 0.55f)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (prefs.speedLimitBeepEnabled) AccentAmber else TextMuted,
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .clickable {
+                                    scope.launch {
+                                        app.preferencesRepository.updateSpeedLimitBeepEnabled(!prefs.speedLimitBeepEnabled)
+                                    }
+                                }
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (prefs.speedLimitBeepEnabled) {
+                                    Icons.AutoMirrored.Filled.VolumeUp
+                                } else {
+                                    Icons.AutoMirrored.Filled.VolumeOff
+                                },
+                                contentDescription = "Toggle overspeed beep",
+                                tint = if (prefs.speedLimitBeepEnabled) AccentAmber else TextMuted,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = if (prefs.speedLimitBeepEnabled) "BEEP" else "MUTE",
+                                color = if (prefs.speedLimitBeepEnabled) AccentAmber else TextMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                if (tsrDetectionNotice != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF083344).copy(alpha = 0.92f))
+                            .border(1.dp, HudCyan.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = null,
+                            tint = HudCyan,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = tsrDetectionNotice ?: "",
+                            color = Color(0xFFCCFBF1),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
                 if (showLowBatteryBanner) {
                     Row(
                         modifier = Modifier
@@ -760,25 +1047,52 @@ fun MainRecordingScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = telemetry.getDisplaySpeed(prefs.speedUnit),
-                        color = SpeedometerGreen,
-                        fontSize = 82.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = (-2).sp
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = telemetry.getDisplaySpeedUnit(prefs.speedUnit),
-                        color = SpeedometerGreen.copy(alpha = 0.8f),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
+                    if (prefs.speedLimitAlertEnabled && prefs.trafficSide == "LEFT") {
+                        SpeedLimitSignBadge(
+                            displayLimit = activeSpeedLimitDisplay,
+                            isOverSpeed = isOverSpeed,
+                            source = detectedSpeedLimit?.source,
+                            isScanning = tsrAnalyzerActive,
+                            onClick = handleCycleSpeedLimit
+                        )
+                        Spacer(modifier = Modifier.width(18.dp))
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = telemetry.getDisplaySpeed(prefs.speedUnit),
+                            color = if (isOverSpeed) RecRed else SpeedometerGreen,
+                            fontSize = 82.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = (-2).sp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = telemetry.getDisplaySpeedUnit(prefs.speedUnit),
+                            color = (if (isOverSpeed) RecRed else SpeedometerGreen).copy(alpha = 0.85f),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                    }
+
+                    if (prefs.speedLimitAlertEnabled && prefs.trafficSide != "LEFT") {
+                        Spacer(modifier = Modifier.width(18.dp))
+                        SpeedLimitSignBadge(
+                            displayLimit = activeSpeedLimitDisplay,
+                            isOverSpeed = isOverSpeed,
+                            source = detectedSpeedLimit?.source,
+                            isScanning = tsrAnalyzerActive,
+                            onClick = handleCycleSpeedLimit
+                        )
+                    }
                 }
 
                 Row(
@@ -1029,6 +1343,74 @@ fun DockIconButton(
             color = tint,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun SpeedLimitSignBadge(
+    displayLimit: Int?,
+    isOverSpeed: Boolean,
+    source: String?,
+    isScanning: Boolean,
+    onClick: () -> Unit
+) {
+    val pulseTransition = rememberInfiniteTransition(label = "tsr_pulse")
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 450),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tsr_pulse_alpha"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(66.dp)
+                .clip(CircleShape)
+                .background(if (displayLimit != null) Color.White else Color.Black.copy(alpha = 0.65f))
+                .border(
+                    width = if (isOverSpeed) 6.dp else 5.dp,
+                    color = when {
+                        isOverSpeed -> RecRed.copy(alpha = pulseAlpha)
+                        displayLimit != null -> Color(0xFFDC2626)
+                        isScanning -> HudCyan.copy(alpha = 0.7f)
+                        else -> TextMuted.copy(alpha = 0.6f)
+                    },
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = displayLimit?.toString() ?: "--",
+                color = if (displayLimit != null) Color.Black else Color.White.copy(alpha = 0.75f),
+                fontSize = if (displayLimit != null && displayLimit >= 100) 20.sp else 24.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = when {
+                source == SpeedLimitSign.SOURCE_MANUAL -> "MANUAL"
+                displayLimit != null -> "TSR AI"
+                isScanning -> "SCANNING"
+                else -> "TAP SET"
+            },
+            color = when {
+                source == SpeedLimitSign.SOURCE_MANUAL -> AccentAmber
+                isOverSpeed -> RecRed
+                else -> HudCyan
+            },
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
         )
     }
 }

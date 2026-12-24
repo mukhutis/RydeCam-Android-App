@@ -106,6 +106,9 @@ dependencies {
     implementation(libs.play.services.location)
     implementation(libs.play.billing)
 
+    // ML Kit On-Device Text Recognition (Traffic Sign Recognition OCR)
+    implementation(libs.mlkit.text.recognition)
+
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 

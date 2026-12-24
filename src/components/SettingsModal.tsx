@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Lock,
@@ -57,6 +57,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onTriggerPaywall,
   onToggleSandboxPro
 }) => {
+  const [chimeFeedback, setChimeFeedback] = useState<string | null>(null);
+
   if (!isOpen) return null;
 
   const quotas: StorageQuotaOption[] = [8, 16, 32, 64];
@@ -551,11 +553,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => soundAlert.playOverspeedBeep(true)}
-                      className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] font-mono border border-neutral-700 transition"
+                      onClick={() => {
+                        const played = soundAlert.playOverspeedBeep(true);
+                        setChimeFeedback(played ? 'Playing…' : 'Audio unavailable');
+                        window.setTimeout(() => setChimeFeedback(null), 900);
+                      }}
+                      className={`px-2.5 py-1 rounded text-[10px] font-mono border transition ${
+                        chimeFeedback
+                          ? 'bg-amber-950/70 text-amber-300 border-amber-500'
+                          : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-700'
+                      }`}
                       title="Test the automotive warning chime"
                     >
-                      Test Chime 🔔
+                      {chimeFeedback || 'Test Chime 🔔'}
                     </button>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input

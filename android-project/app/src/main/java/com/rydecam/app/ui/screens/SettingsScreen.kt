@@ -5,10 +5,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rydecam.app.RydeCamApplication
+import com.rydecam.app.audio.SpeedAlertPlayer
 import com.rydecam.app.settings.UserPreferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -847,7 +844,7 @@ fun SettingsScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            TestChimeButton(onClick = { playTestChime() })
+                                            TestChimeButton()
                                             RydeCamToggleSwitch(
                                                 checked = prefs.speedLimitBeepEnabled,
                                                 activeColor = Amber500,
@@ -873,7 +870,7 @@ fun SettingsScreen(
                                                 }
                                             )
                                         }
-                                        TestChimeButton(onClick = { playTestChime() })
+                                        TestChimeButton()
                                     }
                                 }
 
@@ -1838,13 +1835,28 @@ private fun AcousticBeepInfo(modifier: Modifier) {
 }
 
 @Composable
-private fun TestChimeButton(onClick: () -> Unit) {
+private fun TestChimeButton() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var feedbackLabel by remember { mutableStateOf<String?>(null) }
+
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(NeutralButtonBg)
-            .border(1.dp, PanelBorder, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
+            .background(if (feedbackLabel != null) Amber950Strong else NeutralButtonBg)
+            .border(
+                1.dp,
+                if (feedbackLabel != null) Amber500 else PanelBorder,
+                RoundedCornerShape(6.dp)
+            )
+            .clickable {
+                val status = SpeedAlertPlayer.playOverspeedChime(context, force = true)
+                feedbackLabel = status
+                scope.launch {
+                    delay(1200L)
+                    feedbackLabel = null
+                }
+            }
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1856,8 +1868,8 @@ private fun TestChimeButton(onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = "Test Chime",
-            color = NeutralText,
+            text = feedbackLabel ?: "Test Chime",
+            color = if (feedbackLabel != null) Amber300 else NeutralText,
             fontFamily = FontFamily.Monospace,
             fontSize = 10.sp
         )
@@ -2099,19 +2111,5 @@ fun ProBadge(compact: Boolean = false) {
                 fontWeight = FontWeight.Bold
             )
         }
-    }
-}
-
-private fun playTestChime() {
-    try {
-        val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 75)
-        tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220)
-        Handler(Looper.getMainLooper()).postDelayed({
-            try {
-                tone.release()
-            } catch (_: Exception) {
-            }
-        }, 350L)
-    } catch (_: Exception) {
     }
 }

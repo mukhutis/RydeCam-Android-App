@@ -81,30 +81,10 @@ class SoundAlertManager {
     return this.isMuted;
   }
 
-  /**
-   * Synthesizes and plays an automotive dual-tone overspeed warning chime.
-   *
-   * Frequency Profile:
-   * - Stage 1: 880.00 Hz (Musical Pitch A5) for 90ms with smooth exponential attack/decay.
-   * - Stage 2: 1174.66 Hz (Musical Pitch D6) for 140ms delivering distinct high-priority urgency.
-   *
-   * @param force - If true, bypasses the 2500ms debounce interval (useful for manual testing)
-   * @returns True if the chime successfully dispatched, false if muted or debounced
-   */
-  public playOverspeedBeep(force: boolean = false): boolean {
-    if (this.isMuted) return false;
-    const now = Date.now();
-    if (!force && now - this.lastBeepTime < this.beepIntervalMs) {
-      return false; // Debounced to prevent continuous harsh ringing
-    }
-    this.lastBeepTime = now;
-
-    const ctx = this.getContext();
-    if (!ctx) return false;
-
+  private dispatchOverspeedBeep(ctx: AudioContext): boolean {
     try {
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(this.volume * 0.45, ctx.currentTime);
+      masterGain.gain.setValueAtTime(this.volume * 0.65, ctx.currentTime);
       masterGain.connect(ctx.destination);
 
       const startTime = ctx.currentTime + 0.02;
@@ -115,26 +95,26 @@ class SoundAlertManager {
       osc1.type = 'sine';
       osc1.frequency.setValueAtTime(880, startTime);
       gain1.gain.setValueAtTime(0.001, startTime);
-      gain1.gain.exponentialRampToValueAtTime(0.8, startTime + 0.015);
-      gain1.gain.exponentialRampToValueAtTime(0.001, startTime + 0.09);
+      gain1.gain.exponentialRampToValueAtTime(0.85, startTime + 0.015);
+      gain1.gain.exponentialRampToValueAtTime(0.001, startTime + 0.11);
       osc1.connect(gain1);
       gain1.connect(masterGain);
       osc1.start(startTime);
-      osc1.stop(startTime + 0.1);
+      osc1.stop(startTime + 0.12);
 
       // Tone 2: 1174.66 Hz (D6) - Higher urgent warning pitch
-      const tone2Start = startTime + 0.11;
+      const tone2Start = startTime + 0.13;
       const osc2 = ctx.createOscillator();
       const gain2 = ctx.createGain();
       osc2.type = 'sine';
       osc2.frequency.setValueAtTime(1174.66, tone2Start);
       gain2.gain.setValueAtTime(0.001, tone2Start);
       gain2.gain.exponentialRampToValueAtTime(1.0, tone2Start + 0.015);
-      gain2.gain.exponentialRampToValueAtTime(0.001, tone2Start + 0.14);
+      gain2.gain.exponentialRampToValueAtTime(0.001, tone2Start + 0.18);
       osc2.connect(gain2);
       gain2.connect(masterGain);
       osc2.start(tone2Start);
-      osc2.stop(tone2Start + 0.16);
+      osc2.stop(tone2Start + 0.19);
 
       return true;
     } catch (e) {
@@ -144,17 +124,45 @@ class SoundAlertManager {
   }
 
   /**
-   * Synthesizes and plays a gentle single-tone notification chime (1046.5 Hz / C6)
-   * when a new road speed limit sign is optically recognized by the TSR pipeline.
+   * Synthesizes and plays an automotive dual-tone overspeed warning chime.
+   *
+   * Frequency Profile:
+   * - Stage 1: 880.00 Hz (Musical Pitch A5) for 110ms with smooth exponential attack/decay.
+   * - Stage 2: 1174.66 Hz (Musical Pitch D6) for 180ms delivering distinct high-priority urgency.
+   *
+   * @param force - If true, bypasses the 2500ms debounce interval and mute guard (for manual testing)
+   * @returns True if the chime successfully dispatched, false if muted or debounced
    */
-  public playSignDetectedChime(): void {
-    if (this.isMuted) return;
-    const ctx = this.getContext();
-    if (!ctx) return;
+  public playOverspeedBeep(force: boolean = false): boolean {
+    if (this.isMuted && !force) return false;
+    const now = Date.now();
+    if (!force && now - this.lastBeepTime < this.beepIntervalMs) {
+      return false; // Debounced to prevent continuous harsh ringing
+    }
+    this.lastBeepTime = now;
 
+    const ctx = this.getContext();
+    if (!ctx) return false;
+
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => {
+          this.dispatchOverspeedBeep(ctx);
+        })
+        .catch((e) => {
+          console.warn('AudioContext resume error', e);
+        });
+      return true;
+    }
+
+    return this.dispatchOverspeedBeep(ctx);
+  }
+
+  private dispatchSignDetectedChime(ctx: AudioContext): void {
     try {
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(this.volume * 0.35, ctx.currentTime);
+      masterGain.gain.setValueAtTime(this.volume * 0.4, ctx.currentTime);
       masterGain.connect(ctx.destination);
 
       const startTime = ctx.currentTime + 0.01;
@@ -174,6 +182,30 @@ class SoundAlertManager {
     } catch (e) {
       console.warn('Sign chime error', e);
     }
+  }
+
+  /**
+   * Synthesizes and plays a gentle single-tone notification chime (1046.5 Hz / C6)
+   * when a new road speed limit sign is optically recognized by the TSR pipeline.
+   */
+  public playSignDetectedChime(): void {
+    if (this.isMuted) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => {
+          this.dispatchSignDetectedChime(ctx);
+        })
+        .catch(() => {
+          // AudioContext may remain suspended until initial user interaction
+        });
+      return;
+    }
+
+    this.dispatchSignDetectedChime(ctx);
   }
 }
 

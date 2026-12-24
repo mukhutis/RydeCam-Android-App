@@ -12,6 +12,7 @@ datastore = "1.1.1"
 media3 = "1.5.0"
 playServicesLocation = "21.3.0"
 playBilling = "7.1.1"
+mlkitTextRecognition = "16.0.1"
 coroutines = "1.9.0"
 junit = "4.13.2"
 extJunit = "1.2.1"
@@ -57,6 +58,9 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 # Google Play Services & Billing
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 play-billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
+
+# ML Kit On-Device Text Recognition (Offline TSR)
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 # Coroutines
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
