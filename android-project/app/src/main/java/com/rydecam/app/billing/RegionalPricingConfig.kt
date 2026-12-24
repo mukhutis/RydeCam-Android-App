@@ -25,15 +25,19 @@ enum class CountryAuthority {
 
 /**
  * Single country pricing entry loaded from `res/raw/regional_pricing.json`.
+ *
+ * [annualPrice] and [monthlyPrice] are used directly as configured (manual edits are always
+ * respected verbatim). [pppFactor] is optional reference metadata only and never modifies a
+ * listed country's configured prices.
  */
 data class CountryPriceConfig(
     val countryCode: String,
     val currencyCode: String,
     val currencySymbol: String,
-    val annualPrice: Long,
-    val monthlyPrice: Long,
-    val pppFactor: Double,
-    val fractionDigits: Int,
+    val annualPrice: Double,
+    val monthlyPrice: Double,
+    val pppFactor: Double? = null,
+    val fractionDigits: Int = 0,
     val isFailsafe: Boolean = false
 )
 
@@ -99,8 +103,8 @@ class RegionalPricingRepository(private val context: Context) {
         countryCode = "US",
         currencyCode = "USD",
         currencySymbol = "$",
-        annualPrice = 20L,
-        monthlyPrice = 2L,
+        annualPrice = 20.0,
+        monthlyPrice = 2.0,
         pppFactor = 1.0,
         fractionDigits = 0
     )
@@ -158,11 +162,16 @@ class RegionalPricingRepository(private val context: Context) {
                         val item = countriesObj.optJSONObject(rawKey) ?: continue
                         val currencyCode = item.optString("currencyCode", "USD").uppercase(Locale.US)
                         val symbol = item.optString("currencySymbol", "$")
-                        val annual = item.optLong("annualPrice", 0L)
-                        val monthly = item.optLong("monthlyPrice", 0L)
-                        val factor = item.optDouble("pppFactor", 1.0)
-                        val fractionDigits = item.optInt("fractionDigits", 0)
-                        if (annual > 0L && monthly > 0L) {
+                        val annual = item.optDouble("annualPrice", 0.0)
+                        val monthly = item.optDouble("monthlyPrice", 0.0)
+                        // pppFactor is optional reference metadata only; never applied to listed prices
+                        val factor = if (item.has("pppFactor") && !item.isNull("pppFactor")) {
+                            item.optDouble("pppFactor").takeIf { it.isFinite() }
+                        } else {
+                            null
+                        }
+                        val fractionDigits = item.optInt("fractionDigits", 0).coerceIn(0, 3)
+                        if (annual > 0.0 && annual.isFinite() && monthly > 0.0 && monthly.isFinite()) {
                             parsed[code] = CountryPriceConfig(
                                 countryCode = code,
                                 currencyCode = currencyCode,
@@ -222,7 +231,7 @@ class RegionalPricingRepository(private val context: Context) {
             if (sameCurrencyEntries.isNotEmpty()) {
                 val sortedAnnual = sameCurrencyEntries.map { it.annualPrice }.sorted()
                 val sortedMonthly = sameCurrencyEntries.map { it.monthlyPrice }.sorted()
-                val sortedPpp = sameCurrencyEntries.map { it.pppFactor }.sorted()
+                val sortedPpp = sameCurrencyEntries.mapNotNull { it.pppFactor }.sorted()
                 val mid = sameCurrencyEntries.size / 2
                 val derived = CountryPriceConfig(
                     countryCode = countryCode,
@@ -230,7 +239,7 @@ class RegionalPricingRepository(private val context: Context) {
                     currencySymbol = sameCurrencyEntries.first().currencySymbol,
                     annualPrice = sortedAnnual[mid],
                     monthlyPrice = sortedMonthly[mid],
-                    pppFactor = sortedPpp[mid],
+                    pppFactor = if (sortedPpp.isNotEmpty()) sortedPpp[sortedPpp.size / 2] else null,
                     fractionDigits = sameCurrencyEntries.first().fractionDigits,
                     isFailsafe = true
                 )
@@ -257,8 +266,8 @@ class RegionalPricingRepository(private val context: Context) {
                     countryCode = countryCode,
                     currencyCode = currencyCode,
                     currencySymbol = symbol,
-                    annualPrice = annual,
-                    monthlyPrice = monthly,
+                    annualPrice = annual.toDouble(),
+                    monthlyPrice = monthly.toDouble(),
                     pppFactor = factor,
                     fractionDigits = 0,
                     isFailsafe = true
@@ -358,8 +367,8 @@ class RegionalPricingRepository(private val context: Context) {
         val playAnnual = extractRecurringPrice(annualProduct)
         val playMonthly = extractRecurringPrice(monthlyProduct)
 
-        val annualFormatted = playAnnual?.formattedPrice ?: formatWholePrice(config.annualPrice, config)
-        val monthlyFormatted = playMonthly?.formattedPrice ?: formatWholePrice(config.monthlyPrice, config)
+        val annualFormatted = playAnnual?.formattedPrice ?: formatConfiguredPrice(config.annualPrice, config)
+        val monthlyFormatted = playMonthly?.formattedPrice ?: formatConfiguredPrice(config.monthlyPrice, config)
 
         val effectiveCurrency = playAnnual?.currencyCode
             ?: playMonthly?.currencyCode
@@ -380,7 +389,7 @@ class RegionalPricingRepository(private val context: Context) {
             (((yearlyFromMonthly - playAnnual.priceAmountMicros) / yearlyFromMonthly) * 100.0)
                 .roundToInt()
                 .coerceIn(0, 99)
-        } else if (config.monthlyPrice > 0L) {
+        } else if (config.monthlyPrice > 0.0) {
             val yearlyFromMonthly = config.monthlyPrice * 12.0
             (((yearlyFromMonthly - config.annualPrice) / yearlyFromMonthly) * 100.0)
                 .roundToInt()
@@ -430,11 +439,22 @@ class RegionalPricingRepository(private val context: Context) {
         )
     }
 
-    private fun formatWholePrice(amount: Long, config: CountryPriceConfig): String {
-        val numberFormat = NumberFormat.getIntegerInstance(Locale.US).apply {
-            isGroupingUsed = true
+    private fun formatConfiguredPrice(amount: Double, config: CountryPriceConfig): String {
+        val isWhole = kotlin.math.abs(amount - amount.roundToLong().toDouble()) < 0.0001
+        return if (isWhole && config.fractionDigits == 0) {
+            val intFormat = NumberFormat.getIntegerInstance(Locale.US).apply {
+                isGroupingUsed = true
+            }
+            "${config.currencySymbol}${intFormat.format(amount.roundToLong())}"
+        } else {
+            val digits = if (config.fractionDigits > 0) config.fractionDigits else 2
+            val decimalFormat = NumberFormat.getNumberInstance(Locale.US).apply {
+                isGroupingUsed = true
+                minimumFractionDigits = digits
+                maximumFractionDigits = digits
+            }
+            "${config.currencySymbol}${decimalFormat.format(amount)}"
         }
-        return "${config.currencySymbol}${numberFormat.format(amount)}"
     }
 
     private fun formatMonthlyEquivalentFromConfig(config: CountryPriceConfig): String {

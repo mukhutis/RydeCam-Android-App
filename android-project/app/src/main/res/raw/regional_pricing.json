@@ -6,7 +6,7 @@
   "baseAnnualPrice": 20,
   "baseMonthlyPrice": 2,
   "pppModel": "MODERATED_PPP",
-  "notes": "Centralized ISO 3166-1 alpha-2 regional pricing config for RydeCam Pro using moderated Purchasing Power Parity (PPP) adjustments rounded to attractive whole-number local currency prices. Update or add country entries here without changing Kotlin logic. Live Google Play localized checkout prices always take precedence when returned by Play Billing.",
+  "notes": "Centralized ISO 3166-1 alpha-2 regional pricing config for RydeCam Pro. annualPrice and monthlyPrice are the exact manually editable local prices used by the app (never recalculated from pppFactor). pppFactor is kept strictly for reference on listed countries and is only used via fallbackPolicy when a country code is absent. Live Google Play localized checkout prices always take precedence when returned by Play Billing.",
   "fallbackPolicy": {
     "defaultPppFactor": 0.75,
     "minPppFactor": 0.35,
@@ -16,6 +16,7 @@
       "ARS": 1000.0,
       "BGN": 1.80,
       "BHD": 0.377,
+      "CNY": 7.25,
       "CRC": 510.0,
       "DOP": 60.0,
       "GEL": 2.75,
@@ -23,6 +24,7 @@
       "GTQ": 7.75,
       "HUF": 365.0,
       "ILS": 3.65,
+      "ISK": 138.0,
       "JOD": 0.709,
       "KWD": 0.307,
       "KZT": 495.0,
@@ -32,6 +34,7 @@
       "OMR": 0.385,
       "QAR": 3.64,
       "RSD": 108.0,
+      "RUB": 95.0,
       "TND": 3.10,
       "TZS": 2650.0,
       "UAH": 41.5,
@@ -227,16 +230,16 @@
     "AU": {
       "currencyCode": "AUD",
       "currencySymbol": "A$",
-      "annualPrice": 29,
-      "monthlyPrice": 3,
+      "annualPrice": 20,
+      "monthlyPrice": 2,
       "pppFactor": 0.96,
       "fractionDigits": 0
     },
     "NZ": {
       "currencyCode": "NZD",
       "currencySymbol": "NZ$",
-      "annualPrice": 32,
-      "monthlyPrice": 3,
+      "annualPrice": 20,
+      "monthlyPrice": 2,
       "pppFactor": 0.95,
       "fractionDigits": 0
     },
@@ -422,6 +425,110 @@
       "annualPrice": 399,
       "monthlyPrice": 40,
       "pppFactor": 0.40,
+      "fractionDigits": 0
+    },
+    "LU": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 19,
+      "monthlyPrice": 2,
+      "pppFactor": 1.05,
+      "fractionDigits": 0
+    },
+    "EE": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 15,
+      "monthlyPrice": 2,
+      "pppFactor": 0.80,
+      "fractionDigits": 0
+    },
+    "SI": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 15,
+      "monthlyPrice": 2,
+      "pppFactor": 0.80,
+      "fractionDigits": 0
+    },
+    "LT": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 15,
+      "monthlyPrice": 2,
+      "pppFactor": 0.78,
+      "fractionDigits": 0
+    },
+    "LV": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 14,
+      "monthlyPrice": 2,
+      "pppFactor": 0.75,
+      "fractionDigits": 0
+    },
+    "SK": {
+      "currencyCode": "EUR",
+      "currencySymbol": "€",
+      "annualPrice": 14,
+      "monthlyPrice": 2,
+      "pppFactor": 0.75,
+      "fractionDigits": 0
+    },
+    "HU": {
+      "currencyCode": "HUF",
+      "currencySymbol": "Ft ",
+      "annualPrice": 4900,
+      "monthlyPrice": 490,
+      "pppFactor": 0.70,
+      "fractionDigits": 0
+    },
+    "IS": {
+      "currencyCode": "ISK",
+      "currencySymbol": "kr ",
+      "annualPrice": 2790,
+      "monthlyPrice": 280,
+      "pppFactor": 1.02,
+      "fractionDigits": 0
+    },
+    "IL": {
+      "currencyCode": "ILS",
+      "currencySymbol": "₪",
+      "annualPrice": 69,
+      "monthlyPrice": 7,
+      "pppFactor": 0.95,
+      "fractionDigits": 0
+    },
+    "CR": {
+      "currencyCode": "CRC",
+      "currencySymbol": "₡",
+      "annualPrice": 5900,
+      "monthlyPrice": 590,
+      "pppFactor": 0.58,
+      "fractionDigits": 0
+    },
+    "CN": {
+      "currencyCode": "CNY",
+      "currencySymbol": "¥",
+      "annualPrice": 79,
+      "monthlyPrice": 8,
+      "pppFactor": 0.55,
+      "fractionDigits": 0
+    },
+    "RU": {
+      "currencyCode": "RUB",
+      "currencySymbol": "₽",
+      "annualPrice": 890,
+      "monthlyPrice": 90,
+      "pppFactor": 0.48,
+      "fractionDigits": 0
+    },
+    "AR": {
+      "currencyCode": "ARS",
+      "currencySymbol": "ARS ",
+      "annualPrice": 8900,
+      "monthlyPrice": 900,
+      "pppFactor": 0.45,
       "fractionDigits": 0
     }
   }
