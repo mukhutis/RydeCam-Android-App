@@ -49,8 +49,8 @@ export interface RoadCanvasProps {
 export const RoadCanvas: React.FC<RoadCanvasProps> = ({
   speedKmh,
   speedUnit = 'KMH',
-  driveSide = 'LHD',
-  trafficSide = 'RIGHT',
+  driveSide = 'RHD',
+  trafficSide = 'LEFT',
   tripDistanceKm = 0,
   isRecording,
   isDualCameraActive,

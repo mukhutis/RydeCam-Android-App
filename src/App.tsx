@@ -61,8 +61,8 @@ const DEFAULT_SETTINGS: DashcamSettings = {
   audioRecordingEnabled: false,
   gpsOverlayEnabled: true,
   speedUnit: 'KMH',
-  driveSide: 'LHD',
-  trafficSide: 'RIGHT',
+  driveSide: 'RHD',
+  trafficSide: 'LEFT',
   accidentDetectionEnabled: true,
   accidentSensitivity: 'MEDIUM',
   customGThreshold: 2.5,
@@ -650,8 +650,8 @@ export default function App() {
         <RoadCanvas
           speedKmh={telemetry.speedKmh}
           speedUnit={settings.speedUnit}
-          driveSide={settings.driveSide || 'LHD'}
-          trafficSide={settings.trafficSide || 'RIGHT'}
+          driveSide={settings.driveSide || 'RHD'}
+          trafficSide={settings.trafficSide || 'LEFT'}
           tripDistanceKm={telemetry.tripDistanceKm}
           activeSpeedLimitKmh={detectedSpeedLimit.limitKmh}
           batteryLevel={batteryLevel}
@@ -671,8 +671,8 @@ export default function App() {
           resolution={settings.videoResolution}
           isAudioEnabled={settings.audioRecordingEnabled}
           speedUnit={settings.speedUnit}
-          driveSide={settings.driveSide || 'LHD'}
-          trafficSide={settings.trafficSide || 'RIGHT'}
+          driveSide={settings.driveSide || 'RHD'}
+          trafficSide={settings.trafficSide || 'LEFT'}
           currentGForce={currentGForce}
           activeIncidentMessage={activeIncidentMessage}
           detectedSpeedLimit={detectedSpeedLimit}

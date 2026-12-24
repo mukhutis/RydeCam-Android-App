@@ -422,7 +422,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </h3>
               </div>
               <span className="text-[11px] font-mono font-bold text-neutral-300">
-                {(settings.driveSide || 'LHD') === 'RHD' ? 'RHD Car' : 'LHD Car'} · {(settings.trafficSide || 'RIGHT') === 'LEFT' ? 'Drive Left' : 'Drive Right'}
+                {(settings.driveSide || 'RHD') === 'RHD' ? 'RHD Car' : 'LHD Car'} · {(settings.trafficSide || 'LEFT') === 'LEFT' ? 'Drive Left' : 'Drive Right'}
               </span>
             </div>
 
@@ -445,7 +445,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     desc: 'Steering wheel & controls on Right'
                   }
                 ].map(opt => {
-                  const isSelected = (settings.driveSide || 'LHD') === opt.id;
+                  const isSelected = (settings.driveSide || 'RHD') === opt.id;
                   return (
                     <button
                       key={opt.id}
@@ -490,7 +490,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     desc: 'Keep Left · Signs on Left (UK, JP, AU, IN)'
                   }
                 ].map(opt => {
-                  const isSelected = (settings.trafficSide || 'RIGHT') === opt.id;
+                  const isSelected = (settings.trafficSide || 'LEFT') === opt.id;
                   return (
                     <button
                       key={opt.id}
