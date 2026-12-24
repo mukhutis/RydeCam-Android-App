@@ -14,5 +14,13 @@ data class UserPreferences(
     val postEventSeconds: Int = 30,
     val screenOffBehavior: String = "DIM_AFTER_1_MIN",
     val autoStartOnPower: Boolean = false,
-    val hasPurchasedPremium: Boolean = false
+    val hasPurchasedPremium: Boolean = false,
+    val driveSide: String = "LHD",
+    val trafficSide: String = "RIGHT",
+    val speedLimitAlertEnabled: Boolean = false,
+    val speedLimitBeepEnabled: Boolean = true,
+    val speedLimitTolerance: Int = 5,
+    val nightModePreference: String = "AUTO",
+    val nightModeEnabled: Boolean = false,
+    val autoNightLuxThreshold: Int = 25
 )

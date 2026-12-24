@@ -31,6 +31,14 @@ class UserPreferencesRepository(private val context: Context) {
         val SCREEN_OFF_BEHAVIOR = stringPreferencesKey("screen_off_behavior")
         val AUTO_START_ON_POWER = booleanPreferencesKey("auto_start_on_power")
         val HAS_PURCHASED_PREMIUM = booleanPreferencesKey("has_purchased_premium")
+        val DRIVE_SIDE = stringPreferencesKey("drive_side")
+        val TRAFFIC_SIDE = stringPreferencesKey("traffic_side")
+        val SPEED_LIMIT_ALERT_ENABLED = booleanPreferencesKey("speed_limit_alert_enabled")
+        val SPEED_LIMIT_BEEP_ENABLED = booleanPreferencesKey("speed_limit_beep_enabled")
+        val SPEED_LIMIT_TOLERANCE = intPreferencesKey("speed_limit_tolerance")
+        val NIGHT_MODE_PREFERENCE = stringPreferencesKey("night_mode_preference")
+        val NIGHT_MODE_ENABLED = booleanPreferencesKey("night_mode_enabled")
+        val AUTO_NIGHT_LUX_THRESHOLD = intPreferencesKey("auto_night_lux_threshold")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { preferences ->
@@ -48,7 +56,15 @@ class UserPreferencesRepository(private val context: Context) {
             postEventSeconds = preferences[PreferencesKeys.POST_EVENT_SECONDS] ?: 30,
             screenOffBehavior = preferences[PreferencesKeys.SCREEN_OFF_BEHAVIOR] ?: "DIM_AFTER_1_MIN",
             autoStartOnPower = preferences[PreferencesKeys.AUTO_START_ON_POWER] ?: false,
-            hasPurchasedPremium = preferences[PreferencesKeys.HAS_PURCHASED_PREMIUM] ?: false
+            hasPurchasedPremium = preferences[PreferencesKeys.HAS_PURCHASED_PREMIUM] ?: false,
+            driveSide = preferences[PreferencesKeys.DRIVE_SIDE] ?: "LHD",
+            trafficSide = preferences[PreferencesKeys.TRAFFIC_SIDE] ?: "RIGHT",
+            speedLimitAlertEnabled = preferences[PreferencesKeys.SPEED_LIMIT_ALERT_ENABLED] ?: false,
+            speedLimitBeepEnabled = preferences[PreferencesKeys.SPEED_LIMIT_BEEP_ENABLED] ?: true,
+            speedLimitTolerance = preferences[PreferencesKeys.SPEED_LIMIT_TOLERANCE] ?: 5,
+            nightModePreference = preferences[PreferencesKeys.NIGHT_MODE_PREFERENCE] ?: "AUTO",
+            nightModeEnabled = preferences[PreferencesKeys.NIGHT_MODE_ENABLED] ?: false,
+            autoNightLuxThreshold = preferences[PreferencesKeys.AUTO_NIGHT_LUX_THRESHOLD] ?: 25
         )
     }
 
@@ -127,6 +143,49 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updatePremiumPurchased(hasPurchased: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.HAS_PURCHASED_PREMIUM] = hasPurchased
+        }
+    }
+
+    suspend fun updateDriveSide(driveSide: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DRIVE_SIDE] = driveSide
+        }
+    }
+
+    suspend fun updateTrafficSide(trafficSide: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TRAFFIC_SIDE] = trafficSide
+        }
+    }
+
+    suspend fun updateSpeedLimitAlertEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SPEED_LIMIT_ALERT_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateSpeedLimitBeepEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SPEED_LIMIT_BEEP_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateSpeedLimitTolerance(tolerance: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SPEED_LIMIT_TOLERANCE] = tolerance
+        }
+    }
+
+    suspend fun updateNightMode(preference: String, enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NIGHT_MODE_PREFERENCE] = preference
+            preferences[PreferencesKeys.NIGHT_MODE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateAutoNightLuxThreshold(thresholdLux: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.AUTO_NIGHT_LUX_THRESHOLD] = thresholdLux
         }
     }
 }
