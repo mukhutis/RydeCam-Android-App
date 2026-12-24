@@ -1,36 +1,50 @@
 package com.rydecam.app.ui.dialogs
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CameraFront
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Hd
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,21 +54,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.rydecam.app.RydeCamApplication
-import com.rydecam.app.ui.theme.AccentAmber
-import com.rydecam.app.ui.theme.RydeCamBlack
-import com.rydecam.app.ui.theme.RydeCamSurface
-import com.rydecam.app.ui.theme.RydeCamSurfaceElevated
-import com.rydecam.app.ui.theme.HudCyan
-import com.rydecam.app.ui.theme.SpeedometerGreen
-import com.rydecam.app.ui.theme.TextMuted
+import com.rydecam.app.billing.BillingConstants
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+// Colors matched to the Node/Web PaywallModal & Android SettingsScreen Tailwind palette
+private val PaywallPanelBg = Color(0xFF171717) // neutral-900
+private val PaywallHeaderBg = Color(0xB30A0A0A) // neutral-950/70
+private val PaywallCardBg = Color(0xFF0A0A0A) // neutral-950
+private val PaywallCardSoftBg = Color(0xCC0A0A0A) // neutral-950/80
+private val PaywallNeutralBorder = Color(0xFF262626) // neutral-800
+private val PaywallNeutralButtonBg = Color(0xFF262626) // neutral-800
+private val PaywallNeutralText = Color(0xFFD4D4D4) // neutral-300
+private val PaywallNeutralMuted = Color(0xFFA3A3A3) // neutral-400
+
+private val PaywallAmber500 = Color(0xFFF59E0B)
+private val PaywallAmber400 = Color(0xFFFBBF24)
+private val PaywallAmber300 = Color(0xFFFCD34D)
+private val PaywallAmberBorder = Color(0x66F59E0B) // amber-500/40
+private val PaywallAmberSelectedBg = Color(0x80451A03) // amber-950/50
+
+private val PaywallCyan300 = Color(0xFF67E8F9)
+private val PaywallCyan400 = Color(0xFF22D3EE)
+private val PaywallCyan700Border = Color(0x990E7490) // cyan-700/60
+private val PaywallCyan950 = Color(0xCC083344) // cyan-950/80
+
+private val PaywallEmerald300 = Color(0xFF6EE7B7)
+private val PaywallEmerald950 = Color(0x99022C22)
+private val PaywallEmeraldBorder = Color(0x99059669)
 
 @Composable
 fun PaywallDialog(
@@ -68,137 +104,270 @@ fun PaywallDialog(
     val scope = rememberCoroutineScope()
 
     var selectedPlan by remember { mutableStateOf("ANNUAL") }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
+    LaunchedEffect(statusMessage) {
+        if (statusMessage != null) {
+            delay(3000L)
+            statusMessage = null
+        }
+    }
+
+    // Intercept system back button so back dismisses the paywall overlay first
+    BackHandler(onBack = onDismiss)
+
+    val onStartSubscription: () -> Unit = {
+        val product = availableProducts.firstOrNull {
+            if (selectedPlan == "ANNUAL") it.productId == BillingConstants.PRODUCT_PRO_ANNUAL
+            else it.productId == BillingConstants.PRODUCT_PRO_MONTHLY
+        }
+        if (product != null) {
+            billingRepo.launchBillingFlow(activity, product)
+        } else {
+            billingRepo.setSandboxProUnlocked(true)
+            scope.launch { app.preferencesRepository.updatePremiumPurchased(true) }
+            onDismiss()
+        }
+    }
+
+    val onRestorePurchases: () -> Unit = {
+        billingRepo.refreshEntitlements()
+        statusMessage = "Google Play Billing: Entitlements refreshed."
+    }
+
+    val onToggleTestPro: () -> Unit = {
+        val newState = !entitlements.isProUnlocked
+        billingRepo.setSandboxProUnlocked(newState)
+        scope.launch { app.preferencesRepository.updatePremiumPurchased(newState) }
+        statusMessage = if (newState) "Test Pro unlocked." else "Test Pro disabled."
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.90f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+            .safeDrawingPadding()
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val containerMaxWidth = maxWidth
+        val containerMaxHeight = maxHeight
+        val isWideScreen = containerMaxWidth >= 560.dp
+        val panelMaxWidth = if (isWideScreen) 768.dp else 460.dp
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            colors = CardDefaults.cardColors(containerColor = RydeCamSurfaceElevated),
-            shape = RoundedCornerShape(16.dp)
+                .widthIn(max = panelMaxWidth)
+                .heightIn(max = containerMaxHeight)
+                .clip(RoundedCornerShape(16.dp))
+                .background(PaywallPanelBg)
+                .border(1.dp, PaywallAmberBorder, RoundedCornerShape(16.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("RYDECAM PRO", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = TextMuted)
-                    }
-                }
-
-                Text(
-                    text = "Professional automotive hardware features for your RydeCam dashcam.",
-                    color = TextMuted,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                ProFeatureRow(
-                    icon = Icons.Default.SdCard,
-                    title = "64 GB High-Capacity Quota",
-                    desc = "Store over 8 hours of continuous footage before FIFO rotation"
-                )
-                ProFeatureRow(
-                    icon = Icons.Default.Hd,
-                    title = "4K Ultra HD Recording",
-                    desc = "Capture sharp license plates and road signs with supported cameras"
-                )
-                ProFeatureRow(
-                    icon = Icons.Default.CameraFront,
-                    title = "Dual Cabin & Road Recording",
-                    desc = "Simultaneous front selfie + road recording where supported"
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    PlanSelectorCard(
-                        title = "Annual Plan (Save 17%)",
-                        price = "$30 / yr",
-                        subtitle = "$2.50/mo • auto-renews",
-                        isSelected = selectedPlan == "ANNUAL",
-                        modifier = Modifier.weight(1f),
-                        onClick = { selectedPlan = "ANNUAL" }
+            // Golden top accent stripe
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(PaywallAmber500, PaywallAmber300, PaywallAmber500)
+                        )
                     )
-                    PlanSelectorCard(
-                        title = "Monthly Plan",
-                        price = "$3 / mo",
-                        subtitle = "Auto-renews monthly",
-                        isSelected = selectedPlan == "MONTHLY",
-                        modifier = Modifier.weight(1f),
-                        onClick = { selectedPlan = "MONTHLY" }
-                    )
-                }
+            )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "• Renewed automatically until canceled in Google Play Store.",
-                    color = AccentAmber,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Button(
-                    onClick = {
-                        val product = availableProducts.firstOrNull {
-                            if (selectedPlan == "ANNUAL") it.productId == com.rydecam.app.billing.BillingConstants.PRODUCT_PRO_ANNUAL
-                            else it.productId == com.rydecam.app.billing.BillingConstants.PRODUCT_PRO_MONTHLY
+            // Pinned Header (stays visible while content scrolls in portrait or landscape)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PaywallHeaderBg)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(modifier = Modifier.size(44.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Color.Black)
+                                .border(1.dp, PaywallAmber500.copy(alpha = 0.65f), RoundedCornerShape(11.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = "RydeCam Pro",
+                                tint = PaywallAmber400,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
-                        if (product != null) {
-                            billingRepo.launchBillingFlow(activity, product)
-                        } else {
-                            billingRepo.setSandboxProUnlocked(true)
-                            scope.launch { app.preferencesRepository.updatePremiumPurchased(true) }
-                            onDismiss()
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 3.dp, y = 3.dp)
+                                .clip(CircleShape)
+                                .background(PaywallAmber500)
+                                .border(1.5.dp, PaywallHeaderBg, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier.size(11.dp)
+                            )
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentAmber),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = if (entitlements.isProUnlocked) "SUBSCRIPTION ACTIVE" else "START SUBSCRIPTION",
-                        color = Color.Black,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = { billingRepo.refreshEntitlements() }) {
-                        Text("Restore Purchases", color = HudCyan, fontSize = 12.sp)
                     }
-                    TextButton(onClick = {
-                        val newState = !entitlements.isProUnlocked
-                        billingRepo.setSandboxProUnlocked(newState)
-                        scope.launch { app.preferencesRepository.updatePremiumPurchased(newState) }
-                    }) {
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            if (entitlements.isProUnlocked) "Disable Test Pro" else "Enable Test Pro",
-                            color = TextMuted,
-                            fontSize = 11.sp
+                            text = "RYDECAM PRO",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 17.sp,
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Automotive Dashcam Subscription",
+                            color = PaywallAmber300,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PaywallNeutralButtonBg)
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = PaywallNeutralText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = PaywallNeutralBorder)
+
+            // Scrollable, responsive body
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+            ) {
+                val bodyWidth = maxWidth
+                val useTwoColumns = bodyWidth >= 560.dp
+                val horizontalPadding = if (useTwoColumns) 20.dp else 16.dp
+                val verticalPadding = if (useTwoColumns) 16.dp else 16.dp
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (useTwoColumns) {
+                        // Landscape phones & tablets: side-by-side features and billing
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Professional hardware features built for continuous automotive recording.",
+                                    color = PaywallNeutralMuted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+
+                                ProFeaturesList()
+
+                                if (entitlements.isProUnlocked) {
+                                    ProActiveBadge()
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                PlanSelectorSection(
+                                    selectedPlan = selectedPlan,
+                                    onSelectPlan = { selectedPlan = it },
+                                    stackVertically = bodyWidth < 680.dp
+                                )
+
+                                AutoRenewNotice()
+
+                                SubscribeCtaSection(
+                                    isProUnlocked = entitlements.isProUnlocked,
+                                    selectedPlan = selectedPlan,
+                                    statusMessage = statusMessage,
+                                    stackFooterVertically = bodyWidth < 640.dp,
+                                    onStartSubscription = onStartSubscription,
+                                    onRestorePurchases = onRestorePurchases,
+                                    onToggleTestPro = onToggleTestPro
+                                )
+                            }
+                        }
+                    } else {
+                        // Portrait phones: single-column flow matching web PaywallModal
+                        if (entitlements.isProUnlocked) {
+                            ProActiveBadge()
+                        }
+
+                        ProFeaturesList()
+
+                        PlanSelectorSection(
+                            selectedPlan = selectedPlan,
+                            onSelectPlan = { selectedPlan = it },
+                            stackVertically = bodyWidth < 300.dp
+                        )
+
+                        AutoRenewNotice()
+
+                        SubscribeCtaSection(
+                            isProUnlocked = entitlements.isProUnlocked,
+                            selectedPlan = selectedPlan,
+                            statusMessage = statusMessage,
+                            stackFooterVertically = bodyWidth < 320.dp,
+                            onStartSubscription = onStartSubscription,
+                            onRestorePurchases = onRestorePurchases,
+                            onToggleTestPro = onToggleTestPro
                         )
                     }
                 }
@@ -208,54 +377,352 @@ fun PaywallDialog(
 }
 
 @Composable
+private fun ProActiveBadge() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(PaywallEmerald950)
+            .border(1.dp, PaywallEmeraldBorder, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.CheckCircle,
+            contentDescription = null,
+            tint = PaywallEmerald300,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = "RydeCam Pro subscription is active on this device.",
+            color = PaywallEmerald300,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 15.sp
+        )
+    }
+}
+
+@Composable
+private fun ProFeaturesList() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProFeatureRow(
+            icon = Icons.Default.SdCard,
+            title = "64 GB High-Capacity Quota",
+            desc = "Over 8 hours of road footage before FIFO auto-deletion kicks in."
+        )
+        ProFeatureRow(
+            icon = Icons.Default.Hd,
+            title = "4K Ultra HD Dashcam Encoding",
+            desc = "High-bitrate sensor resolution for crisp license-plate readability."
+        )
+        ProFeatureRow(
+            icon = Icons.Default.CameraFront,
+            title = "Dual Cabin + Road Recording",
+            desc = "Simultaneous front selfie interior & road video streams where supported."
+        )
+    }
+}
+
+@Composable
+private fun PlanSelectorSection(
+    selectedPlan: String,
+    onSelectPlan: (String) -> Unit,
+    stackVertically: Boolean
+) {
+    if (stackVertically) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            PlanSelectorCard(
+                badge = "SAVE 17%",
+                price = "$30",
+                period = "/ yr",
+                subtitle = "$2.50/mo • auto-renews yearly",
+                isSelected = selectedPlan == "ANNUAL",
+                isHighlightedBadge = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onSelectPlan("ANNUAL") }
+            )
+            PlanSelectorCard(
+                badge = "MONTHLY",
+                price = "$3",
+                period = "/ mo",
+                subtitle = "Auto-renews monthly",
+                isSelected = selectedPlan == "MONTHLY",
+                isHighlightedBadge = false,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onSelectPlan("MONTHLY") }
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            PlanSelectorCard(
+                badge = "SAVE 17%",
+                price = "$30",
+                period = "/ yr",
+                subtitle = "$2.50/mo • auto-renews yearly",
+                isSelected = selectedPlan == "ANNUAL",
+                isHighlightedBadge = true,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelectPlan("ANNUAL") }
+            )
+            PlanSelectorCard(
+                badge = "MONTHLY",
+                price = "$3",
+                period = "/ mo",
+                subtitle = "Auto-renews monthly",
+                isSelected = selectedPlan == "MONTHLY",
+                isHighlightedBadge = false,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelectPlan("MONTHLY") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutoRenewNotice() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(PaywallCardSoftBg)
+            .border(1.dp, PaywallNeutralBorder.copy(alpha = 0.9f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Repeat,
+            contentDescription = null,
+            tint = PaywallAmber400,
+            modifier = Modifier.size(15.dp)
+        )
+        Text(
+            text = "Renewed automatically until canceled in Google Play Store.",
+            color = PaywallNeutralMuted,
+            fontSize = 11.sp,
+            lineHeight = 14.sp
+        )
+    }
+}
+
+@Composable
+private fun SubscribeCtaSection(
+    isProUnlocked: Boolean,
+    selectedPlan: String,
+    statusMessage: String?,
+    stackFooterVertically: Boolean,
+    onStartSubscription: () -> Unit,
+    onRestorePurchases: () -> Unit,
+    onToggleTestPro: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(
+            onClick = onStartSubscription,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PaywallAmber500,
+                contentColor = Color(0xFF0A0A0A)
+            ),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(
+                imageVector = if (isProUnlocked) Icons.Default.CheckCircle else Icons.Default.Bolt,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = if (isProUnlocked) {
+                    "PRO ALREADY ACTIVE"
+                } else {
+                    val priceLabel = if (selectedPlan == "ANNUAL") "$30/YEAR" else "$3/MONTH"
+                    "START SUBSCRIPTION ($priceLabel)"
+                },
+                fontWeight = FontWeight.Black,
+                fontSize = 12.sp,
+                letterSpacing = 0.6.sp,
+                maxLines = 2
+            )
+        }
+
+        if (statusMessage != null) {
+            Text(
+                text = statusMessage,
+                color = PaywallCyan300,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+
+        if (stackFooterVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TextButton(onClick = onRestorePurchases) {
+                    Text("Restore Purchases", color = PaywallCyan400, fontSize = 12.sp)
+                }
+                TextButton(onClick = onToggleTestPro) {
+                    Text(
+                        text = if (isProUnlocked) "Disable Test Pro" else "Enable Test Pro",
+                        color = PaywallNeutralMuted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onRestorePurchases) {
+                    Text("Restore Purchases", color = PaywallCyan400, fontSize = 12.sp)
+                }
+                TextButton(onClick = onToggleTestPro) {
+                    Text(
+                        text = if (isProUnlocked) "Disable Test Pro" else "Enable Test Pro",
+                        color = PaywallNeutralMuted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun ProFeatureRow(icon: ImageVector, title: String, desc: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(AccentAmber.copy(alpha = 0.15f)),
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(PaywallCyan950)
+                .border(1.dp, PaywallCyan700Border, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(18.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = PaywallCyan300,
+                modifier = Modifier.size(16.dp)
+            )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text(desc, color = TextMuted, fontSize = 11.sp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = desc,
+                color = PaywallNeutralMuted,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
         }
     }
 }
 
 @Composable
 fun PlanSelectorCard(
-    title: String,
+    badge: String,
     price: String,
+    period: String,
     subtitle: String,
     isSelected: Boolean,
+    isHighlightedBadge: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) AccentAmber.copy(alpha = 0.15f) else RydeCamSurface)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isSelected) PaywallAmberSelectedBg else PaywallCardBg)
             .border(
-                width = 1.5.dp,
-                color = if (isSelected) AccentAmber else Color.White.copy(alpha = 0.1f),
-                shape = RoundedCornerShape(8.dp)
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = if (isSelected) PaywallAmber500 else PaywallNeutralBorder,
+                shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
-        Column {
-            Text(title, color = if (isSelected) AccentAmber else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(price, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(subtitle, color = TextMuted, fontSize = 10.sp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = badge,
+                    color = if (isHighlightedBadge || isSelected) PaywallAmber300 else PaywallNeutralMuted,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = "Selected",
+                        tint = PaywallAmber400,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = price,
+                    color = Color.White,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = period,
+                    color = PaywallNeutralMuted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
+            }
+
+            Text(
+                text = subtitle,
+                color = PaywallNeutralMuted,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
