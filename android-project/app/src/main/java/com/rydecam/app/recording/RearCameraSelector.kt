@@ -210,7 +210,7 @@ private fun findStandaloneUltraWideCandidate(
             bestScore = score
             bestId = cameraId
             bestLabel = when {
-                isIntrinsicUltraWide && intrinsicZoom != null -> formatZoomLabel(intrinsicZoom)
+                isIntrinsicUltraWide -> formatZoomLabel(intrinsicZoom)
                 equivFocalMm != null && mainEquivFocalMm != null && mainEquivFocalMm > 0.0 ->
                     formatZoomLabel((equivFocalMm / mainEquivFocalMm).toFloat().coerceIn(0.4f, 0.9f))
                 else -> "UW"
@@ -320,7 +320,7 @@ private fun findPhysicalUltraWideCameraId(
         if (score > bestScore) {
             bestScore = score
             val estimatedZoom = when {
-                isIntrinsicUw && intrinsicZoom != null -> intrinsicZoom
+                isIntrinsicUw -> intrinsicZoom
                 equivFocalMm != null && mainEquivFocalMm != null && mainEquivFocalMm > 0.0 ->
                     (equivFocalMm / mainEquivFocalMm).toFloat().coerceIn(0.4f, 0.9f)
                 else -> null

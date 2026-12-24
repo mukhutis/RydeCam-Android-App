@@ -871,7 +871,7 @@ fun MainRecordingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (isOverSpeed && activeSpeedLimitDisplay != null) {
+                if (isOverSpeed) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
