@@ -1214,7 +1214,7 @@ fun MainRecordingScreen(
 
                 DockIconButton(
                     icon = Icons.Default.Settings,
-                    label = "SETUP",
+                    label = "SETTINGS",
                     tint = TextMuted,
                     onClick = onOpenSettings
                 )

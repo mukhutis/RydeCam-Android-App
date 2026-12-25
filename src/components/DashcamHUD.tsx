@@ -779,7 +779,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
         </div>
       </div>
 
-      {/* 3. BOTTOM AUTOMOTIVE DOCK (Fixed NAV - LOCK - RECORD - CLIPS - SETUP order matching Android) */}
+      {/* 3. BOTTOM AUTOMOTIVE DOCK (Fixed NAV - LOCK - RECORD - CLIPS - SETTINGS order matching Android) */}
       <div className={`pointer-events-auto backdrop-blur-md rounded-2xl p-3 border shadow-2xl flex flex-col gap-2 transition-colors ${
         nightModeEnabled
           ? 'bg-black/94 border-amber-950/80 shadow-amber-950/30'
@@ -854,18 +854,18 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             <span className="text-[9px] font-bold tracking-wider">CLIPS</span>
           </button>
 
-          {/* Settings / Setup Button */}
+          {/* Settings Button */}
           <button
             onClick={onOpenSettings}
-            className={`flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl border transition ${
+            className={`flex flex-col items-center justify-center gap-1 min-w-14 px-1.5 h-14 rounded-xl border transition ${
               nightModeEnabled
                 ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/50 text-amber-200/80 hover:text-amber-100'
                 : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-neutral-300'
             }`}
-            title="Dashcam Configuration & Quotas"
+            title="RydeCam Settings"
           >
             <Settings className="w-5 h-5" />
-            <span className="text-[9px] font-bold tracking-wider">SETUP</span>
+            <span className="text-[9px] font-bold tracking-wider whitespace-nowrap">SETTINGS</span>
           </button>
         </div>
 

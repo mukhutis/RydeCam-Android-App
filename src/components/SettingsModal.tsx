@@ -78,7 +78,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
-                <span>RYDECAM CONFIGURATION</span>
+                <span>RYDECAM SETTINGS</span>
               </h2>
               <p className="text-xs text-neutral-400">Automotive recording policies, quotas, and sensor calibration</p>
             </div>

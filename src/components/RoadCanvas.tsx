@@ -142,7 +142,9 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
     }
   };
 
-  // Highway canvas animation
+  // Highway canvas rendering (static preview frame in standby, animated only while recording)
+  const drawFrameRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     if (useRealCamera) return;
 
@@ -158,10 +160,13 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
 
       const width = canvas.width;
       const height = canvas.height;
+      if (width === 0 || height === 0) return;
 
-      // Dynamic speed multiplier
+      // Dynamic speed multiplier (only advance simulation when actively recording)
       const speedFactor = Math.max(0.1, speedKmh / 70);
-      roadOffsetRef.current = (roadOffsetRef.current + 0.015 * speedFactor) % 1;
+      if (isRecording) {
+        roadOffsetRef.current = (roadOffsetRef.current + 0.015 * speedFactor) % 1;
+      }
 
       // 1. Sky & Horizon gradient (Atmospheric twilight or pitch black in night mode)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.45);
@@ -308,8 +313,10 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
 
       // 4. Passing & oncoming cars (adapts lane side and headlights/taillights to trafficSide)
       carPositionsRef.current.forEach(car => {
-        car.z = (car.z - car.speed * speedFactor);
-        if (car.z <= 0.1) car.z = 0.95;
+        if (isRecording) {
+          car.z = (car.z - car.speed * speedFactor);
+          if (car.z <= 0.1) car.z = 0.95;
+        }
 
         const cz = 1 - car.z; // closer = larger
         const cy = vanishingY + Math.pow(cz, 2.2) * (height - vanishingY) * 0.75;
@@ -342,17 +349,19 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       // 5. Roadside Speed Limit Sign with Traffic Sign Recognition (TSR)
       // Placed on the curb shoulder matching trafficSide (right curb for RIGHT, left curb for LEFT)
       const sign = roadsideSignRef.current;
-      sign.z = sign.z - 0.003 * speedFactor;
+      if (isRecording) {
+        sign.z = sign.z - 0.003 * speedFactor;
 
-      if (sign.z <= 0.05) {
-        sign.z = 0.96;
-        sign.hasTriggered = false;
-        // Cycle to next realistic road limit
-        const nextKmh = [50, 60, 70, 80, 60, 90, 100];
-        const nextMph = [30, 40, 45, 50, 40, 55, 65];
-        const idx = Math.floor(Math.random() * nextKmh.length);
-        sign.limitKmh = nextKmh[idx];
-        sign.limitMph = nextMph[idx];
+        if (sign.z <= 0.05) {
+          sign.z = 0.96;
+          sign.hasTriggered = false;
+          // Cycle to next realistic road limit
+          const nextKmh = [50, 60, 70, 80, 60, 90, 100];
+          const nextMph = [30, 40, 45, 50, 40, 55, 65];
+          const idx = Math.floor(Math.random() * nextKmh.length);
+          sign.limitKmh = nextKmh[idx];
+          sign.limitMph = nextMph[idx];
+        }
       }
 
       const sz = 1 - sign.z; // 0 to 1 (closer = larger)
@@ -415,8 +424,8 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           ctx.textAlign = 'left';
           ctx.fillText(`TSR: ${displayLimit} (98%)`, tagX + 3, signCenterY - boxPad - 5);
 
-          // Fire sign recognized callback once per approach
-          if (sz >= 0.42 && !sign.hasTriggered) {
+          // Fire sign recognized callback once per approach while recording
+          if (isRecording && sz >= 0.42 && !sign.hasTriggered) {
             sign.hasTriggered = true;
             if (onSignRecognized) {
               onSignRecognized(sign.limitKmh, sign.limitMph);
@@ -471,18 +480,23 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       ctx.textBaseline = 'middle';
       ctx.fillText(`RYDECAM • ${driveSide} · ${laneRuleTxt} • ${speedTxt}${limitTxt} • TRIP: ${distTxt}${batTxt} • 37.7749°N 122.4194°W`, osdX + 8, height - 23);
 
-      animFrameRef.current = requestAnimationFrame(render);
+      if (isRecording) {
+        animFrameRef.current = requestAnimationFrame(render);
+      }
     };
 
+    drawFrameRef.current = render;
     render();
 
     return () => {
       running = false;
+      drawFrameRef.current = null;
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
       }
     };
-  }, [useRealCamera, speedKmh, speedUnit, driveSide, trafficSide, isRhd, isLeftTraffic, tripDistanceKm, activeSpeedLimitKmh, onSignRecognized, batteryLevel, isCharging, nightModeEnabled]);
+  }, [useRealCamera, isRecording, speedKmh, speedUnit, driveSide, trafficSide, isRhd, isLeftTraffic, tripDistanceKm, activeSpeedLimitKmh, onSignRecognized, batteryLevel, isCharging, nightModeEnabled]);
 
   // Handle window and container resizing for sharp canvas
   useEffect(() => {
@@ -490,6 +504,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       if (canvasRef.current) {
         canvasRef.current.width = canvasRef.current.clientWidth;
         canvasRef.current.height = canvasRef.current.clientHeight;
+        drawFrameRef.current?.();
       }
     };
     handleResize();
