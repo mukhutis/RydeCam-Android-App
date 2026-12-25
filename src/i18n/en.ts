@@ -520,6 +520,26 @@ export const en = {
         desc: 'Lock enough clips that protected footage fills the quota. Verify that the app halts gracefully and warns the driver rather than corrupting files.'
       }
     ]
+  },
+
+  storageAlert: {
+    title: 'Not Enough Free Storage',
+    closeAria: 'Close storage warning',
+    // {quota}: selected storage quota in GB (e.g., 16); {available}: formatted available space (e.g., "9.4 GB")
+    body: 'Your selected recording quota is {quota} GB, but only {available} is currently available.',
+    // {used}: formatted space already occupied by RydeCam recordings (e.g., "1.1 GB")
+    existingRecordings: 'Existing RydeCam recordings: {used}',
+    // {shortfall}: formatted extra space required including the 500 MB safety margin (e.g., "5.9 GB")
+    recommendation:
+      'Please clean up at least {shortfall} of storage (or lower your quota in Settings) to make the full selected storage quota available. Until then, RydeCam will only use the space that is currently available.',
+    statSelectedLabel: 'Selected Quota',
+    statAvailableLabel: 'Available Space',
+    statShortfallLabel: 'Free Up Needed',
+    // {quota}: selected storage quota in GB (e.g., 16)
+    quotaValue: '{quota} GB',
+    openClipsBtn: 'Open Clips',
+    openSettingsBtn: 'Settings',
+    closeBtn: 'Close'
   }
 } as const;
 

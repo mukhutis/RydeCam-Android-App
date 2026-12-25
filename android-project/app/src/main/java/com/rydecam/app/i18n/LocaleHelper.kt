@@ -22,7 +22,7 @@ object LocaleHelper {
     const val AUSTRALIA_LOCALE_TAG = "en-AU"
 
     private const val PREFS_NAME = "rydecam_locale_prefs"
-    private const val KEY_CACHED_GPS_COUNTRY = "cached_gps_country"
+    private const val KEY_CACHED_COUNTRY = "cached_play_country"
     private const val COUNTRY_AUSTRALIA = "AU"
     private val EXTRA_AUSTRALIA_TIMEZONES = setOf("Antarctica/Macquarie")
 
@@ -41,10 +41,10 @@ object LocaleHelper {
     }
 
     /**
-     * Persists the latest GPS-derived ISO 3166-1 alpha-2 country code.
+     * Persists the latest Google Play Billing ISO 3166-1 alpha-2 country code.
      * Returns true if the stored code changed.
      */
-    fun cacheGpsCountryCode(context: Context, countryCode: String?): Boolean {
+    fun cacheCountryCode(context: Context, countryCode: String?): Boolean {
         val normalized = countryCode
             ?.trim()
             ?.uppercase(Locale.US)
@@ -52,19 +52,19 @@ object LocaleHelper {
             ?: return false
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val previous = prefs.getString(KEY_CACHED_GPS_COUNTRY, null)
+        val previous = prefs.getString(KEY_CACHED_COUNTRY, null)
         if (previous == normalized) return false
-        prefs.edit().putString(KEY_CACHED_GPS_COUNTRY, normalized).apply()
+        prefs.edit().putString(KEY_CACHED_COUNTRY, normalized).apply()
         return true
     }
 
     /**
-     * Reads the cached GPS country code, if available.
+     * Reads the cached country code, if available.
      */
-    fun getCachedGpsCountryCode(context: Context): String? {
+    fun getCachedCountryCode(context: Context): String? {
         return try {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(KEY_CACHED_GPS_COUNTRY, null)
+                .getString(KEY_CACHED_COUNTRY, null)
                 ?.trim()
                 ?.uppercase(Locale.US)
                 ?.takeIf { it.length == 2 }
@@ -76,13 +76,13 @@ object LocaleHelper {
     /**
      * Detects the supported locale tag (`"en-AU"` or default `"en"`) from:
      * 1. Device system locale country
-     * 2. GPS-derived country code (parameter or cached value)
+     * 2. Google Play Billing country code (parameter or cached value)
      * 3. Telephony network / SIM ISO country (no runtime permission required)
      * 4. Default device timezone (`Australia/`* or `Antarctica/Macquarie`)
      */
     fun detectSupportedLocaleTag(
         context: Context,
-        gpsCountryOverride: String? = null
+        countryOverride: String? = null
     ): String {
         val systemCountry = try {
             val locales = context.resources.configuration.locales
@@ -98,8 +98,8 @@ object LocaleHelper {
             return AUSTRALIA_LOCALE_TAG
         }
 
-        val gpsCountry = gpsCountryOverride ?: getCachedGpsCountryCode(context)
-        if (isAustraliaCountry(gpsCountry)) {
+        val regionCountry = countryOverride ?: getCachedCountryCode(context)
+        if (isAustraliaCountry(regionCountry)) {
             return AUSTRALIA_LOCALE_TAG
         }
 

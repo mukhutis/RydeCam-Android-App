@@ -262,6 +262,10 @@ export interface StorageStats {
   isProtectedOverflow: boolean;
   /** Total count of clips currently indexed */
   clipCount: number;
+  /** Active storage quota capped to what is actually available on device/browser */
+  effectiveQuotaBytes: number;
+  /** True when selected quota exceeds available device/browser storage */
+  isCappedByDeviceStorage: boolean;
 }
 
 /**

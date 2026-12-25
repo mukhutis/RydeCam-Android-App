@@ -19,6 +19,16 @@
 
 import { DashcamClip, StorageStats, StorageQuotaOption, IncidentRecord } from '../types/dashcam';
 
+export interface StorageAllocationCheck {
+  canAllocate: boolean;
+  quotaGb: StorageQuotaOption;
+  quotaBytes: number;
+  usedByAppBytes: number;
+  freeDeviceBytes: number;
+  safetyMarginBytes: number;
+  shortfallBytes: number;
+}
+
 /** LocalStorage key for persisting indexed dashcam clips */
 const STORAGE_KEY = 'rydecam_clips_v1';
 /** LocalStorage key for persisting forensic incident metadata */
@@ -36,6 +46,10 @@ export class WebStorageManager {
   private quotaGb: StorageQuotaOption = 16;
   /** Mandatory safety buffer reserved to avoid OS disk exhaustion (500 megabytes) */
   private readonly safetyMarginBytes = 500 * 1024 * 1024;
+  /** Simulated fallback device free space used only when navigator.storage.estimate() is unavailable */
+  private readonly fallbackFreeDeviceBytes = 42 * 1024 * 1024 * 1024;
+  /** Real available storage reported by navigator.storage.estimate(), adjusted as clips are added/deleted */
+  private freeDeviceBytesOverride: number | null = null;
 
   /**
    * Initializes the storage manager, restores persisted metadata from LocalStorage,
@@ -86,6 +100,21 @@ export class WebStorageManager {
    *
    * @returns Real-time StorageStats snapshot
    */
+  private getAvailableDeviceBytes(): number {
+    return this.freeDeviceBytesOverride !== null
+      ? Math.max(0, this.freeDeviceBytesOverride)
+      : this.fallbackFreeDeviceBytes;
+  }
+
+  private computeEffectiveQuotaBytes(
+    selectedQuotaBytes: number,
+    usedBytes: number,
+    freeDeviceBytes: number
+  ): number {
+    const allocatableBytes = Math.max(0, usedBytes + freeDeviceBytes);
+    return Math.min(selectedQuotaBytes, allocatableBytes);
+  }
+
   public getStorageStats(): StorageStats {
     const quotaBytes = this.quotaGb * 1024 * 1024 * 1024;
     let usedBytes = 0;
@@ -99,7 +128,10 @@ export class WebStorageManager {
     }
 
     const unprotectedBytes = usedBytes - protectedBytes;
-    const availableQuotaBytes = Math.max(0, quotaBytes - usedBytes - this.safetyMarginBytes);
+    const freeDeviceBytes = this.getAvailableDeviceBytes();
+    const effectiveQuotaBytes = this.computeEffectiveQuotaBytes(quotaBytes, usedBytes, freeDeviceBytes);
+    const isCappedByDeviceStorage = effectiveQuotaBytes < quotaBytes;
+    const availableQuotaBytes = Math.max(0, effectiveQuotaBytes - usedBytes - this.safetyMarginBytes);
     // Standard 1080p 30fps H.264 bitrate is approximately 20 Mbps (~2.5 MB/sec)
     const estimatedRemainingSeconds = Math.floor(availableQuotaBytes / 2_500_000);
 
@@ -108,25 +140,116 @@ export class WebStorageManager {
       usedBytes,
       protectedBytes,
       unprotectedBytes,
-      freeDeviceBytes: 42 * 1024 * 1024 * 1024, // Simulated physical host device free space
+      freeDeviceBytes,
       safetyMarginBytes: this.safetyMarginBytes,
       estimatedRemainingSeconds,
-      isQuotaExhausted: usedBytes + this.safetyMarginBytes >= quotaBytes && unprotectedBytes === 0,
-      isProtectedOverflow: protectedBytes + this.safetyMarginBytes >= quotaBytes,
-      clipCount: this.clips.length
+      isQuotaExhausted: usedBytes + this.safetyMarginBytes >= effectiveQuotaBytes && unprotectedBytes === 0,
+      isProtectedOverflow: protectedBytes + this.safetyMarginBytes >= effectiveQuotaBytes,
+      clipCount: this.clips.length,
+      effectiveQuotaBytes,
+      isCappedByDeviceStorage
+    };
+  }
+
+  /**
+   * Synchronously checks whether the selected recording quota (plus safety margin)
+   * can be allotted using either a real free-space override or the fallback estimate.
+   */
+  public checkQuotaAllocation(availableOverrideBytes?: number): StorageAllocationCheck {
+    const stats = this.getStorageStats();
+    const freeDeviceBytes =
+      typeof availableOverrideBytes === 'number' && Number.isFinite(availableOverrideBytes) && availableOverrideBytes >= 0
+        ? availableOverrideBytes
+        : stats.freeDeviceBytes;
+    const requiredBytes = stats.quotaBytes + stats.safetyMarginBytes;
+    const allocatableBytes = stats.usedBytes + freeDeviceBytes;
+    const shortfallBytes = Math.max(0, requiredBytes - allocatableBytes);
+
+    return {
+      canAllocate: shortfallBytes === 0,
+      quotaGb: this.quotaGb,
+      quotaBytes: stats.quotaBytes,
+      usedByAppBytes: stats.usedBytes,
+      freeDeviceBytes,
+      safetyMarginBytes: stats.safetyMarginBytes,
+      shortfallBytes
+    };
+  }
+
+  /**
+   * Queries the browser StorageManager API (`navigator.storage.estimate()`) when available
+   * to verify whether the selected quota can be allotted on launch.
+   */
+  public async checkQuotaAllocationAsync(): Promise<StorageAllocationCheck> {
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.storage &&
+      typeof navigator.storage.estimate === 'function'
+    ) {
+      try {
+        const estimate = await navigator.storage.estimate();
+        if (typeof estimate.quota === 'number' && Number.isFinite(estimate.quota)) {
+          const usage = typeof estimate.usage === 'number' && Number.isFinite(estimate.usage) ? estimate.usage : 0;
+          const freeBytes = Math.max(0, estimate.quota - usage);
+          this.freeDeviceBytesOverride = freeBytes;
+          return this.checkQuotaAllocation(freeBytes);
+        }
+      } catch {
+        // Fall through to fallback freeDeviceBytes when StorageManager estimate fails.
+      }
+    }
+    return this.checkQuotaAllocation();
+  }
+
+  /**
+   * Ensures space is available within the effective quota (capped to actual available
+   * device/browser storage) by evicting oldest unprotected clips via FIFO.
+   * Returns `allowed: false` if writing the segment would still exceed available space.
+   */
+  public ensureSpaceForNextSegment(estimatedSegmentBytes: number = 280 * 1024 * 1024): {
+    allowed: boolean;
+    deletedCount: number;
+    effectiveQuotaBytes: number;
+    freeDeviceBytes: number;
+    isCapped: boolean;
+  } {
+    const selectedQuotaBytes = this.quotaGb * 1024 * 1024 * 1024;
+    const requiredHeadroom = estimatedSegmentBytes + this.safetyMarginBytes;
+    const deletedCount = this.enforceFifo(estimatedSegmentBytes);
+    const totalUsed = this.clips.reduce((sum, c) => sum + c.fileSizeBytes, 0);
+    const freeDeviceBytes = this.getAvailableDeviceBytes();
+    const effectiveQuotaBytes = this.computeEffectiveQuotaBytes(selectedQuotaBytes, totalUsed, freeDeviceBytes);
+    const allowed =
+      totalUsed + requiredHeadroom <= effectiveQuotaBytes &&
+      freeDeviceBytes >= requiredHeadroom;
+
+    return {
+      allowed,
+      deletedCount,
+      effectiveQuotaBytes,
+      freeDeviceBytes,
+      isCapped: effectiveQuotaBytes < selectedQuotaBytes
     };
   }
 
   /**
    * Registers a newly finalized video clip into the ring buffer, runs FIFO
-   * retention enforcement, and persists state to LocalStorage.
+   * retention enforcement against the effective available quota, and refuses
+   * to write if insufficient storage remains.
    *
    * @param clip - Completed DashcamClip metadata
-   * @returns The registered clip
+   * @returns The registered clip, or `null` if blocked by the low-storage failsafe
    */
-  public addClip(clip: DashcamClip): DashcamClip {
+  public addClip(clip: DashcamClip): DashcamClip | null {
+    const space = this.ensureSpaceForNextSegment(clip.fileSizeBytes);
+    if (!space.allowed) {
+      return null;
+    }
+
     this.clips.push(clip);
-    this.enforceFifo();
+    if (this.freeDeviceBytesOverride !== null) {
+      this.freeDeviceBytesOverride = Math.max(0, this.freeDeviceBytesOverride - clip.fileSizeBytes);
+    }
     this.saveToStorage();
     return clip;
   }
@@ -140,7 +263,10 @@ export class WebStorageManager {
   public deleteClip(clipId: string): boolean {
     const index = this.clips.findIndex(c => c.id === clipId);
     if (index !== -1) {
-      this.clips.splice(index, 1);
+      const [removed] = this.clips.splice(index, 1);
+      if (this.freeDeviceBytesOverride !== null && removed) {
+        this.freeDeviceBytesOverride += removed.fileSizeBytes;
+      }
       this.saveToStorage();
       return true;
     }
@@ -232,12 +358,14 @@ export class WebStorageManager {
    *
    * @returns Total number of clips purged during this cycle
    */
-  public enforceFifo(): number {
-    const quotaBytes = this.quotaGb * 1024 * 1024 * 1024;
+  public enforceFifo(incomingBytes: number = 0): number {
+    const selectedQuotaBytes = this.quotaGb * 1024 * 1024 * 1024;
     let deletedCount = 0;
     let totalUsed = this.clips.reduce((sum, c) => sum + c.fileSizeBytes, 0);
+    let freeDeviceBytes = this.getAvailableDeviceBytes();
+    let effectiveQuotaBytes = this.computeEffectiveQuotaBytes(selectedQuotaBytes, totalUsed, freeDeviceBytes);
 
-    while (totalUsed + this.safetyMarginBytes > quotaBytes) {
+    while (totalUsed + incomingBytes + this.safetyMarginBytes > effectiveQuotaBytes) {
       // Find eligible unprotected clips sorted chronologically ascending (oldest first)
       const unprotectedClips = this.clips
         .filter(c => !c.isProtected)
@@ -254,6 +382,11 @@ export class WebStorageManager {
         this.clips.splice(index, 1);
         deletedCount++;
         totalUsed -= oldest.fileSizeBytes;
+        if (this.freeDeviceBytesOverride !== null) {
+          this.freeDeviceBytesOverride += oldest.fileSizeBytes;
+        }
+        freeDeviceBytes = this.getAvailableDeviceBytes();
+        effectiveQuotaBytes = this.computeEffectiveQuotaBytes(selectedQuotaBytes, totalUsed, freeDeviceBytes);
       }
     }
 

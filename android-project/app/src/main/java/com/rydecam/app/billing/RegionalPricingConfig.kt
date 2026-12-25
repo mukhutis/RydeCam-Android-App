@@ -14,12 +14,11 @@ import kotlin.math.roundToLong
 /**
  * Authority source that determined the active country code for subscription pricing display.
  *
- * Google Play billing country is always authoritative. GPS is strictly a secondary signal
- * and can never override a valid Google Play billing country.
+ * Google Play billing country is authoritative; falls back to the reference US market
+ * when Play billing country is unavailable.
  */
 enum class CountryAuthority {
     GOOGLE_PLAY,
-    GPS_FALLBACK,
     DEFAULT_US
 }
 
@@ -59,8 +58,6 @@ data class ResolvedPricing(
     val countryCode: String,
     val countryAuthority: CountryAuthority,
     val playCountryCode: String? = null,
-    val gpsCountryCode: String? = null,
-    val hasCountryMismatch: Boolean = false,
     val currencyCode: String,
     val annualFormatted: String,
     val monthlyFormatted: String,
@@ -326,9 +323,8 @@ class RegionalPricingRepository(private val context: Context) {
      * Resolves the authoritative country and final display prices.
      *
      * Priority:
-     * 1. Google Play billing country (always authoritative when available; GPS never overrides it).
-     * 2. GPS country code (secondary fallback only when Google Play billing country is unavailable).
-     * 3. Reference market ("US").
+     * 1. Google Play billing country (authoritative when available).
+     * 2. Reference market ("US").
      *
      * Price value priority:
      * - Exact localized recurring base-plan price returned by Google Play ProductDetails.
@@ -337,23 +333,17 @@ class RegionalPricingRepository(private val context: Context) {
      */
     fun resolvePricing(
         playCountryCode: String?,
-        gpsCountryCode: String?,
         availableProducts: List<ProductDetails>
     ): ResolvedPricing {
         ensureLoaded()
 
         val normalizedPlay = normalizeCountryCode(playCountryCode)
-        val normalizedGps = normalizeCountryCode(gpsCountryCode)
 
-        val (effectiveCountry, authority) = when {
-            normalizedPlay != null -> normalizedPlay to CountryAuthority.GOOGLE_PLAY
-            normalizedGps != null -> normalizedGps to CountryAuthority.GPS_FALLBACK
-            else -> referenceMarket to CountryAuthority.DEFAULT_US
+        val (effectiveCountry, authority) = if (normalizedPlay != null) {
+            normalizedPlay to CountryAuthority.GOOGLE_PLAY
+        } else {
+            referenceMarket to CountryAuthority.DEFAULT_US
         }
-
-        val hasMismatch = normalizedPlay != null &&
-            normalizedGps != null &&
-            normalizedPlay != normalizedGps
 
         val config = getCountryConfig(effectiveCountry)
 
@@ -402,8 +392,6 @@ class RegionalPricingRepository(private val context: Context) {
             countryCode = effectiveCountry,
             countryAuthority = authority,
             playCountryCode = normalizedPlay,
-            gpsCountryCode = normalizedGps,
-            hasCountryMismatch = hasMismatch,
             currencyCode = effectiveCurrency,
             annualFormatted = annualFormatted,
             monthlyFormatted = monthlyFormatted,

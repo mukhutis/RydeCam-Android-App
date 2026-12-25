@@ -91,25 +91,41 @@ class StorageQuotaManager(
         return prefs.storageQuotaGb.toLong() * 1024L * 1024L * 1024L
     }
 
+    private fun computeEffectiveQuotaBytes(
+        selectedQuotaBytes: Long,
+        usedBytes: Long,
+        freeDeviceBytes: Long
+    ): Long {
+        if (freeDeviceBytes == Long.MAX_VALUE) return selectedQuotaBytes
+        val allocatableBytes = (usedBytes + freeDeviceBytes).coerceAtLeast(0L)
+        return minOf(selectedQuotaBytes, allocatableBytes)
+    }
+
     suspend fun refreshStats(): StorageStats = mutex.withLock {
-        val quotaBytes = getSelectedQuotaBytes()
+        val selectedQuotaBytes = getSelectedQuotaBytes()
         val totalUsedBytes = recordingDao.getTotalStorageUsedBytes()
         val allRecordings = recordingDao.getAllRecordingsList()
         val protectedBytes = allRecordings.filter { it.isProtected }.sumOf { it.fileSizeBytes }
         val unprotectedBytes = totalUsedBytes - protectedBytes
 
         val freeDeviceBytes = getAvailableStorageBytes()
+        val effectiveQuotaBytes = computeEffectiveQuotaBytes(selectedQuotaBytes, totalUsedBytes, freeDeviceBytes)
+        val isCappedByDeviceStorage = effectiveQuotaBytes < selectedQuotaBytes
         val currentBitrate = getCurrentEstimatedBytesPerSecond()
 
-        val availableQuotaBytes = (quotaBytes - totalUsedBytes - safetyMarginBytes).coerceAtLeast(0L)
-        val effectiveAvailableBytes = minOf(availableQuotaBytes, (freeDeviceBytes - safetyMarginBytes).coerceAtLeast(0L))
+        val availableQuotaBytes = (effectiveQuotaBytes - totalUsedBytes - safetyMarginBytes).coerceAtLeast(0L)
+        val effectiveAvailableBytes = if (freeDeviceBytes == Long.MAX_VALUE) {
+            availableQuotaBytes
+        } else {
+            minOf(availableQuotaBytes, (freeDeviceBytes - safetyMarginBytes).coerceAtLeast(0L))
+        }
         val estimatedRemainingSec = if (currentBitrate > 0) effectiveAvailableBytes / currentBitrate else 0L
 
-        val isProtectedOverflow = (protectedBytes + safetyMarginBytes) >= quotaBytes
-        val isQuotaExhausted = (totalUsedBytes + safetyMarginBytes) >= quotaBytes && unprotectedBytes == 0L
+        val isProtectedOverflow = (protectedBytes + safetyMarginBytes) >= effectiveQuotaBytes
+        val isQuotaExhausted = (totalUsedBytes + safetyMarginBytes) >= effectiveQuotaBytes && unprotectedBytes == 0L
 
         val stats = StorageStats(
-            quotaBytes = quotaBytes,
+            quotaBytes = selectedQuotaBytes,
             usedBytes = totalUsedBytes,
             protectedBytes = protectedBytes,
             unprotectedBytes = unprotectedBytes,
@@ -117,34 +133,77 @@ class StorageQuotaManager(
             safetyMarginBytes = safetyMarginBytes,
             estimatedRemainingSeconds = estimatedRemainingSec,
             isQuotaExhausted = isQuotaExhausted,
-            isProtectedOverflow = isProtectedOverflow
+            isProtectedOverflow = isProtectedOverflow,
+            effectiveQuotaBytes = effectiveQuotaBytes,
+            isCappedByDeviceStorage = isCappedByDeviceStorage
         )
         _storageStats.value = stats
         return@withLock stats
     }
 
+    /**
+     * Checks whether the device has enough available space (including footage
+     * RydeCam has already recorded inside the quota) to accommodate the full
+     * selected recording quota plus the mandatory safety margin.
+     */
+    suspend fun checkQuotaAllocation(): StorageAllocationCheck {
+        val stats = refreshStats()
+        val quotaGb = (stats.quotaBytes / (1024L * 1024L * 1024L)).toInt()
+        if (stats.freeDeviceBytes == Long.MAX_VALUE) {
+            return StorageAllocationCheck(
+                canAllocate = true,
+                quotaGb = quotaGb,
+                quotaBytes = stats.quotaBytes,
+                usedByAppBytes = stats.usedBytes,
+                freeDeviceBytes = stats.freeDeviceBytes,
+                safetyMarginBytes = stats.safetyMarginBytes,
+                shortfallBytes = 0L
+            )
+        }
+        val requiredBytes = stats.quotaBytes + stats.safetyMarginBytes
+        val allocatableBytes = stats.usedBytes + stats.freeDeviceBytes
+        val shortfallBytes = (requiredBytes - allocatableBytes).coerceAtLeast(0L)
+        return StorageAllocationCheck(
+            canAllocate = shortfallBytes == 0L,
+            quotaGb = quotaGb,
+            quotaBytes = stats.quotaBytes,
+            usedByAppBytes = stats.usedBytes,
+            freeDeviceBytes = stats.freeDeviceBytes,
+            safetyMarginBytes = stats.safetyMarginBytes,
+            shortfallBytes = shortfallBytes
+        )
+    }
+
     suspend fun ensureSpaceForNextSegment(estimatedSegmentBytes: Long = 300L * 1024L * 1024L): Boolean = mutex.withLock {
         ensureStorageDirectories()
-        val quotaBytes = getSelectedQuotaBytes()
-        val deviceFreeBytes = getAvailableStorageBytes()
-
-        if (deviceFreeBytes < safetyMarginBytes) {
-            _storageAlerts.emit(StorageAlert.LowDeviceStorage(deviceFreeBytes / (1024 * 1024)))
-            return false
-        }
-
+        val selectedQuotaBytes = getSelectedQuotaBytes()
         var currentTotalBytes = recordingDao.getTotalStorageUsedBytes()
+        var deviceFreeBytes = getAvailableStorageBytes()
+        var effectiveQuotaBytes = computeEffectiveQuotaBytes(selectedQuotaBytes, currentTotalBytes, deviceFreeBytes)
         val requiredHeadroom = estimatedSegmentBytes + safetyMarginBytes
 
-        while ((currentTotalBytes + requiredHeadroom) > quotaBytes) {
+        if (effectiveQuotaBytes < selectedQuotaBytes) {
+            Log.w(
+                tag,
+                "Selected quota (${selectedQuotaBytes / (1024 * 1024)} MB) exceeds available space. " +
+                    "Working strictly within effective quota (${effectiveQuotaBytes / (1024 * 1024)} MB)."
+            )
+        }
+
+        while ((currentTotalBytes + requiredHeadroom) > effectiveQuotaBytes) {
             val candidates = recordingDao.getOldestUnprotectedRecordings(limit = 1)
             if (candidates.isEmpty()) {
-                Log.w(tag, "Storage quota reached but all remaining recordings are PROTECTED incidents.")
-                _storageAlerts.emit(
-                    StorageAlert.ProtectedStorageFull(
-                        "Protected incident clips are occupying the quota limit. Please review or free space in Library."
+                if (deviceFreeBytes != Long.MAX_VALUE && deviceFreeBytes < requiredHeadroom) {
+                    Log.w(tag, "Available storage (${deviceFreeBytes / (1024 * 1024)} MB) is below required headroom. Blocking further writes.")
+                    _storageAlerts.emit(StorageAlert.LowDeviceStorage(deviceFreeBytes / (1024 * 1024)))
+                } else {
+                    Log.w(tag, "Effective storage quota reached and all remaining recordings are PROTECTED incidents.")
+                    _storageAlerts.emit(
+                        StorageAlert.ProtectedStorageFull(
+                            "Protected incident clips are occupying the available quota limit. Please review or free space in Library."
+                        )
                     )
-                )
+                }
                 return false
             }
 
@@ -152,6 +211,16 @@ class StorageQuotaManager(
             deleteRecordingFileAndRecord(oldest)
             _storageAlerts.emit(StorageAlert.OldestSegmentPurged)
             currentTotalBytes = recordingDao.getTotalStorageUsedBytes()
+            deviceFreeBytes = getAvailableStorageBytes()
+            effectiveQuotaBytes = computeEffectiveQuotaBytes(selectedQuotaBytes, currentTotalBytes, deviceFreeBytes)
+        }
+
+        // Hard failsafe: never allow writing if real free disk space is below the segment + safety margin.
+        val finalFreeBytes = getAvailableStorageBytes()
+        if (finalFreeBytes != Long.MAX_VALUE && finalFreeBytes < requiredHeadroom) {
+            Log.w(tag, "Final free-space check failed (${finalFreeBytes / (1024 * 1024)} MB free). Blocking write.")
+            _storageAlerts.emit(StorageAlert.LowDeviceStorage(finalFreeBytes / (1024 * 1024)))
+            return false
         }
 
         return true

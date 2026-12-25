@@ -33,7 +33,9 @@ import androidx.lifecycle.lifecycleScope
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.i18n.LocaleHelper
 import com.rydecam.app.recording.DashcamRecordingService
+import com.rydecam.app.storage.StorageAllocationCheck
 import com.rydecam.app.ui.dialogs.PaywallDialog
+import com.rydecam.app.ui.dialogs.StorageWarningDialog
 import com.rydecam.app.ui.screens.LibraryScreen
 import com.rydecam.app.ui.screens.MainRecordingScreen
 import com.rydecam.app.ui.screens.SettingsScreen
@@ -47,6 +49,12 @@ class MainActivity : ComponentActivity() {
     private var hasLocationPermission by mutableStateOf(false)
     private var isBound = false
     private var appliedLocaleTag: String = LocaleHelper.DEFAULT_LOCALE_TAG
+    private var storageWarning by mutableStateOf<StorageAllocationCheck?>(null)
+    private var hasCompletedLaunchStorageCheck = false
+
+    companion object {
+        private const val KEY_STORAGE_CHECK_DONE = "storage_check_done"
+    }
 
     override fun attachBaseContext(newBase: Context) {
         val wrapped = LocaleHelper.wrapContext(newBase)
@@ -93,14 +101,25 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             RydeCamApplication.instance.billingRepository.resolvedPricing.collect { pricing ->
-                val gpsCountry = pricing.gpsCountryCode ?: return@collect
-                LocaleHelper.cacheGpsCountryCode(this@MainActivity, gpsCountry)
+                val playCountry = pricing.playCountryCode ?: return@collect
+                LocaleHelper.cacheCountryCode(this@MainActivity, playCountry)
                 if (!LocaleHelper.hasExplicitPerAppLocale(this@MainActivity)) {
-                    val detectedTag = LocaleHelper.detectSupportedLocaleTag(this@MainActivity, gpsCountry)
+                    val detectedTag = LocaleHelper.detectSupportedLocaleTag(this@MainActivity, playCountry)
                     if (detectedTag != appliedLocaleTag) {
                         appliedLocaleTag = detectedTag
                         recreate()
                     }
+                }
+            }
+        }
+
+        hasCompletedLaunchStorageCheck = savedInstanceState?.getBoolean(KEY_STORAGE_CHECK_DONE, false) ?: false
+        if (!hasCompletedLaunchStorageCheck) {
+            hasCompletedLaunchStorageCheck = true
+            lifecycleScope.launch {
+                val result = RydeCamApplication.instance.storageQuotaManager.checkQuotaAllocation()
+                if (!result.canAllocate) {
+                    storageWarning = result
                 }
             }
         }
@@ -116,11 +135,18 @@ class MainActivity : ComponentActivity() {
                         activity = this,
                         recordingService = recordingService,
                         hasCameraPermission = hasCameraPermission,
+                        storageWarning = storageWarning,
+                        onDismissStorageWarning = { storageWarning = null },
                         onRequestPermissions = { requestRequiredPermissions() }
                     )
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_STORAGE_CHECK_DONE, hasCompletedLaunchStorageCheck)
     }
 
     override fun onResume() {
@@ -206,6 +232,8 @@ fun AppNavigation(
     activity: MainActivity,
     recordingService: DashcamRecordingService?,
     hasCameraPermission: Boolean,
+    storageWarning: StorageAllocationCheck?,
+    onDismissStorageWarning: () -> Unit,
     onRequestPermissions: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(Screen.MAIN) }
@@ -242,6 +270,14 @@ fun AppNavigation(
         PaywallDialog(
             activity = activity,
             onDismiss = { showPaywall = false }
+        )
+    }
+
+    if (storageWarning != null) {
+        StorageWarningDialog(
+            checkResult = storageWarning,
+            onDismiss = onDismissStorageWarning,
+            onOpenSettings = { currentScreen = Screen.SETTINGS }
         )
     }
 }

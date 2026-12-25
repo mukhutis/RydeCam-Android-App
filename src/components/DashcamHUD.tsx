@@ -195,11 +195,12 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const activeQuotaBytes = storageStats.effectiveQuotaBytes > 0 ? storageStats.effectiveQuotaBytes : storageStats.quotaBytes;
   const usedGb = (storageStats.usedBytes / (1024 * 1024 * 1024)).toFixed(1);
-  const quotaGb = (storageStats.quotaBytes / (1024 * 1024 * 1024)).toFixed(0);
+  const quotaGb = (activeQuotaBytes / (1024 * 1024 * 1024)).toFixed(activeQuotaBytes < 1024 * 1024 * 1024 ? 1 : 0);
   const remainingMin = Math.floor(storageStats.estimatedRemainingSeconds / 60);
 
-  const usagePercent = Math.min(100, Math.round((storageStats.usedBytes / storageStats.quotaBytes) * 100));
+  const usagePercent = activeQuotaBytes > 0 ? Math.min(100, Math.round((storageStats.usedBytes / activeQuotaBytes) * 100)) : 100;
 
   return (
     <div className={`absolute inset-0 pointer-events-none flex flex-col justify-between z-10 p-3 select-none transition-all duration-300 ${

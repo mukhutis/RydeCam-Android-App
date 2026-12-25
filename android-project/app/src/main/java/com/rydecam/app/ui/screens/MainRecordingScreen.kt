@@ -855,7 +855,7 @@ fun MainRecordingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 val usedGb = storageStats.usedBytes.toDouble() / (1024 * 1024 * 1024)
-                val totalGb = storageStats.quotaBytes.toDouble() / (1024 * 1024 * 1024)
+                val totalGb = storageStats.effectiveQuotaBytes.toDouble() / (1024 * 1024 * 1024)
                 val remainingMin = storageStats.estimatedRemainingSeconds / 60
 
                 Text(

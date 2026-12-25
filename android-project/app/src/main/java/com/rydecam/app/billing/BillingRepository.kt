@@ -30,13 +30,9 @@ class BillingRepository(
     private val tag = "RydeCamBilling"
 
     val regionalPricingRepository = RegionalPricingRepository(context)
-    private val gpsCountryResolver = GpsCountryResolver(context, scope)
 
     @Volatile
     private var playCountryCode: String? = null
-
-    @Volatile
-    private var gpsCountryCode: String? = null
 
     private val _entitlements = MutableStateFlow(PremiumEntitlements())
     val entitlements: StateFlow<PremiumEntitlements> = _entitlements.asStateFlow()
@@ -47,7 +43,6 @@ class BillingRepository(
     private val _resolvedPricing = MutableStateFlow(
         regionalPricingRepository.resolvePricing(
             playCountryCode = null,
-            gpsCountryCode = null,
             availableProducts = emptyList()
         )
     )
@@ -115,7 +110,6 @@ class BillingRepository(
 
     /**
      * Queries the authoritative Google Play billing country via Play Billing Library.
-     * GPS is never permitted to override a valid value returned here.
      */
     fun queryBillingCountry() {
         if (!billingClient.isReady) return
@@ -134,25 +128,9 @@ class BillingRepository(
         }
     }
 
-    /**
-     * Feeds secondary GPS coordinates for regional fallback when Play country is unavailable.
-     * Mismatches against a known Google Play billing country are logged and ignored.
-     */
-    fun updateGpsLocation(latitude: Double?, longitude: Double?) {
-        gpsCountryResolver.resolveCountryIfMoved(latitude, longitude) { countryCode ->
-            gpsCountryCode = countryCode
-            val authoritative = playCountryCode
-            if (authoritative != null && !authoritative.equals(countryCode, ignoreCase = true)) {
-                Log.i(tag, "Country mismatch detected: Play=$authoritative (authoritative) vs GPS=$countryCode (ignored).")
-            }
-            recomputePricing()
-        }
-    }
-
     private fun recomputePricing() {
         _resolvedPricing.value = regionalPricingRepository.resolvePricing(
             playCountryCode = playCountryCode,
-            gpsCountryCode = gpsCountryCode,
             availableProducts = _availableProducts.value
         )
     }

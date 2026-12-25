@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
 import { RoadCanvas } from './components/RoadCanvas';
 import { DashcamHUD } from './components/DashcamHUD';
-import { webStorage } from './services/storageManager';
+import { webStorage, StorageAllocationCheck } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
 import { evaluateDayNightState, hasMovedMeaningfully } from './services/solarDayNight';
 import { RYDECAM_CONFIG } from './config/rydecamConfig';
@@ -38,6 +38,9 @@ const AndroidProjectExplorer = lazy(() =>
 );
 const TestRunnerModal = lazy(() =>
   import('./components/TestRunnerModal').then((m) => ({ default: m.TestRunnerModal }))
+);
+const StorageWarningModal = lazy(() =>
+  import('./components/StorageWarningModal').then((m) => ({ default: m.StorageWarningModal }))
 );
 
 /**
@@ -142,6 +145,31 @@ export default function App() {
   const currentSegmentElapsedRef = useRef(0);
   const [clips, setClips] = useState<DashcamClip[]>(webStorage.getClips());
   const [storageStats, setStorageStats] = useState<StorageStats>(webStorage.getStorageStats());
+  const [storageWarning, setStorageWarning] = useState<StorageAllocationCheck | null>(null);
+  const hasCheckedStorageOnLaunchRef = useRef(false);
+
+  // Check once on launch whether available storage can allot the selected recording quota.
+  useEffect(() => {
+    if (hasCheckedStorageOnLaunchRef.current) return;
+    let cancelled = false;
+
+    webStorage.setQuotaGb(settings.storageQuotaGb);
+    setStorageStats(webStorage.getStorageStats());
+
+    webStorage.checkQuotaAllocationAsync().then((result) => {
+      if (!cancelled) {
+        hasCheckedStorageOnLaunchRef.current = true;
+        setStorageStats(webStorage.getStorageStats());
+        if (!result.canAllocate) {
+          setStorageWarning(result);
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.storageQuotaGb]);
 
   // Incident & G-sensor state
   const [currentGForce, setCurrentGForce] = useState(1.02);
@@ -455,9 +483,16 @@ export default function App() {
       thumbnailColor: '#1e293b'
     };
 
-    webStorage.addClip(newClip);
+    const saved = webStorage.addClip(newClip);
     setClips(webStorage.getClips());
     setStorageStats(webStorage.getStorageStats());
+    if (!saved) {
+      // Failsafe: do not attempt further writes when available space is exhausted.
+      currentSegmentElapsedRef.current = 0;
+      setIsRecording(false);
+      const check = webStorage.checkQuotaAllocation();
+      setStorageWarning(check);
+    }
   }, []);
 
   // Adds a full test segment (used by Archive "Add Test Segment" button)
@@ -475,6 +510,16 @@ export default function App() {
       currentSegmentElapsedRef.current = 0;
       setIsRecording(false);
     } else {
+      const curSettings = settingsRef.current;
+      const estimatedSegBytes =
+        RYDECAM_CONFIG.segmentLengthMinutes * 60 * (curSettings.videoResolution === '4K' ? 6_000_000 : 2_500_000);
+      const space = webStorage.ensureSpaceForNextSegment(estimatedSegBytes);
+      setClips(webStorage.getClips());
+      setStorageStats(webStorage.getStorageStats());
+      if (!space.allowed) {
+        setStorageWarning(webStorage.checkQuotaAllocation());
+        return;
+      }
       currentSegmentElapsedRef.current = 0;
       setRecordingElapsedSec(0);
       setIsRecording(true);
@@ -951,6 +996,17 @@ export default function App() {
           <TestRunnerModal
             isOpen={showTestRunner}
             onClose={() => setShowTestRunner(false)}
+          />
+        )}
+
+        {/* 9. Launch Storage Allocation Warning */}
+        {storageWarning && (
+          <StorageWarningModal
+            isOpen={true}
+            checkResult={storageWarning}
+            onClose={() => setStorageWarning(null)}
+            onOpenSettings={() => setShowSettings(true)}
+            onOpenClips={() => setShowGallery(true)}
           />
         )}
       </Suspense>

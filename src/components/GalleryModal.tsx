@@ -72,8 +72,11 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             </h2>
             <p className="text-xs text-neutral-400">
               {formatText(strings.gallery.subtitle, {
-                used: (storageStats.usedBytes / 1e9).toFixed(1),
-                quota: (storageStats.quotaBytes / 1e9).toFixed(0)
+                used: (storageStats.usedBytes / (1024 * 1024 * 1024)).toFixed(1),
+                quota: (
+                  (storageStats.effectiveQuotaBytes > 0 ? storageStats.effectiveQuotaBytes : storageStats.quotaBytes) /
+                  (1024 * 1024 * 1024)
+                ).toFixed(storageStats.effectiveQuotaBytes < 1024 * 1024 * 1024 ? 1 : 0)
               })}
             </p>
           </div>
