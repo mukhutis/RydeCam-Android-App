@@ -395,8 +395,8 @@ class DayNightModeController(
 
     private fun normalizePreference(raw: String?): String {
         return when (raw) {
-            MODE_ALWAYS_ON -> MODE_ALWAYS_NIGHT
-            MODE_ALWAYS_OFF -> MODE_ALWAYS_DAY
+            MODE_ALWAYS_NIGHT -> MODE_ALWAYS_NIGHT
+            MODE_ALWAYS_DAY -> MODE_ALWAYS_DAY
             else -> MODE_AUTO
         }
     }
