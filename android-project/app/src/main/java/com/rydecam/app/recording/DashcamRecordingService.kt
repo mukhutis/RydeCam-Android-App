@@ -19,6 +19,7 @@ import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.camera.VideoResolution
 import com.rydecam.app.config.RydeCamConfig
+import com.rydecam.app.i18n.LocaleHelper
 import com.rydecam.app.incident.GSensorIncidentDetector
 import com.rydecam.app.location.GpsSpeedProvider
 import com.rydecam.app.ui.MainActivity
@@ -50,8 +51,15 @@ class DashcamRecordingService : Service() {
     @Volatile
     private var gpsOverlayEnabled: Boolean = true
 
+    @Volatile
+    private var speedUnit: String = "KMH"
+
     inner class LocalBinder : Binder() {
         fun getService(): DashcamRecordingService = this@DashcamRecordingService
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -108,6 +116,7 @@ class DashcamRecordingService : Service() {
         serviceScope.launch {
             app.preferencesRepository.userPreferencesFlow.collectLatest { prefs ->
                 gpsOverlayEnabled = prefs.gpsOverlayEnabled
+                speedUnit = prefs.speedUnit
             }
         }
 
@@ -231,8 +240,11 @@ class DashcamRecordingService : Service() {
         val elapsed = segmentedRecorder.totalRecordingDurationSec.value
         val minutes = elapsed / 60
         val seconds = elapsed % 60
-        val speedStr = gpsSpeedProvider.telemetry.value.getDisplaySpeed("KMH")
-        val content = getString(R.string.service_notification_rec_content, minutes, seconds, speedStr)
+        val unit = speedUnit
+        val isMph = unit.equals("MPH", ignoreCase = true) || unit.equals("M/HR", ignoreCase = true)
+        val speedStr = gpsSpeedProvider.telemetry.value.getDisplaySpeed(unit)
+        val unitLabel = getString(if (isMph) R.string.unit_mph else R.string.unit_kmh)
+        val content = getString(R.string.service_notification_rec_content, minutes, seconds, speedStr, unitLabel)
 
         val notification = buildNotification(getString(R.string.service_notification_title), content)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager

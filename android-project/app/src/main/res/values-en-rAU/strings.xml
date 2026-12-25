@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Australian English (en-AU) overrides for RydeCam.
+  Only strings that differ from the authoritative default English catalog
+  (res/values/strings.xml) are listed here; all other keys fall back automatically.
+  Pricing currency (A$) is resolved dynamically from Play Billing / regional_pricing.json.
+-->
+<resources>
+    <string name="unit_kmh">km/h</string>
+    <string name="settings_resolution_4k_desc">Crisp number-plate detail; queries device camera HAL for hardware encoder support.</string>
+    <string name="settings_traffic_left_desc">Keep Left · Signs on Left (AU, UK, JP, IN)</string>
+    <string name="paywall_feature_4k_desc">High-bitrate sensor resolution for crisp number-plate readability.</string>
+    <string name="paywall_auto_renew_notice">Renewed automatically until cancelled in Google Play Store.</string>
+</resources>

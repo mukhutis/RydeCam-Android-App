@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.database.RecordingEntity
+import com.rydecam.app.settings.UserPreferences
 import com.rydecam.app.storage.StorageQuotaManager
 import com.rydecam.app.ui.theme.AccentAmber
 import com.rydecam.app.ui.theme.RydeCamBlack
@@ -95,6 +96,7 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
     val normalRecordings by app.database.recordingDao().getNormalRecordingsFlow().collectAsState(initial = emptyList())
     val protectedRecordings by app.database.recordingDao().getProtectedRecordingsFlow().collectAsState(initial = emptyList())
     val activeBurnInIds by app.videoGpsBurnInProcessor.activeBurnInRecordingIds.collectAsState()
+    val prefs by app.preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
 
     var deleteCandidate by remember { mutableStateOf<RecordingEntity?>(null) }
 
@@ -214,6 +216,7 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                             recording = recording,
                             isIncidentFolder = recording.isProtected || app.storageQuotaManager.isIncidentFolderPath(recording.filePath),
                             isEmbeddingGps = recording.id in activeBurnInIds,
+                            speedUnit = prefs.speedUnit,
                             onPlay = {
                                 openRecordingInDefaultPlayer(context, recording, app.storageQuotaManager)
                             },
@@ -334,6 +337,7 @@ fun RecordingCard(
     recording: RecordingEntity,
     isIncidentFolder: Boolean,
     isEmbeddingGps: Boolean = false,
+    speedUnit: String = "KMH",
     onPlay: () -> Unit,
     onToggleProtection: () -> Unit,
     onDelete: () -> Unit,
@@ -456,9 +460,14 @@ fun RecordingCard(
             }
 
             if (recording.maxSpeedKmh != null && recording.maxSpeedKmh > 0) {
+                val isMph = speedUnit.equals("MPH", ignoreCase = true) || speedUnit.equals("M/HR", ignoreCase = true)
+                val speedFactor = if (isMph) 0.621371 else 1.0
+                val speedUnitLabel = stringResource(if (isMph) R.string.unit_mph else R.string.unit_kmh)
+                val avgSpeedDisplay = (recording.averageSpeedKmh ?: 0.0) * speedFactor
+                val maxSpeedDisplay = recording.maxSpeedKmh * speedFactor
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.library_card_speed, recording.averageSpeedKmh ?: 0.0, recording.maxSpeedKmh),
+                    text = stringResource(R.string.library_card_speed, avgSpeedDisplay, maxSpeedDisplay, speedUnitLabel),
                     color = SpeedometerGreen,
                     fontSize = 11.sp
                 )

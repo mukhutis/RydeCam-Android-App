@@ -5,7 +5,15 @@ import { webStorage } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
 import { evaluateDayNightState, hasMovedMeaningfully } from './services/solarDayNight';
 import { RYDECAM_CONFIG } from './config/rydecamConfig';
-import { strings, formatText } from './i18n';
+import {
+  strings,
+  formatText,
+  SupportedLocale,
+  detectLocaleFromBrowser,
+  detectLocaleFromCoordinates,
+  getActiveLocale,
+  setActiveLocale
+} from './i18n';
 import {
   DashcamSettings,
   BillingEntitlements,
@@ -173,8 +181,22 @@ export default function App() {
   >(() => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? 'prompt' : 'unavailable'));
 
   const [clockTick, setClockTick] = useState(0);
+  const [activeLocale, setActiveLocaleState] = useState<SupportedLocale>(() => getActiveLocale());
   const solarCoordsRef = useRef<{ latitude: number; longitude: number } | null>(solarCoords);
   solarCoordsRef.current = solarCoords;
+
+  // Auto-switch locale when real GPS coordinates resolve to a supported region (e.g. Australia).
+  useEffect(() => {
+    const browserLocale = detectLocaleFromBrowser();
+    const coordLocale = solarCoords
+      ? detectLocaleFromCoordinates(solarCoords.latitude, solarCoords.longitude)
+      : null;
+    const nextLocale: SupportedLocale = coordLocale ?? browserLocale;
+    if (nextLocale !== getActiveLocale()) {
+      setActiveLocale(nextLocale);
+      setActiveLocaleState(nextLocale);
+    }
+  }, [solarCoords]);
 
   const requestLocationForSolar = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -800,6 +822,7 @@ export default function App() {
 
   return (
     <div
+      key={activeLocale}
       className={`relative w-screen h-screen overflow-hidden font-sans flex flex-col transition-colors duration-500 ${
         isNightModeEffective ? 'bg-black' : 'bg-neutral-950'
       }`}

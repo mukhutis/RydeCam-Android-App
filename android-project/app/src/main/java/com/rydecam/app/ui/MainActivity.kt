@@ -29,13 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.rydecam.app.RydeCamApplication
+import com.rydecam.app.i18n.LocaleHelper
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.ui.dialogs.PaywallDialog
 import com.rydecam.app.ui.screens.LibraryScreen
 import com.rydecam.app.ui.screens.MainRecordingScreen
 import com.rydecam.app.ui.screens.SettingsScreen
 import com.rydecam.app.ui.theme.RydeCamTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -43,6 +46,13 @@ class MainActivity : ComponentActivity() {
     private var hasCameraPermission by mutableStateOf(false)
     private var hasLocationPermission by mutableStateOf(false)
     private var isBound = false
+    private var appliedLocaleTag: String = LocaleHelper.DEFAULT_LOCALE_TAG
+
+    override fun attachBaseContext(newBase: Context) {
+        val wrapped = LocaleHelper.wrapContext(newBase)
+        appliedLocaleTag = LocaleHelper.detectSupportedLocaleTag(newBase)
+        super.attachBaseContext(wrapped)
+    }
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -80,6 +90,20 @@ class MainActivity : ComponentActivity() {
 
         val intent = Intent(this, DashcamRecordingService::class.java)
         bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+
+        lifecycleScope.launch {
+            RydeCamApplication.instance.billingRepository.resolvedPricing.collect { pricing ->
+                val gpsCountry = pricing.gpsCountryCode ?: return@collect
+                LocaleHelper.cacheGpsCountryCode(this@MainActivity, gpsCountry)
+                if (!LocaleHelper.hasExplicitPerAppLocale(this@MainActivity)) {
+                    val detectedTag = LocaleHelper.detectSupportedLocaleTag(this@MainActivity, gpsCountry)
+                    if (detectedTag != appliedLocaleTag) {
+                        appliedLocaleTag = detectedTag
+                        recreate()
+                    }
+                }
+            }
+        }
 
         setContent {
             val dayNightState by RydeCamApplication.instance.dayNightModeController.state.collectAsState()

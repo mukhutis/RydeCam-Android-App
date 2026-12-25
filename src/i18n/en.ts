@@ -523,4 +523,10 @@ export const en = {
   }
 } as const;
 
-export type TranslationDictionary = typeof en;
+type WidenStrings<T> = T extends string
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly WidenStrings<U>[]
+    : { [K in keyof T]: WidenStrings<T[K]> };
+
+export type TranslationDictionary = WidenStrings<typeof en>;

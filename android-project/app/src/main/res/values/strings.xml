@@ -10,7 +10,7 @@
 -->
 <resources>
     <!-- App & Common -->
-    <string name="app_name">RydeCam</string>
+    <string name="app_name" translatable="false">RydeCam</string>
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_close">Close</string>
@@ -19,7 +19,7 @@
     <string name="common_selected">Selected</string>
     <string name="common_free">Free</string>
     <string name="common_pro">PRO</string>
-    <string name="common_unknown_speed">--</string>
+    <string name="common_unknown_speed" translatable="false">--</string>
     <string name="unit_kmh">km/hr</string>
     <string name="unit_mph">m/hr</string>
     <string name="unit_kmh_short">km/h</string>
@@ -33,8 +33,8 @@
     <string name="service_notification_active_title">RydeCam Recording Active</string>
     <string name="service_notification_active_content">Continuous road video in background</string>
     <string name="service_notification_title">RydeCam Dashcam</string>
-    <!-- %1$02d: elapsed minutes (zero-padded); %2$02d: elapsed seconds (zero-padded); %3$s: speed text (e.g. "62" or dashes when GPS is unlocked) -->
-    <string name="service_notification_rec_content">REC %1$02d:%2$02d • Speed: %3$s km/h</string>
+    <!-- %1$02d: elapsed minutes (zero-padded); %2$02d: elapsed seconds (zero-padded); %3$s: speed text (e.g. "62" or dashes when GPS is unlocked); %4$s: speed unit (unit_kmh or unit_mph) -->
+    <string name="service_notification_rec_content">REC %1$02d:%2$02d • Speed: %3$s %4$s</string>
     <string name="service_action_lock_event">LOCK EVENT</string>
     <string name="service_action_stop">STOP</string>
 
@@ -79,7 +79,7 @@
     <!-- %1$s: formatted trip distance (e.g. "12.4"); %2$s: distance unit ("km" or "mi") -->
     <string name="main_trip_distance">TRIP: %1$s %2$s</string>
     <string name="main_gps_locked">GPS LOCKED</string>
-    <string name="main_gps_acquiring">ACQUIRING GPS...</string>
+    <string name="main_gps_acquiring">ACQUIRING GPS…</string>
     <!-- %1$.2f: current G-force reading formatted to 2 decimal places (e.g. "1.02") -->
     <string name="main_gforce">G-FORCE: %1$.2f G</string>
     <string name="main_dock_nav">NAV</string>
@@ -245,11 +245,11 @@
     <string name="library_share_chooser_title">Share Dashcam Clip</string>
     <string name="library_toast_share_error">Unable to share video file.</string>
     <string name="library_play_video_desc">Play video</string>
-    <string name="library_embedding_gps">Embedding GPS...</string>
+    <string name="library_embedding_gps">Embedding GPS…</string>
     <!-- %1$d: clip duration in seconds; %2$.1f: file size in MB (1 decimal) -->
     <string name="library_card_meta">%1$d sec • %2$.1f MB</string>
-    <!-- %1$.0f: average speed in km/h (rounded whole number); %2$.0f: peak speed in km/h (rounded whole number) -->
-    <string name="library_card_speed">Speed: %1$.0f km/h avg (Peak: %2$.0f km/h)</string>
+    <!-- %1$.0f: average speed (rounded whole number); %2$.0f: peak speed (rounded whole number); %3$s: speed unit (unit_kmh or unit_mph) -->
+    <string name="library_card_speed">Speed: %1$.0f %3$s avg (Peak: %2$.0f %3$s)</string>
     <string name="library_action_play_desc">Play in Default Player</string>
     <string name="library_action_move_normal_desc">Move to Normal</string>
     <string name="library_action_lock_incident_desc">Lock in Incidents</string>
