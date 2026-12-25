@@ -330,13 +330,20 @@
     <string name="about_developer_name" translatable="false">Subhabrata Mukhuti</string>
     <string name="about_legal_heading">Legal &amp; Information</string>
     <string name="about_privacy_policy">Privacy Policy</string>
-    <string name="about_eula">End User Licence Agreement (EULA)</string>
-    <string name="about_open_source_licences">Open-source Licences</string>
-    <!-- %1$s: selected legal link label (e.g. "Privacy Policy" or "End User Licence Agreement (EULA)") -->
-    <string name="about_coming_soon_format">%1$s — Coming soon</string>
-    <string name="about_licences_title">OPEN-SOURCE LICENCES</string>
+    <string name="about_privacy_policy_title">PRIVACY POLICY</string>
+    <string name="about_privacy_policy_subtitle">Bundled offline document · English (Default)</string>
+    <string name="about_privacy_policy_asset">legal/privacy-policy.en.html</string>
+    <string name="about_privacy_policy_load_error">Unable to load the bundled Privacy Policy document.</string>
+    <string name="about_terms_of_use">Terms of Use</string>
+    <string name="about_open_source_licences">Open-source Licenses</string>
+    <string name="about_coming_soon">Coming Soon</string>
+    <string name="about_licences_title">OPEN-SOURCE LICENSES</string>
     <string name="about_licences_subtitle">Third-party libraries used by RydeCam</string>
     <string name="about_licences_oss_heading">Open-source Libraries</string>
     <string name="about_licences_sdk_heading">Third-Party SDK Terms</string>
+    <string name="licence_apache_2">Apache License 2.0</string>
+    <string name="licence_android_sdk">Android Software Development Kit Terms</string>
+    <string name="licence_play_billing">Google Play Billing Library Terms</string>
+    <string name="licence_mlkit">ML Kit Terms of Service</string>
     <string name="about_copyright">© 2026 Subhabrata Mukhuti. All rights reserved.</string>
 </resources>

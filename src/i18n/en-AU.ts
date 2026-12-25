@@ -38,5 +38,19 @@ export const enAU: TranslationDictionary = {
     autoRenewNotice: 'Renewed automatically until cancelled in Google Play Store.',
     annualPriceTag: 'A$20/YEAR',
     monthlyPriceTag: 'A$2/MONTH'
+  },
+
+  about: {
+    ...en.about,
+    privacyPolicyUrl: '/legal/privacy-policy.en-AU.html',
+    privacyPolicySubtitle: 'Bundled offline document · English (Australia)',
+    openSourceLicences: 'Open-source Licences',
+    licencesTitle: 'OPEN-SOURCE LICENCES',
+    licenceNames: {
+      ...en.about.licenceNames,
+      mit: 'MIT Licence',
+      isc: 'ISC Licence',
+      apache2: 'Apache Licence 2.0'
+    }
   }
 };

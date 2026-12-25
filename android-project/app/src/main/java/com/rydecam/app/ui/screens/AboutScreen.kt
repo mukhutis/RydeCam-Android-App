@@ -1,7 +1,16 @@
 package com.rydecam.app.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -43,10 +52,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.pm.PackageInfoCompat
 import com.rydecam.app.R
 
@@ -78,6 +92,17 @@ private val AboutCyan400 = Color(0xFF22D3EE)
 private val AboutCyan500 = Color(0xFF06B6D4)
 private val AboutCyan950 = Color(0x80083344)
 
+private const val LOCAL_DOC_ORIGIN_HOST = "local.rydecam.app"
+private const val LOCAL_DOC_BASE_URL_PREFIX = "https://$LOCAL_DOC_ORIGIN_HOST/"
+private val ALLOWED_LOCAL_CSS_PATH = Regex("^/css/[a-zA-Z0-9._-]+\\.css$")
+private val ALLOWED_LOCAL_HTML_PATH = Regex("^/legal/[a-zA-Z0-9._-]+\\.html$")
+
+private enum class AboutSubView {
+    MAIN,
+    LICENCES,
+    PRIVACY_POLICY
+}
+
 private data class AboutFeatureItem(
     val icon: ImageVector,
     val labelRes: Int
@@ -85,59 +110,59 @@ private data class AboutFeatureItem(
 
 private data class OpenSourceLicenceEntry(
     val name: String,
-    val licence: String,
+    val licenceRes: Int,
     val artifacts: String
 )
 
 private val ANDROID_OPEN_SOURCE_LICENCES = listOf(
     OpenSourceLicenceEntry(
         name = "AndroidX Core KTX",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "androidx.core:core-ktx"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX Lifecycle",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "lifecycle-runtime-ktx, lifecycle-viewmodel-compose"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX Activity Compose",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "androidx.activity:activity-compose"
     ),
     OpenSourceLicenceEntry(
         name = "Jetpack Compose & Material 3",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "compose-bom, ui, ui-graphics, ui-tooling-preview, material3, material-icons-extended"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX CameraX",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "camera-core, camera-camera2, camera-lifecycle, camera-video, camera-view"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX Media3",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "media3-exoplayer, media3-ui, media3-transformer, media3-effect, media3-common"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX Room",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "room-runtime, room-ktx, room-compiler"
     ),
     OpenSourceLicenceEntry(
         name = "AndroidX DataStore Preferences",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "datastore-preferences"
     ),
     OpenSourceLicenceEntry(
         name = "Kotlin & Coroutines",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "kotlin-stdlib, kotlinx-coroutines-android"
     ),
     OpenSourceLicenceEntry(
         name = "Kotlin Symbol Processing (KSP)",
-        licence = "Apache License 2.0",
+        licenceRes = R.string.licence_apache_2,
         artifacts = "com.google.devtools.ksp"
     )
 )
@@ -145,17 +170,17 @@ private val ANDROID_OPEN_SOURCE_LICENCES = listOf(
 private val ANDROID_PROPRIETARY_SDKS = listOf(
     OpenSourceLicenceEntry(
         name = "Google Play Services Location",
-        licence = "Android Software Development Kit Terms",
+        licenceRes = R.string.licence_android_sdk,
         artifacts = "com.google.android.gms:play-services-location"
     ),
     OpenSourceLicenceEntry(
         name = "Google Play Billing Library",
-        licence = "Google Play Billing Library Terms",
+        licenceRes = R.string.licence_play_billing,
         artifacts = "com.android.billingclient:billing-ktx"
     ),
     OpenSourceLicenceEntry(
         name = "Google ML Kit Text Recognition",
-        licence = "ML Kit Terms of Service",
+        licenceRes = R.string.licence_mlkit,
         artifacts = "com.google.mlkit:text-recognition"
     )
 )
@@ -166,8 +191,17 @@ fun AboutScreen(
     onCloseAll: () -> Unit = onNavigateBack
 ) {
     val context = LocalContext.current
-    var showLicences by remember { mutableStateOf(false) }
-    var comingSoonMessage by remember { mutableStateOf<String?>(null) }
+    var activeSubView by remember { mutableStateOf(AboutSubView.MAIN) }
+    var showComingSoon by remember { mutableStateOf(false) }
+    var comingSoonTrigger by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(comingSoonTrigger) {
+        if (comingSoonTrigger > 0) {
+            showComingSoon = true
+            delay(3000L)
+            showComingSoon = false
+        }
+    }
 
     val versionInfo = remember(context) {
         try {
@@ -198,14 +232,14 @@ fun AboutScreen(
         )
     }
 
-    BackHandler(enabled = showLicences) {
-        showLicences = false
+    BackHandler(enabled = activeSubView != AboutSubView.MAIN) {
+        activeSubView = AboutSubView.MAIN
     }
 
     val privacyPolicyLabel = stringResource(R.string.about_privacy_policy)
-    val eulaLabel = stringResource(R.string.about_eula)
-    val comingSoonPrivacy = stringResource(R.string.about_coming_soon_format, privacyPolicyLabel)
-    val comingSoonEula = stringResource(R.string.about_coming_soon_format, eulaLabel)
+    val privacyPolicyAsset = stringResource(R.string.about_privacy_policy_asset)
+    val privacyPolicyLoadError = stringResource(R.string.about_privacy_policy_load_error)
+    val termsOfUseLabel = stringResource(R.string.about_terms_of_use)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -251,8 +285,8 @@ fun AboutScreen(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(AboutNeutralButtonBg)
                                 .clickable {
-                                    if (showLicences) {
-                                        showLicences = false
+                                    if (activeSubView != AboutSubView.MAIN) {
+                                        activeSubView = AboutSubView.MAIN
                                     } else {
                                         onNavigateBack()
                                     }
@@ -270,8 +304,11 @@ fun AboutScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(
-                                    if (showLicences) R.string.about_licences_title
-                                    else R.string.about_title
+                                    when (activeSubView) {
+                                        AboutSubView.LICENCES -> R.string.about_licences_title
+                                        AboutSubView.PRIVACY_POLICY -> R.string.about_privacy_policy_title
+                                        AboutSubView.MAIN -> R.string.about_title
+                                    }
                                 ),
                                 color = Color.White,
                                 fontSize = 15.sp,
@@ -280,9 +317,17 @@ fun AboutScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (showLicences) {
+                            if (activeSubView == AboutSubView.LICENCES) {
                                 Text(
                                     text = stringResource(R.string.about_licences_subtitle),
+                                    color = AboutNeutralMuted,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (activeSubView == AboutSubView.PRIVACY_POLICY) {
+                                Text(
+                                    text = stringResource(R.string.about_privacy_policy_subtitle),
                                     color = AboutNeutralMuted,
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -313,7 +358,8 @@ fun AboutScreen(
 
                 HorizontalDivider(color = AboutNeutralBorder)
 
-                if (!showLicences) {
+                when (activeSubView) {
+                    AboutSubView.MAIN -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -490,26 +536,29 @@ fun AboutScreen(
                                 AboutLinkRow(
                                     icon = Icons.Default.Policy,
                                     title = privacyPolicyLabel,
-                                    onClick = { comingSoonMessage = comingSoonPrivacy }
+                                    onClick = {
+                                        showComingSoon = false
+                                        activeSubView = AboutSubView.PRIVACY_POLICY
+                                    }
                                 )
                                 HorizontalDivider(color = AboutNeutralBorder.copy(alpha = 0.8f))
                                 AboutLinkRow(
                                     icon = Icons.Default.Description,
-                                    title = eulaLabel,
-                                    onClick = { comingSoonMessage = comingSoonEula }
+                                    title = termsOfUseLabel,
+                                    onClick = { comingSoonTrigger++ }
                                 )
                                 HorizontalDivider(color = AboutNeutralBorder.copy(alpha = 0.8f))
                                 AboutLinkRow(
                                     icon = Icons.Default.Code,
                                     title = stringResource(R.string.about_open_source_licences),
                                     onClick = {
-                                        comingSoonMessage = null
-                                        showLicences = true
+                                        showComingSoon = false
+                                        activeSubView = AboutSubView.LICENCES
                                     }
                                 )
                             }
 
-                            if (comingSoonMessage != null) {
+                            if (showComingSoon) {
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Row(
                                     modifier = Modifier
@@ -522,7 +571,7 @@ fun AboutScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = comingSoonMessage ?: "",
+                                        text = stringResource(R.string.about_coming_soon),
                                         color = AboutNeutralText,
                                         fontSize = 12.sp,
                                         modifier = Modifier.weight(1f)
@@ -534,7 +583,7 @@ fun AboutScreen(
                                         tint = AboutNeutralMuted,
                                         modifier = Modifier
                                             .size(16.dp)
-                                            .clickable { comingSoonMessage = null }
+                                            .clickable { showComingSoon = false }
                                     )
                                 }
                             }
@@ -551,38 +600,206 @@ fun AboutScreen(
                                 .padding(top = 4.dp, bottom = 6.dp)
                         )
                     }
-                } else {
-                    // Reused modal shell for Open-source Licences
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        AboutSectionHeader(
-                            icon = Icons.Default.Code,
-                            title = stringResource(R.string.about_licences_oss_heading)
-                        )
-                        ANDROID_OPEN_SOURCE_LICENCES.forEach { entry ->
-                            LicenceEntryCard(entry = entry)
-                        }
+                    }
 
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        AboutSectionHeader(
-                            icon = Icons.Default.Description,
-                            title = stringResource(R.string.about_licences_sdk_heading)
+                    AboutSubView.PRIVACY_POLICY -> {
+                        BundledPrivacyPolicyView(
+                            assetPath = privacyPolicyAsset,
+                            errorText = privacyPolicyLoadError,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
                         )
-                        ANDROID_PROPRIETARY_SDKS.forEach { entry ->
-                            LicenceEntryCard(entry = entry)
+                    }
+
+                    AboutSubView.LICENCES -> {
+                        // Reused modal shell for Open-source Licences
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            AboutSectionHeader(
+                                icon = Icons.Default.Code,
+                                title = stringResource(R.string.about_licences_oss_heading)
+                            )
+                            ANDROID_OPEN_SOURCE_LICENCES.forEach { entry ->
+                                LicenceEntryCard(entry = entry)
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            AboutSectionHeader(
+                                icon = Icons.Default.Description,
+                                title = stringResource(R.string.about_licences_sdk_heading)
+                            )
+                            ANDROID_PROPRIETARY_SDKS.forEach { entry ->
+                                LicenceEntryCard(entry = entry)
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BundledPrivacyPolicyView(
+    assetPath: String,
+    errorText: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val policyHtml = remember(context, assetPath) {
+        val isSafePath = assetPath.startsWith("legal/") &&
+            assetPath.endsWith(".html") &&
+            !assetPath.contains("..")
+        if (!isSafePath) {
+            null
+        } else {
+            try {
+                context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    if (policyHtml == null) {
+        Box(
+            modifier = modifier
+                .background(Color(0xFF0C0C0F))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = errorText,
+                color = AboutNeutralMuted,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.apply {
+                stopLoading()
+                destroy()
+            }
+            webViewRef = null
+        }
+    }
+
+    AndroidView(
+        modifier = modifier.background(Color(0xFF0C0C0F)),
+        factory = { viewContext ->
+            val assetBaseUrl = "$LOCAL_DOC_BASE_URL_PREFIX$assetPath"
+            WebView(viewContext).apply {
+                setBackgroundColor(android.graphics.Color.parseColor("#0C0C0F"))
+                settings.apply {
+                    javaScriptEnabled = false
+                    allowFileAccess = false
+                    allowContentAccess = false
+                    domStorageEnabled = false
+                    // External network access is unconditionally blocked in shouldInterceptRequest below,
+                    // while allowing virtual-origin interception for bundled ../css/*.css assets.
+                    blockNetworkLoads = false
+                    cacheMode = WebSettings.LOAD_NO_CACHE
+                    setSupportMultipleWindows(false)
+                }
+                webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(
+                        view: WebView?,
+                        request: WebResourceRequest?
+                    ): WebResourceResponse {
+                        val uri = request?.url
+                        val path = uri?.path
+                        val isAllowedOrigin = uri != null &&
+                            uri.scheme.equals("https", ignoreCase = true) &&
+                            uri.host.equals(LOCAL_DOC_ORIGIN_HOST, ignoreCase = true) &&
+                            uri.query == null
+                        val mimeType = when {
+                            !isAllowedOrigin || path == null || path.contains("..") -> null
+                            ALLOWED_LOCAL_CSS_PATH.matches(path) -> "text/css"
+                            ALLOWED_LOCAL_HTML_PATH.matches(path) -> "text/html"
+                            else -> null
+                        }
+                        if (mimeType == null || path == null) {
+                            return WebResourceResponse(
+                                "text/plain",
+                                "UTF-8",
+                                403,
+                                "Forbidden",
+                                emptyMap(),
+                                ByteArrayInputStream(ByteArray(0))
+                            )
+                        }
+                        return try {
+                            val stream = viewContext.assets.open(path.removePrefix("/"))
+                            WebResourceResponse(mimeType, "UTF-8", stream)
+                        } catch (_: Exception) {
+                            WebResourceResponse(
+                                "text/plain",
+                                "UTF-8",
+                                404,
+                                "Not Found",
+                                emptyMap(),
+                                ByteArrayInputStream(ByteArray(0))
+                            )
+                        }
+                    }
+
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?
+                    ): Boolean {
+                        val uri = request?.url ?: return true
+                        val url = uri.toString()
+                        val isLocalAnchor = url.startsWith("#") ||
+                            url.startsWith("about:blank#") ||
+                            (uri.scheme.equals("https", ignoreCase = true) &&
+                                uri.host.equals(LOCAL_DOC_ORIGIN_HOST, ignoreCase = true) &&
+                                !uri.fragment.isNullOrEmpty())
+                        if (isLocalAnchor) {
+                            return false
+                        }
+                        if (uri.scheme.equals("mailto", ignoreCase = true)) {
+                            try {
+                                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(url))
+                                viewContext.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                // Ignore if no email client is installed
+                            }
+                        }
+                        return true
+                    }
+                }
+                tag = assetPath
+                loadDataWithBaseURL(assetBaseUrl, policyHtml, "text/html", "UTF-8", null)
+                webViewRef = this
+            }
+        },
+        update = { webView ->
+            if (webView.tag != assetPath) {
+                webView.tag = assetPath
+                webView.loadDataWithBaseURL(
+                    "$LOCAL_DOC_BASE_URL_PREFIX$assetPath",
+                    policyHtml,
+                    "text/html",
+                    "UTF-8",
+                    null
+                )
+            }
+        }
+    )
 }
 
 @Composable
@@ -616,7 +833,7 @@ private fun LicenceEntryCard(entry: OpenSourceLicenceEntry) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = entry.licence,
+            text = stringResource(entry.licenceRes),
             color = AboutCyan400,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,

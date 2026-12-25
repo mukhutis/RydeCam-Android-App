@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none';">
+  <title>RydeCam Privacy Policy (Australia)</title>
+  <link rel="stylesheet" href="../css/rydecam.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <p class="eyebrow">RydeCam Legal · English (Australia)</p>
+      <h1>Privacy Policy</h1>
+      <p class="meta">Effective date: 25 December 2026 &nbsp;·&nbsp; Last updated: 25 December 2026</p>
+    </header>
+
+    <div class="summary-card">
+      <p>
+        <strong>Short summary:</strong> RydeCam is designed to keep your driving footage and journey telemetry on your own device.
+        The developer does not operate cloud servers to collect, store, or sell your recordings, audio, or location history,
+        and RydeCam does not include advertising SDKs or third-party analytics trackers.
+      </p>
+    </div>
+
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#who-we-are">Who We Are &amp; Scope</a></li>
+        <li><a href="#data-on-device">Information Processed on Your Device</a></li>
+        <li><a href="#permissions">Device Permissions Explained</a></li>
+        <li><a href="#storage-retention">Storage, Retention &amp; Deletion</a></li>
+        <li><a href="#third-party">Third-Party Services</a></li>
+        <li><a href="#sharing">Sharing Your Recordings</a></li>
+        <li><a href="#region-locale">Language &amp; Region Detection</a></li>
+        <li><a href="#security-backup">Security &amp; Device Backups</a></li>
+        <li><a href="#australia-rights">Australian Privacy Rights</a></li>
+        <li><a href="#children">Children's Privacy</a></li>
+        <li><a href="#changes">Changes to This Policy</a></li>
+        <li><a href="#contact">Contact &amp; Complaints</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="who-we-are">
+        <h2>1. Who We Are &amp; Scope</h2>
+        <p>
+          RydeCam is a dashcam application developed by <strong>Subhabrata Mukhuti</strong>. This Privacy Policy explains how
+          the RydeCam Android app and the RydeCam web companion app handle information when you use them in Australia or elsewhere.
+        </p>
+        <p>
+          By installing or using RydeCam, you acknowledge the practices described in this policy. Where permissions are required
+          (such as camera, microphone, or location access), you control that consent directly through your device or browser settings.
+        </p>
+      </section>
+
+      <section id="data-on-device">
+        <h2>2. Information Processed on Your Device</h2>
+        <p>RydeCam processes the following categories of information locally on your device solely to deliver dashcam features:</p>
+        <ul>
+          <li>
+            <strong>Dashcam Video &amp; Optional Audio:</strong> Road and (when dual-camera mode is enabled on supported hardware)
+            interior cabin video segments, along with optional microphone audio, are recorded directly to your device storage.
+          </li>
+          <li>
+            <strong>Location &amp; GPS Telemetry:</strong> When location permission is granted, GPS speed, coordinates, and trip
+            distance are used to display live HUD telemetry and optionally embed or burn trip metadata into saved clips.
+            GPS location is <em>not</em> sent to developer servers and is <em>not</em> used to determine subscription pricing country.
+          </li>
+          <li>
+            <strong>Motion &amp; Shock Sensor Data:</strong> Accelerometer readings are analysed locally in real time to detect
+            potential impacts or collisions and automatically lock incident footage against auto-deletion.
+          </li>
+          <li>
+            <strong>On-Device Optical Sign Recognition:</strong> On Android, video frames may be processed on-device using
+            Google ML Kit Text Recognition to recognise roadside speed-limit signs and provide speed alerts. Frames are not uploaded
+            to developer servers.
+          </li>
+          <li>
+            <strong>App Preferences &amp; Companion Settings:</strong> Choices such as video resolution, storage quota, speed units,
+            display mode, and alert thresholds are stored locally using Android DataStore or your browser's local storage.
+          </li>
+        </ul>
+        <p>
+          RydeCam does <strong>not</strong> require you to create an account, does not collect your name or email address during normal
+          use, and does not sell personal information.
+        </p>
+      </section>
+
+      <section id="permissions">
+        <h2>3. Device Permissions Explained</h2>
+        <table class="permission-table">
+          <thead>
+            <tr>
+              <th>Permission</th>
+              <th>Purpose in RydeCam</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge">CAMERA</span></td>
+              <td>Captures road and (where supported) cabin dashcam video and feeds on-device speed-sign recognition.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">RECORD_AUDIO</span></td>
+              <td>Records optional cabin audio with your dashcam video when audio recording is enabled.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">ACCESS_FINE_LOCATION</span><br><span class="badge">ACCESS_COARSE_LOCATION</span></td>
+              <td>Provides speed, trip distance, and optional GPS metadata embedded into saved recordings.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">FOREGROUND_SERVICE</span><br><span class="badge">FOREGROUND_SERVICE_CAMERA</span><br><span class="badge">FOREGROUND_SERVICE_LOCATION</span></td>
+              <td>Keeps continuous recording and telemetry running reliably while displaying an ongoing system notification.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">POST_NOTIFICATIONS</span></td>
+              <td>Displays the required active-recording status notification and important recording alerts.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">WAKE_LOCK</span></td>
+              <td>Prevents the device CPU from sleeping while a dashcam recording session is actively running.</td>
+            </tr>
+            <tr>
+              <td><span class="badge">BILLING</span></td>
+              <td>Allows optional RydeCam Pro subscription purchases and restoration through Google Play Billing.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="storage-retention">
+        <h2>4. Storage, Retention &amp; Deletion</h2>
+        <ul>
+          <li>
+            <strong>On-Device Storage:</strong> Android recordings are stored inside app-managed directories
+            (<em>Normal</em> and protected <em>Incidents</em>) and are hidden from the general media gallery by default.
+            In the web companion app, settings and sample/recorded clips remain inside your browser storage.
+          </li>
+          <li>
+            <strong>Automatic FIFO Rotation:</strong> When your selected storage quota—or the space actually available on your
+            device—is reached, RydeCam automatically deletes the oldest eligible unprotected <em>Normal</em> clips first.
+            If sufficient free space is still unavailable, RydeCam stops writing rather than exceeding available storage.
+          </li>
+          <li>
+            <strong>Protected Incident Clips:</strong> Clips locked manually or by collision detection are never deleted
+            automatically. They remain on your device until you explicitly unlock or delete them.
+          </li>
+          <li>
+            <strong>Full Deletion:</strong> You can delete individual recordings inside the Clips library, clear browser storage
+            for the web companion app, or uninstall RydeCam to remove app-managed data from your device.
+          </li>
+        </ul>
+      </section>
+
+      <section id="third-party">
+        <h2>5. Third-Party Services</h2>
+        <p>RydeCam integrates only the following platform components:</p>
+        <ul>
+          <li>
+            <strong>Google Play Billing (Android):</strong> Optional RydeCam Pro subscriptions are processed directly by Google Play.
+            Google Play provides subscription entitlement status and your authoritative Play Store country/currency. RydeCam never
+            receives or stores your payment card details. Your transaction is governed by Google's Privacy Policy and Google Play
+            Terms of Service.
+          </li>
+          <li>
+            <strong>Google ML Kit Text Recognition (Android):</strong> Used on-device for optical traffic-sign recognition.
+            Google may collect limited technical diagnostics required for Play Services/ML Kit runtime operation under Google's
+            terms and Privacy Policy.
+          </li>
+          <li>
+            <strong>Google Play Services Location (Android):</strong> Provides fused location readings on your device for speed
+            and trip telemetry under Google's Privacy Policy.
+          </li>
+        </ul>
+        <p>
+          RydeCam does <strong>not</strong> use third-party advertising networks, behavioural tracking SDKs, or external cloud storage
+          providers for your footage.
+        </p>
+      </section>
+
+      <section id="sharing">
+        <h2>6. Sharing Your Recordings</h2>
+        <p>
+          RydeCam never shares your recordings automatically. If you choose to share a clip from the library, Android's system
+          share sheet (<span class="badge">FileProvider</span>) grants temporary read access strictly to the app or recipient you
+          select. Any subsequent handling of that shared copy is governed by the receiving app or service's privacy policy.
+        </p>
+      </section>
+
+      <section id="region-locale">
+        <h2>7. Language &amp; Region Detection</h2>
+        <p>
+          To present the app in your preferred supported English variant (currently default English or Australian English),
+          RydeCam checks local signals such as your device/browser language settings, time zone, and (on Android) telephony/SIM
+          country code and Google Play Billing country. These checks run locally on your device solely for localisation and unit
+          defaults (such as <em>km/h</em>) and are not sent to developer servers. You can override the app language anytime on
+          Android 13+ in system per-app language settings.
+        </p>
+      </section>
+
+      <section id="security-backup">
+        <h2>8. Security &amp; Device Backups</h2>
+        <p>
+          Because recordings remain local, your data benefits from your device's built-in operating-system encryption, screen lock,
+          and app sandboxing. On Android, standard system backup (<span class="badge">allowBackup</span>) is enabled; depending on
+          your Android backup preferences, lightweight app preferences may be included in your device's own Google backup.
+          Large recorded video files should be managed or backed up manually if you want an external copy.
+        </p>
+      </section>
+
+      <section id="australia-rights">
+        <h2>9. Australian Privacy Rights</h2>
+        <p>
+          RydeCam is designed to minimise personal information collection in line with the principles of the
+          <em>Privacy Act 1988</em> (Cth) and the Australian Privacy Principles (APPs), to the extent applicable.
+        </p>
+        <ul>
+          <li><strong>No Overseas Developer Transfers:</strong> The developer does not transmit your dashcam video, audio, or GPS history overseas or to developer servers. Any interaction with Google Play Billing or Google Play Services is governed by Google's own privacy terms and infrastructure.</li>
+          <li><strong>Access, Correction &amp; Deletion:</strong> Because footage and settings remain on your device, you can directly inspect, export, modify, or permanently delete them at any time.</li>
+          <li><strong>Revoking Permissions &amp; Subscriptions:</strong> You can revoke camera, microphone, location, or notification permissions in device/browser settings, and cancel or manage RydeCam Pro subscriptions in the Google Play Store.</li>
+          <li><strong>Recording Rules Reminder:</strong> Australian states and territories have laws governing in-vehicle audio recording and windscreen mounting. Please ensure your use of RydeCam—particularly cabin audio recording—complies with local laws.</li>
+        </ul>
+      </section>
+
+      <section id="children">
+        <h2>10. Children's Privacy</h2>
+        <p>
+          RydeCam is a driving and vehicle utility application intended for licensed drivers and general adult audiences. It is not
+          directed to children under 13 (or the minimum age required in your jurisdiction), and the developer does not knowingly
+          collect personal information from children.
+        </p>
+      </section>
+
+      <section id="changes">
+        <h2>11. Changes to This Policy</h2>
+        <p>
+          If RydeCam adds new features or services that change how information is handled, this Privacy Policy will be updated
+          and bundled with the corresponding app release, along with an updated "Last updated" date at the top of this document.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2>12. Contact &amp; Complaints</h2>
+        <div class="contact-card">
+          <p><strong>Developer:</strong> Subhabrata Mukhuti</p>
+          <p><strong>Email:</strong> <a href="mailto:Subhabrata.Mukhuti@gmail.com">Subhabrata.Mukhuti@gmail.com</a></p>
+          <p>
+            If you have a privacy question, request, or complaint about RydeCam, please contact the developer first so it can be
+            reviewed promptly. If you are in Australia and remain unsatisfied with the response, you may contact the Office of the
+            Australian Information Commissioner (OAIC) via <strong>oaic.gov.au</strong>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      © 2026 Subhabrata Mukhuti. All rights reserved.
+    </footer>
+  </div>
+</body>
+</html>

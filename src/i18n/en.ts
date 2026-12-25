@@ -568,10 +568,20 @@ export const en = {
     developerName: 'Subhabrata Mukhuti',
     legalHeading: 'Legal & Information',
     privacyPolicy: 'Privacy Policy',
-    eula: 'End User Licence Agreement (EULA)',
-    openSourceLicences: 'Open-source Licences',
-    licencesTitle: 'OPEN-SOURCE LICENCES',
+    privacyPolicyUrl: '/legal/privacy-policy.en.html',
+    privacyPolicyTitle: 'PRIVACY POLICY',
+    privacyPolicySubtitle: 'Bundled offline document · English (Default)',
+    termsOfUse: 'Terms of Use',
+    openSourceLicences: 'Open-source Licenses',
+    comingSoon: 'Coming Soon',
+    licencesTitle: 'OPEN-SOURCE LICENSES',
     licencesSubtitle: 'Third-party libraries bundled with the RydeCam companion app',
+    licenceNames: {
+      mit: 'MIT License',
+      isc: 'ISC License',
+      apache2: 'Apache License 2.0',
+      jszip: 'MIT OR GPL-3.0-or-later'
+    },
     copyright: '© 2026 Subhabrata Mukhuti. All rights reserved.'
   }
 } as const;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   ArrowLeft,
@@ -27,23 +27,32 @@ interface LicenceEntry {
   note: string;
 }
 
-const WEB_OPEN_SOURCE_LICENCES: LicenceEntry[] = [
-  { name: 'React & React DOM', licence: 'MIT License', note: 'react, react-dom' },
-  { name: 'Lucide React', licence: 'ISC License', note: 'lucide-react' },
-  { name: 'JSZip', licence: 'MIT OR GPL-3.0-or-later', note: 'jszip' },
-  { name: 'Tailwind CSS', licence: 'MIT License', note: 'tailwindcss, @tailwindcss/vite' },
-  { name: 'Vite', licence: 'MIT License', note: 'vite, @vitejs/plugin-react' },
-  { name: 'TypeScript', licence: 'Apache-2.0', note: 'typescript' }
-];
-
-type AboutView = 'main' | 'licences';
+type AboutView = 'main' | 'licences' | 'privacy';
 
 export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
   const [view, setView] = useState<AboutView>('main');
   const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
+  const comingSoonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearComingSoonTimer = () => {
+    if (comingSoonTimerRef.current) {
+      clearTimeout(comingSoonTimerRef.current);
+      comingSoonTimerRef.current = null;
+    }
+  };
+
+  const showComingSoon = () => {
+    clearComingSoonTimer();
+    setComingSoonNotice(strings.about.comingSoon);
+    comingSoonTimerRef.current = setTimeout(() => {
+      setComingSoonNotice(null);
+      comingSoonTimerRef.current = null;
+    }, 3000);
+  };
 
   useEffect(() => {
     if (!isOpen) {
+      clearComingSoonTimer();
       setView('main');
       setComingSoonNotice(null);
       return;
@@ -51,7 +60,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (view === 'licences') {
+        if (view !== 'main') {
           setView('main');
         } else {
           onClose();
@@ -59,10 +68,22 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      clearComingSoonTimer();
+    };
   }, [isOpen, view, onClose]);
 
   if (!isOpen) return null;
+
+  const webOpenSourceLicences: LicenceEntry[] = [
+    { name: 'React & React DOM', licence: strings.about.licenceNames.mit, note: 'react, react-dom' },
+    { name: 'Lucide React', licence: strings.about.licenceNames.isc, note: 'lucide-react' },
+    { name: 'JSZip', licence: strings.about.licenceNames.jszip, note: 'jszip' },
+    { name: 'Tailwind CSS', licence: strings.about.licenceNames.mit, note: 'tailwindcss, @tailwindcss/vite' },
+    { name: 'Vite', licence: strings.about.licenceNames.mit, note: 'vite, @vitejs/plugin-react' },
+    { name: 'TypeScript', licence: strings.about.licenceNames.apache2, note: 'typescript' }
+  ];
 
   const appVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
   const buildNumber =
@@ -86,7 +107,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
   ];
 
   const handleBack = () => {
-    if (view === 'licences') {
+    if (view !== 'main') {
       setView('main');
     } else {
       onClose();
@@ -102,7 +123,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
       aria-labelledby="about-modal-title"
     >
       <div
-        className="bg-neutral-900 border border-neutral-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+        className={`bg-neutral-900 border border-neutral-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden ${
+          view === 'privacy' ? 'h-[85vh]' : ''
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -121,11 +144,20 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                 id="about-modal-title"
                 className="text-base font-bold text-white tracking-wide truncate"
               >
-                {view === 'licences' ? strings.about.licencesTitle : strings.about.title}
+                {view === 'licences'
+                  ? strings.about.licencesTitle
+                  : view === 'privacy'
+                    ? strings.about.privacyPolicyTitle
+                    : strings.about.title}
               </h2>
               {view === 'licences' && (
                 <p className="text-xs text-neutral-400 truncate">
                   {strings.about.licencesSubtitle}
+                </p>
+              )}
+              {view === 'privacy' && (
+                <p className="text-xs text-neutral-400 truncate">
+                  {strings.about.privacyPolicySubtitle}
                 </p>
               )}
             </div>
@@ -216,9 +248,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl divide-y divide-neutral-800/80 overflow-hidden">
                 <button
                   type="button"
-                  onClick={() =>
-                    setComingSoonNotice(`${strings.about.privacyPolicy} — ${strings.common.comingSoon}`)
-                  }
+                  onClick={() => {
+                    clearComingSoonTimer();
+                    setComingSoonNotice(null);
+                    setView('privacy');
+                  }}
                   className="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-neutral-800/40 transition"
                 >
                   <div className="flex items-center gap-3">
@@ -230,14 +264,12 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setComingSoonNotice(`${strings.about.eula} — ${strings.common.comingSoon}`)
-                  }
+                  onClick={showComingSoon}
                   className="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-neutral-800/40 transition"
                 >
                   <div className="flex items-center gap-3">
                     <FileText className="w-4 h-4 text-neutral-400" />
-                    <span className="text-sm text-white">{strings.about.eula}</span>
+                    <span className="text-sm text-white">{strings.about.termsOfUse}</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-neutral-500" />
                 </button>
@@ -245,6 +277,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={() => {
+                    clearComingSoonTimer();
                     setComingSoonNotice(null);
                     setView('licences');
                   }}
@@ -259,11 +292,17 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               </div>
 
               {comingSoonNotice && (
-                <div className="mt-2.5 px-3.5 py-2.5 rounded-xl bg-neutral-950/80 border border-neutral-700 text-xs text-neutral-300 flex items-center justify-between gap-3">
+                <div
+                  role="status"
+                  className="mt-2.5 px-3.5 py-2.5 rounded-xl bg-neutral-950/80 border border-neutral-700 text-xs text-neutral-300 flex items-center justify-between gap-3"
+                >
                   <span>{comingSoonNotice}</span>
                   <button
                     type="button"
-                    onClick={() => setComingSoonNotice(null)}
+                    onClick={() => {
+                      clearComingSoonTimer();
+                      setComingSoonNotice(null);
+                    }}
                     className="text-neutral-400 hover:text-white transition shrink-0"
                     aria-label={strings.common.close}
                   >
@@ -278,9 +317,19 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               {strings.about.copyright}
             </p>
           </div>
+        ) : view === 'privacy' ? (
+          <div className="flex-1 min-h-0 flex flex-col bg-[#0c0c0f]">
+            <iframe
+              src={strings.about.privacyPolicyUrl}
+              title={strings.about.privacyPolicy}
+              sandbox=""
+              referrerPolicy="no-referrer"
+              className="w-full flex-1 border-0 bg-[#0c0c0f]"
+            />
+          </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
-            {WEB_OPEN_SOURCE_LICENCES.map((item) => (
+            {webOpenSourceLicences.map((item) => (
               <div
                 key={item.name}
                 className="bg-neutral-950/60 border border-neutral-800 rounded-xl px-4 py-3 flex items-center justify-between gap-4"
