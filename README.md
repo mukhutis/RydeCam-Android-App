@@ -15,7 +15,7 @@ The repository includes both:
 - **Accident & Impact Detection (G-Sensor):** High-pass impact shock filter isolates road vibrations from collisions, automatically locking the current and previous segment to prevent eviction.
 - **GPS Speedometer HUD:** Real-time speed readout in km/h or mph with accuracy filtering and tunnel signal-loss watchdogs.
 - **Emergency Lock Guard:** One-tap manual preservation button to protect footage from road-rage incidents or scenic drives.
-- **Pro Subscriptions & Google Play Billing:** Flexible monetization tiers (1080p FHD free tier, 4K UHD & 64 GB storage quota for Pro subscribers).
+- **Pro Subscriptions & Google Play Billing:** Flexible monetization tiers (1080p FHD and 8/16 GB free tier; 4K UHD and 32/64 GB storage quotas for Pro subscribers).
 
 ---
 
@@ -26,7 +26,7 @@ The repository includes both:
 │   ├── app/                  # Main application module
 │   │   ├── src/main/java/com/rydecam/app/
 │   │   │   ├── billing/      # Google Play Billing repository
-│   │   │   ├── camera/       # CameraX & DualCamera Camera2 queries
+│   │   │   ├── camera/       # CameraX pipeline & resolution profiles
 │   │   │   ├── database/     # Room database, DAOs, & entities
 │   │   │   ├── incident/     # G-sensor shock detector
 │   │   │   ├── location/     # Fused GPS speed & telemetry provider

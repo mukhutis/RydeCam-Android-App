@@ -1,6 +1,6 @@
 # RydeCam — Native Android Dashcam Application
 
-A production-grade native Android automotive dashcam application built with **Kotlin**, **Jetpack Compose (Material 3)**, **CameraX / Camera2**, **Room**, **AndroidX Media3**, and **Google Play Billing**.
+A native Android automotive dashcam application built with **Kotlin**, **Jetpack Compose (Material 3)**, **CameraX / Camera2**, **Room**, **AndroidX Media3**, and **Google Play Billing**.
 
 - **Application ID / Package:** `com.rydecam.app`
 - **Application Class:** `com.rydecam.app.RydeCamApplication`
@@ -43,7 +43,7 @@ RydeCam follows strict Clean Architecture and MVVM patterns with decoupled servi
 
 ### Module / Package Breakdown (`com.rydecam.app.*`)
 
-- **`camera`**: CameraX pipeline, 1080p FHD / 4K UHD resolution profiles, concurrent dual-camera query (`DualCameraHelper.kt`) via Camera2 API.
+- **`camera`**: CameraX pipeline and 1080p FHD / 4K UHD resolution profiles.
 - **`recording`**: `DashcamRecordingService.kt` (Foreground Service with `FOREGROUND_SERVICE_TYPE_CAMERA | LOCATION`), `SegmentedRecorder.kt` (time-sliced MP4 file rotation with `RYDECAM_` prefix), and `RollingIncidentBuffer.kt` (pre-event buffer retention).
 - **`storage`**: `StorageQuotaManager.kt` (8 GB, 16 GB, 32 GB, 64 GB logical quotas, FIFO eviction of oldest unprotected files, safety margin, Room disk reconciliation).
 - **`incident`**: `GSensorIncidentDetector.kt` (Low-pass gravity isolation + high-pass impact shock detection, debounce lockout, sensitivity tiers: 1.5G, 2.4G, 3.2G).
@@ -105,7 +105,6 @@ cd android-project
 
 | Feature | Physical Test Reason | Recommended Device Test Matrix |
 |---------|----------------------|--------------------------------|
-| **Concurrent Dual-Camera (Rear + Selfie)** | Hardware abstraction layers (HAL) dictate whether two cameras can open simultaneously without resource contention (`CameraAccessException`). | Google Pixel 8/9, Samsung Galaxy S23/S24, Xiaomi 13 |
 | **Sustained 4K Thermal Dissipation** | 4K 60Mbps encoding in direct windscreen sunlight can cause thermal throttling (`PowerManager.getThermalHeadroom`). | Extended 1-hour recording on windscreen mount in sunlight |
 | **G-Sensor Road Vibration Calibration** | Distinguishing actual collisions (2.4G–3.2G) from rough asphalt, speed bumps, and railway crossings. | Real vehicle test drive on rough road and controlled braking |
 | **Screen-Off Background Continuity** | Aggressive vendor battery optimizers (Samsung OneUI, Xiaomi MIUI, OnePlus OxygenOS) may attempt to kill background camera services. | Test 30-minute recording with display locked/off |
@@ -116,8 +115,5 @@ cd android-project
 
 ## 6. Known Platform Limitations & Graceful Degradation
 
-1. **Concurrent Front & Rear Camera:**
-   - Supported natively on devices exposing `CameraManager.concurrentCameraIds` (Android 11+).
-   - If a device does not support concurrent streams, RydeCam cleanly reports this in Settings and keeps the primary rear road-facing camera feed active without crashing.
-2. **Emergency Disclaimers:**
+1. **Emergency Disclaimers:**
    - G-sensor incident preservation is a software heuristic designed to safeguard video files, not an automotive crash-notification or eCall system.
