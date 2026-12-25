@@ -36,6 +36,7 @@ import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.storage.StorageAllocationCheck
 import com.rydecam.app.ui.dialogs.PaywallDialog
 import com.rydecam.app.ui.dialogs.StorageWarningDialog
+import com.rydecam.app.ui.screens.AboutScreen
 import com.rydecam.app.ui.screens.LibraryScreen
 import com.rydecam.app.ui.screens.MainRecordingScreen
 import com.rydecam.app.ui.screens.SettingsScreen
@@ -224,7 +225,8 @@ class MainActivity : ComponentActivity() {
 enum class Screen {
     MAIN,
     SETTINGS,
-    LIBRARY
+    LIBRARY,
+    ABOUT
 }
 
 @Composable
@@ -240,7 +242,7 @@ fun AppNavigation(
     var showPaywall by remember { mutableStateOf(false) }
 
     BackHandler(enabled = currentScreen != Screen.MAIN) {
-        currentScreen = Screen.MAIN
+        currentScreen = if (currentScreen == Screen.ABOUT) Screen.SETTINGS else Screen.MAIN
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -258,10 +260,15 @@ fun AppNavigation(
             Screen.SETTINGS -> SettingsScreen(
                 onNavigateBack = { currentScreen = Screen.MAIN },
                 onTriggerPaywall = { showPaywall = true },
-                onRequestLocationPermission = onRequestPermissions
+                onRequestLocationPermission = onRequestPermissions,
+                onOpenAbout = { currentScreen = Screen.ABOUT }
             )
             Screen.LIBRARY -> LibraryScreen(
                 onNavigateBack = { currentScreen = Screen.MAIN }
+            )
+            Screen.ABOUT -> AboutScreen(
+                onNavigateBack = { currentScreen = Screen.SETTINGS },
+                onCloseAll = { currentScreen = Screen.MAIN }
             )
         }
     }

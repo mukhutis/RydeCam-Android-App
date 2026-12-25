@@ -540,6 +540,39 @@ export const en = {
     openClipsBtn: 'Open Clips',
     openSettingsBtn: 'Settings',
     closeBtn: 'Close'
+  },
+
+  about: {
+    settingsEntryTitle: 'About RydeCam',
+    settingsEntrySubtitle: 'App version, features, developer, and legal information',
+    title: 'ABOUT RYDECAM',
+    backAria: 'Back',
+    tagline: 'Your journey. Recorded.',
+    description:
+      'RydeCam is a dashcam application designed to help you record your journeys, manage important driving footage, and access convenient navigation features while on the road.',
+    // {version}: semantic version read dynamically from package.json (e.g., "0.1.0")
+    versionOnly: 'Version {version}',
+    // {version}: semantic version (e.g., "0.1.0"); {build}: build number (e.g., "1")
+    versionWithBuild: 'Version {version} ({build})',
+    featuresHeading: 'Key Features',
+    features: {
+      recording: 'Dashcam video recording',
+      gps: 'GPS-based journey information',
+      segmentation: 'Automatic video segmentation',
+      dayNight: 'Day and night display modes',
+      storage: 'Recording storage and management'
+    },
+    developerHeading: 'Developer',
+    // {name}: developer full name
+    developerLabel: 'Developer: {name}',
+    developerName: 'Subhabrata Mukhuti',
+    legalHeading: 'Legal & Information',
+    privacyPolicy: 'Privacy Policy',
+    eula: 'End User Licence Agreement (EULA)',
+    openSourceLicences: 'Open-source Licences',
+    licencesTitle: 'OPEN-SOURCE LICENCES',
+    licencesSubtitle: 'Third-party libraries bundled with the RydeCam companion app',
+    copyright: '© 2026 Subhabrata Mukhuti. All rights reserved.'
   }
 } as const;
 

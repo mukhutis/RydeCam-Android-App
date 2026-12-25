@@ -42,6 +42,9 @@ const TestRunnerModal = lazy(() =>
 const StorageWarningModal = lazy(() =>
   import('./components/StorageWarningModal').then((m) => ({ default: m.StorageWarningModal }))
 );
+const AboutModal = lazy(() =>
+  import('./components/AboutModal').then((m) => ({ default: m.AboutModal }))
+);
 
 /**
  * @fileoverview RydeCam Automotive Dashcam Cockpit Root Application.
@@ -432,6 +435,7 @@ export default function App() {
   const [showPaywall, setShowPaywall] = useState(false);
   const [showProjectExplorer, setShowProjectExplorer] = useState(false);
   const [showTestRunner, setShowTestRunner] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   // Persist settings changes so speed unit, quotas, and preferences survive restart
   useEffect(() => {
@@ -969,6 +973,15 @@ export default function App() {
             onUpdateSettings={(newSettings) => setSettings(prev => ({ ...prev, ...newSettings }))}
             onTriggerPaywall={() => setShowPaywall(true)}
             onToggleSandboxPro={handleToggleSandboxPro}
+            onOpenAbout={() => setShowAbout(true)}
+          />
+        )}
+
+        {/* 4b. Dedicated About & Open-source Licences Modal */}
+        {showAbout && (
+          <AboutModal
+            isOpen={showAbout}
+            onClose={() => setShowAbout(false)}
           />
         )}
 

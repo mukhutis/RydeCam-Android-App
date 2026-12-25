@@ -26,8 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Navigation
@@ -105,7 +107,8 @@ private val Amber600 = Color(0xFFD97706)
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onTriggerPaywall: () -> Unit,
-    onRequestLocationPermission: () -> Unit = {}
+    onRequestLocationPermission: () -> Unit = {},
+    onOpenAbout: () -> Unit = {}
 ) {
     val app = RydeCamApplication.instance
     val prefs by app.preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
@@ -1187,6 +1190,53 @@ fun SettingsScreen(
                                 onCheckedChange = { enabled ->
                                     scope.launch { app.preferencesRepository.updateAudioRecording(enabled) }
                                 }
+                            )
+                        }
+
+                        // ABOUT RYDECAM ENTRY
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CardBg)
+                                .border(1.dp, NeutralBorder, RoundedCornerShape(12.dp))
+                                .clickable(onClick = onOpenAbout)
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = Cyan400,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_about_title),
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_about_subtitle),
+                                        color = NeutralMuted,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = NeutralDim,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
 

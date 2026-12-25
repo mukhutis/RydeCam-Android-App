@@ -19,7 +19,9 @@ import {
   Moon,
   Sun,
   ArrowLeftRight,
-  Navigation
+  Navigation,
+  Info,
+  ChevronRight
 } from 'lucide-react';
 import {
   DashcamSettings,
@@ -44,6 +46,7 @@ interface SettingsModalProps {
   onUpdateSettings: (newSettings: Partial<DashcamSettings>) => void;
   onTriggerPaywall: () => void;
   onToggleSandboxPro: () => void;
+  onOpenAbout: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -55,7 +58,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRequestLocationAccess,
   onUpdateSettings,
   onTriggerPaywall,
-  onToggleSandboxPro
+  onToggleSandboxPro,
+  onOpenAbout
 }) => {
   const [chimeFeedback, setChimeFeedback] = useState<string | null>(null);
 
@@ -845,6 +849,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="w-11 h-6 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
             </label>
           </div>
+
+          {/* About RydeCam Entry */}
+          <button
+            type="button"
+            onClick={onOpenAbout}
+            className="w-full bg-neutral-950/60 hover:bg-neutral-800/40 border border-neutral-800 rounded-xl p-3.5 flex items-center justify-between text-left transition"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Info className="w-4 h-4 text-cyan-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-white">{strings.about.settingsEntryTitle}</div>
+                <div className="text-xs text-neutral-400 mt-0.5 truncate">
+                  {strings.about.settingsEntrySubtitle}
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-neutral-500 shrink-0" />
+          </button>
 
           {/* Sandbox Toggle for Quick Testing */}
           <div className="pt-3 border-t border-neutral-800 flex items-center justify-between text-xs">
