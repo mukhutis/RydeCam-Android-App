@@ -114,6 +114,7 @@ class DashcamRecordingService : Service() {
                 segmentedRecorder.updateTelemetry(telemetry)
                 app.gpsTrackRecorder.recordSample(telemetry)
                 app.billingRepository.updateGpsLocation(telemetry.latitude, telemetry.longitude)
+                app.dayNightModeController.updateLocation(telemetry.latitude, telemetry.longitude)
             }
         }
 

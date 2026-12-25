@@ -109,6 +109,7 @@ import com.rydecam.app.settings.UserPreferences
 import com.rydecam.app.tsr.SpeedLimitAnalyzer
 import com.rydecam.app.tsr.SpeedLimitSign
 import com.rydecam.app.ui.MainActivity
+import androidx.compose.material3.MaterialTheme
 import com.rydecam.app.ui.theme.AccentAmber
 import com.rydecam.app.ui.theme.HudCyan
 import com.rydecam.app.ui.theme.RecRed
@@ -132,6 +133,8 @@ fun MainRecordingScreen(
     val app = RydeCamApplication.instance
     val prefs by app.preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val storageStats by app.storageQuotaManager.storageStats.collectAsState()
+    val hudAccent = MaterialTheme.colorScheme.secondary
+    val speedAccent = MaterialTheme.colorScheme.tertiary
 
     val isRecording = service?.segmentedRecorder?.isRecording?.collectAsState()?.value ?: false
     val totalSec = service?.segmentedRecorder?.totalRecordingDurationSec?.collectAsState()?.value ?: 0L
@@ -784,7 +787,7 @@ fun MainRecordingScreen(
                     ) {
                         Text(
                             text = prefs.videoResolution,
-                            color = HudCyan,
+                            color = hudAccent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -857,7 +860,7 @@ fun MainRecordingScreen(
             LinearProgressIndicator(
                 progress = { storageStats.usagePercentage },
                 modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                color = if (storageStats.usagePercentage > 0.9f) AccentAmber else HudCyan,
+                color = if (storageStats.usagePercentage > 0.9f) AccentAmber else hudAccent,
                 trackColor = Color.White.copy(alpha = 0.1f)
             )
         }
@@ -1067,7 +1070,7 @@ fun MainRecordingScreen(
                     ) {
                         Text(
                             text = telemetry.getDisplaySpeed(prefs.speedUnit),
-                            color = if (isOverSpeed) RecRed else SpeedometerGreen,
+                            color = if (isOverSpeed) RecRed else speedAccent,
                             fontSize = 82.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -1076,7 +1079,7 @@ fun MainRecordingScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = telemetry.getDisplaySpeedUnit(prefs.speedUnit),
-                            color = (if (isOverSpeed) RecRed else SpeedometerGreen).copy(alpha = 0.85f),
+                            color = (if (isOverSpeed) RecRed else speedAccent).copy(alpha = 0.85f),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(bottom = 16.dp)

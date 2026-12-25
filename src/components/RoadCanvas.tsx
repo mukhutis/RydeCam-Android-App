@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw, AlertCircle, Video } from 'lucide-react';
 import { SpeedUnitOption, DriveSideOption, TrafficSideOption } from '../types/dashcam';
-import { lightSensor } from '../services/lightSensorManager';
 
 /**
  * Properties for the RoadCanvas dynamic camera preview and video stream renderer.
@@ -142,19 +141,6 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       setCameraLoading(false);
     }
   };
-
-  // Periodic Optical Luminance sampling (Tier 2 sensing: active webcam stream or road canvas)
-  useEffect(() => {
-    const opticalInterval = window.setInterval(() => {
-      if (useRealCamera && videoRef.current && videoRef.current.readyState >= 2) {
-        lightSensor.sampleOpticalLuminance(videoRef.current);
-      } else if (canvasRef.current) {
-        lightSensor.sampleOpticalLuminance(canvasRef.current);
-      }
-    }, 1500);
-
-    return () => clearInterval(opticalInterval);
-  }, [useRealCamera]);
 
   // Highway canvas animation
   useEffect(() => {

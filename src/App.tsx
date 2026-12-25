@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
 import { RoadCanvas } from './components/RoadCanvas';
 import { DashcamHUD } from './components/DashcamHUD';
 import { webStorage } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
-import { lightSensor } from './services/lightSensorManager';
+import { evaluateDayNightState, hasMovedMeaningfully } from './services/solarDayNight';
 import {
   DashcamSettings,
   BillingEntitlements,
@@ -11,8 +11,7 @@ import {
   StorageStats,
   DashcamClip,
   SpeedLimitSign,
-  NightModePreference,
-  AmbientLightData
+  NightModePreference
 } from './types/dashcam';
 
 const GalleryModal = lazy(() =>
@@ -72,8 +71,7 @@ const DEFAULT_SETTINGS: DashcamSettings = {
   speedLimitBeepEnabled: true,
   speedLimitTolerance: 5,
   nightModeEnabled: false,
-  nightModePreference: 'AUTO',
-  autoNightLuxThreshold: 25
+  nightModePreference: 'AUTO'
 };
 
 /**
@@ -85,7 +83,9 @@ function getSavedSettings(): DashcamSettings {
   try {
     const saved = localStorage.getItem(SETTINGS_KEY);
     if (saved) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+      const parsed = JSON.parse(saved);
+      delete parsed.autoNightLuxThreshold;
+      return { ...DEFAULT_SETTINGS, ...parsed };
     }
   } catch (e) {
     console.warn('Could not read settings from storage', e);
@@ -151,23 +151,151 @@ export default function App() {
   const [batteryLevel, setBatteryLevel] = useState(94);
   const [isCharging, setIsCharging] = useState(true);
 
-  // Ambient Light Sensing & Automatic Night Mode State
-  const [ambientLight, setAmbientLight] = useState<AmbientLightData>(() => lightSensor.getAmbientData());
+  // Solar Sunrise/Sunset Automatic Day/Night Mode State (real coordinates only; never placeholder telemetry)
+  const [solarCoords, setSolarCoords] = useState<{ latitude: number; longitude: number } | null>(() => {
+    const saved = getSavedSettings();
+    if (
+      typeof saved.solarLastLatitude === 'number' &&
+      Number.isFinite(saved.solarLastLatitude) &&
+      typeof saved.solarLastLongitude === 'number' &&
+      Number.isFinite(saved.solarLastLongitude)
+    ) {
+      return { latitude: saved.solarLastLatitude, longitude: saved.solarLastLongitude };
+    }
+    return null;
+  });
 
+  const [locationPermissionStatus, setLocationPermissionStatus] = useState<
+    'granted' | 'prompt' | 'denied' | 'unavailable'
+  >(() => (typeof navigator !== 'undefined' && 'geolocation' in navigator ? 'prompt' : 'unavailable'));
+
+  const [clockTick, setClockTick] = useState(0);
+  const solarCoordsRef = useRef<{ latitude: number; longitude: number } | null>(solarCoords);
+  solarCoordsRef.current = solarCoords;
+
+  const requestLocationForSolar = useCallback(() => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationPermissionStatus('unavailable');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setLocationPermissionStatus('granted');
+        if (!hasMovedMeaningfully(solarCoordsRef.current, latitude, longitude)) {
+          return;
+        }
+        const nextCoords = { latitude, longitude };
+        solarCoordsRef.current = nextCoords;
+        setSolarCoords(nextCoords);
+        setSettings((prevSettings) => ({
+          ...prevSettings,
+          solarLastLatitude: latitude,
+          solarLastLongitude: longitude
+        }));
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationPermissionStatus('denied');
+        }
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 10000,
+        maximumAge: 15 * 60 * 1000
+      }
+    );
+  }, []);
+
+  // Track browser geolocation permission state and fetch one-shot coordinates only if already granted
   useEffect(() => {
-    lightSensor.setThresholdLux(settings.autoNightLuxThreshold || 25);
-    const unsubscribe = lightSensor.subscribe((data) => {
-      setAmbientLight(data);
-    });
-    return unsubscribe;
-  }, [settings.autoNightLuxThreshold]);
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationPermissionStatus('unavailable');
+      return;
+    }
 
-  // Compute effective night mode active state based on preference ('AUTO' | 'ALWAYS_ON' | 'ALWAYS_OFF')
-  const isNightModeEffective = settings.nightModePreference === 'ALWAYS_ON'
-    ? true
-    : settings.nightModePreference === 'ALWAYS_OFF'
-      ? false
-      : ambientLight.isLowLight;
+    let isCancelled = false;
+    let permissionStatusObj: PermissionStatus | null = null;
+
+    const handlePermissionChange = () => {
+      if (!permissionStatusObj || isCancelled) return;
+      const state = permissionStatusObj.state;
+      if (state === 'granted' || state === 'prompt' || state === 'denied') {
+        setLocationPermissionStatus(state);
+        if (state === 'granted' && solarCoordsRef.current === null) {
+          requestLocationForSolar();
+        }
+      }
+    };
+
+    if ('permissions' in navigator && typeof navigator.permissions.query === 'function') {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .then((status) => {
+          if (isCancelled) return;
+          permissionStatusObj = status;
+          if (status.state === 'granted' || status.state === 'prompt' || status.state === 'denied') {
+            setLocationPermissionStatus(status.state);
+            if (status.state === 'granted' && solarCoordsRef.current === null) {
+              requestLocationForSolar();
+            }
+          }
+          status.addEventListener('change', handlePermissionChange);
+        })
+        .catch(() => {
+          // Permissions API not supported for geolocation in this browser
+        });
+    }
+
+    return () => {
+      isCancelled = true;
+      if (permissionStatusObj) {
+        permissionStatusObj.removeEventListener('change', handlePermissionChange);
+      }
+    };
+  }, [requestLocationForSolar]);
+
+  // Evaluate effective Day/Night state from sunrise/sunset (or local 06:00/18:00 fallback until first coord arrives)
+  const dayNightState = useMemo(
+    () =>
+      evaluateDayNightState({
+        preference: settings.nightModePreference || 'AUTO',
+        coords: solarCoords,
+        permissionStatus: locationPermissionStatus
+      }),
+    [settings.nightModePreference, solarCoords, locationPermissionStatus, clockTick]
+  );
+
+  const isNightModeEffective = dayNightState.isNightMode;
+
+  // Schedule a single transition timer at the next sunrise/sunset or local midnight (capped at 6 hours)
+  useEffect(() => {
+    const MAX_TIMEOUT_MS = 6 * 60 * 60 * 1000;
+    const MIN_TIMEOUT_MS = 5000;
+
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    if (settings.nightModePreference === 'AUTO' && dayNightState.nextTransitionMillis !== null) {
+      const rawDelay = dayNightState.nextTransitionMillis - Date.now() + 1000;
+      const delay = Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, rawDelay));
+      timeoutId = setTimeout(() => {
+        setClockTick((tick) => tick + 1);
+      }, delay);
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setClockTick((tick) => tick + 1);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      if (timeoutId !== null) clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [settings.nightModePreference, dayNightState.nextTransitionMillis]);
 
   // Read real browser Battery API if supported on device
   useEffect(() => {
@@ -566,11 +694,6 @@ export default function App() {
     }
   };
 
-  // Periodically evaluate solar twilight using vehicle GPS coordinates
-  useEffect(() => {
-    lightSensor.evaluateSolarTime(telemetry.latitude, telemetry.longitude);
-  }, [telemetry.latitude, telemetry.longitude]);
-
   // Synchronize effective night mode state into settings
   useEffect(() => {
     if (settings.nightModeEnabled !== isNightModeEffective) {
@@ -591,11 +714,16 @@ export default function App() {
         nextPref = 'AUTO';
       }
 
-      const nextNight = nextPref === 'ALWAYS_ON'
-        ? true
-        : nextPref === 'ALWAYS_OFF'
-          ? false
-          : ambientLight.isLowLight;
+      const nextNight =
+        nextPref === 'ALWAYS_ON'
+          ? true
+          : nextPref === 'ALWAYS_OFF'
+            ? false
+            : evaluateDayNightState({
+                preference: 'AUTO',
+                coords: solarCoords,
+                permissionStatus: locationPermissionStatus
+              }).isNightMode;
 
       return {
         ...prev,
@@ -684,7 +812,7 @@ export default function App() {
           isCharging={isCharging}
           nightModeEnabled={isNightModeEffective}
           nightModePreference={settings.nightModePreference || 'AUTO'}
-          ambientLight={ambientLight}
+          dayNightState={dayNightState}
           onToggleNightMode={handleToggleNightMode}
           onToggleDriveSide={handleToggleDriveSide}
           onToggleTrafficSide={handleToggleTrafficSide}
@@ -735,8 +863,8 @@ export default function App() {
             isOpen={showSettings}
             onClose={() => setShowSettings(false)}
             settings={settings}
-            ambientLight={ambientLight}
-            onSimulateLux={(lux) => lightSensor.simulateLux(lux)}
+            dayNightState={dayNightState}
+            onRequestLocationAccess={requestLocationForSolar}
             entitlements={entitlements}
             onUpdateSettings={(newSettings) => setSettings(prev => ({ ...prev, ...newSettings }))}
             onTriggerPaywall={() => setShowPaywall(true)}

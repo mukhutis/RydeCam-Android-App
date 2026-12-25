@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.recording.DashcamRecordingService
 import com.rydecam.app.ui.dialogs.PaywallDialog
 import com.rydecam.app.ui.screens.LibraryScreen
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
         refreshPermissionStates()
+        RydeCamApplication.instance.dayNightModeController.refreshPermissionAndCachedLocation()
         if (hasLocationPermission) {
             recordingService?.gpsSpeedProvider?.startTracking()
         }
@@ -79,7 +82,8 @@ class MainActivity : ComponentActivity() {
         bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
 
         setContent {
-            RydeCamTheme {
+            val dayNightState by RydeCamApplication.instance.dayNightModeController.state.collectAsState()
+            RydeCamTheme(isNightMode = dayNightState.isNightMode) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -98,6 +102,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionStates()
+        RydeCamApplication.instance.dayNightModeController.refreshPermissionAndCachedLocation()
         if (hasLocationPermission) {
             recordingService?.gpsSpeedProvider?.startTracking()
         }
@@ -200,7 +205,8 @@ fun AppNavigation(
             Screen.MAIN -> Unit
             Screen.SETTINGS -> SettingsScreen(
                 onNavigateBack = { currentScreen = Screen.MAIN },
-                onTriggerPaywall = { showPaywall = true }
+                onTriggerPaywall = { showPaywall = true },
+                onRequestLocationPermission = onRequestPermissions
             )
             Screen.LIBRARY -> LibraryScreen(
                 onNavigateBack = { currentScreen = Screen.MAIN }

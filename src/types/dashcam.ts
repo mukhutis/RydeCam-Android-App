@@ -101,36 +101,51 @@ export interface DashcamSettings {
   speedLimitBeepEnabled: boolean;
   /** Overspeed threshold tolerance in speed units before triggering audible alert (e.g. 5 km/h or mph) */
   speedLimitTolerance: number;
-  /** Lowers UI brightness and shifts palette to high-contrast amber/red tones to preserve night vision and eliminate driver glare */
+  /** Effective Day/Night mode flag derived from sunrise/sunset or manual override */
   nightModeEnabled: boolean;
-  /** Ambient light automatic switching policy ('AUTO' | 'ALWAYS_ON' | 'ALWAYS_OFF') */
+  /** Day/Night switching policy ('AUTO' | 'ALWAYS_ON' | 'ALWAYS_OFF') */
   nightModePreference: NightModePreference;
-  /** Illuminance threshold in lux to trigger automatic night mode (standard: 25 lux) */
-  autoNightLuxThreshold: number;
+  /** Optional cached geographic latitude for instant sunrise/sunset calculation on reload */
+  solarLastLatitude?: number;
+  /** Optional cached geographic longitude for instant sunrise/sunset calculation on reload */
+  solarLastLongitude?: number;
 }
 
 /**
- * Operating mode policy for cockpit display luminance and night mode palette.
- * - `AUTO`: Automatically switches based on ambient light sensor, camera optical luminance, or solar ephemeris.
- * - `ALWAYS_ON`: Forced high-contrast amber/red anti-glare mode.
- * - `ALWAYS_OFF`: Forced standard daylight mode.
+ * Operating mode policy for cockpit Day/Night display theme.
+ * - `AUTO`: Automatically switches at sunrise (Day) and sunset (Night) using device location, local date, and timezone.
+ * - `ALWAYS_ON`: Forced high-contrast amber/red anti-glare Night Mode.
+ * - `ALWAYS_OFF`: Forced standard Day Mode.
  */
 export type NightModePreference = 'AUTO' | 'ALWAYS_ON' | 'ALWAYS_OFF';
 
+export type SolarCycleStatus = 'NORMAL' | 'POLAR_DAY' | 'POLAR_NIGHT' | 'FALLBACK_SCHEDULE';
+
+export type DayNightBasis =
+  | 'SOLAR_LOCATION'
+  | 'FALLBACK_NO_PERMISSION'
+  | 'FALLBACK_NO_LOCATION'
+  | 'MANUAL_DAY'
+  | 'MANUAL_NIGHT';
+
 /**
- * Ambient illuminance telemetry and light sensor diagnostic snapshot.
+ * Effective sunrise/sunset-driven Day/Night state used across HUD and Settings UI.
  */
-export interface AmbientLightData {
-  /** Measured or estimated ambient illuminance in lux (0 - 1000+) */
-  lux: number;
-  /** Active sensing source */
-  source: 'HARDWARE_SENSOR' | 'CAMERA_OPTICAL' | 'SOLAR_TIME' | 'SIMULATED';
-  /** True if ambient light is currently below the low-light threshold */
-  isLowLight: boolean;
-  /** Active switching threshold in lux */
-  thresholdLux: number;
-  /** Timestamp of the last sensor reading in milliseconds */
-  timestampMillis: number;
+export interface SolarDayNightState {
+  preference: NightModePreference;
+  isNightMode: boolean;
+  basis: DayNightBasis;
+  hasLocationPermission: boolean;
+  hasLocationCoordinates: boolean;
+  localDate: string;
+  zoneId: string;
+  sunriseMillis: number | null;
+  sunsetMillis: number | null;
+  sunriseFormatted: string | null;
+  sunsetFormatted: string | null;
+  solarStatus: SolarCycleStatus;
+  nextTransitionMillis: number | null;
+  isUsingFallbackSchedule: boolean;
 }
 
 /**

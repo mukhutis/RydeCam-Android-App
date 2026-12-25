@@ -1,10 +1,5 @@
 package com.rydecam.app.ui.screens
 
-import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -38,7 +32,6 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
@@ -49,8 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -73,16 +63,17 @@ import androidx.compose.ui.unit.sp
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.audio.SpeedAlertPlayer
 import com.rydecam.app.settings.UserPreferences
+import com.rydecam.app.theme.DayNightBasis
+import com.rydecam.app.theme.DayNightModeController
+import com.rydecam.app.theme.SolarCycleStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 // Colors matched directly to the Node/Web SettingsModal Tailwind palette
 private val PanelBg = Color(0xFF171717) // neutral-900
 private val PanelBorder = Color(0xCC404040) // neutral-700/80
 private val HeaderBg = Color(0xB30A0A0A) // neutral-950/70
 private val CardBg = Color(0x990A0A0A) // neutral-950/60
-private val CardInnerBg = Color(0xE6171717) // neutral-900/90
 private val NeutralBorder = Color(0xFF262626) // neutral-800
 private val NeutralButtonBg = Color(0xFF262626) // neutral-800
 private val NeutralText = Color(0xFFD4D4D4) // neutral-300
@@ -93,7 +84,6 @@ private val Cyan400 = Color(0xFF22D3EE)
 private val Cyan500 = Color(0xFF06B6D4)
 private val Cyan300 = Color(0xFF67E8F9)
 private val Cyan950 = Color(0x99083344)
-private val Cyan600 = Color(0xFF0891B2)
 
 private val Emerald400 = Color(0xFF34D399)
 private val Emerald500 = Color(0xFF10B981)
@@ -107,79 +97,19 @@ private val Amber300 = Color(0xFFFCD34D)
 private val Amber200 = Color(0xFFFDE68A)
 private val Amber950 = Color(0x66451A03)
 private val Amber950Strong = Color(0xB3451A03)
-private val Amber900Border = Color(0x9978350F)
 private val Amber600 = Color(0xFFD97706)
-
-private val Red400 = Color(0xFFF87171)
-private val Red200 = Color(0xFFFECACA)
-private val Red950 = Color(0xCC450A0A)
-private val Red800 = Color(0xFF991B1B)
-
-private val Purple300 = Color(0xFFD8B4FE)
-private val Purple950 = Color(0xFF3B0764)
-private val Purple800 = Color(0xFF6B21A8)
-
-private val Blue300 = Color(0xFF93C5FD)
-private val Blue950 = Color(0xFF172554)
-private val Blue800 = Color(0xFF1E40AF)
 
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
-    onTriggerPaywall: () -> Unit
+    onTriggerPaywall: () -> Unit,
+    onRequestLocationPermission: () -> Unit = {}
 ) {
     val app = RydeCamApplication.instance
-    val context = LocalContext.current
     val prefs by app.preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val dayNightState by app.dayNightModeController.state.collectAsState()
     val entitlements by app.billingRepository.entitlements.collectAsState()
     val scope = rememberCoroutineScope()
-
-    // Live hardware ambient light sensor (falls back smoothly to simulated or default reading)
-    var hardwareLux by remember { mutableStateOf<Float?>(null) }
-    var simulatedLux by remember { mutableStateOf<Float?>(null) }
-    val activeLux = simulatedLux ?: hardwareLux ?: 120f
-    val luxSource = when {
-        simulatedLux != null -> "SIMULATED"
-        hardwareLux != null -> "HARDWARE_SENSOR"
-        else -> "CAMERA_OPTICAL"
-    }
-
-    DisposableEffect(context) {
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val lightSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
-        val listener = if (sensorManager != null && lightSensor != null) {
-            object : SensorEventListener {
-                override fun onSensorChanged(event: SensorEvent?) {
-                    val value = event?.values?.firstOrNull() ?: return
-                    hardwareLux = value
-                }
-
-                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-            }.also { l ->
-                sensorManager.registerListener(l, lightSensor, SensorManager.SENSOR_DELAY_NORMAL)
-            }
-        } else {
-            null
-        }
-        onDispose {
-            if (listener != null) {
-                try {
-                    sensorManager?.unregisterListener(listener)
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    // Keep AUTO night mode synchronized with live/simulated lux reading
-    LaunchedEffect(activeLux, prefs.nightModePreference, prefs.autoNightLuxThreshold) {
-        if (prefs.nightModePreference == "AUTO") {
-            val shouldBeNight = activeLux <= prefs.autoNightLuxThreshold.toFloat()
-            if (shouldBeNight != prefs.nightModeEnabled) {
-                app.preferencesRepository.updateNightMode("AUTO", shouldBeNight)
-            }
-        }
-    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -306,7 +236,7 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Storage,
-                                title = "1. Storage Quota (FIFO Auto-Deletion)"
+                                title = "Storage Quota (FIFO Auto-Deletion)"
                             )
                             Text(
                                 text = "When logical quota is reached, the oldest eligible unprotected recordings are deleted first. Protected incident clips are never deleted.",
@@ -366,11 +296,11 @@ fun SettingsScreen(
                             }
                         }
 
-                        // SECTION 2: VIDEO RESOLUTION & DUAL CAMERA
+                        // SECTION: VIDEO RESOLUTION
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Videocam,
-                                title = "2. Video Resolution & Dual Camera"
+                                title = "Video Resolution"
                             )
 
                             Column(
@@ -465,9 +395,23 @@ fun SettingsScreen(
                                         accentColor = Amber400
                                     )
                                 }
+                            }
+                        }
 
-                                HorizontalDivider(color = NeutralBorder.copy(alpha = 0.8f))
+                        // SECTION: DUAL CAMERA CONFIGURATION
+                        Column {
+                            SettingsSectionHeader(
+                                icon = Icons.Default.CameraAlt,
+                                title = "Dual Camera configuration"
+                            )
 
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(CardBg)
+                                    .border(1.dp, NeutralBorder, RoundedCornerShape(12.dp))
+                            ) {
                                 // Dual Cabin / Front Camera
                                 Row(
                                     modifier = Modifier
@@ -516,7 +460,7 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Shield,
-                                title = "3. G-Sensor Collision Detection & Rolling 60s Buffer"
+                                title = "G-Sensor Collision Detection & Rolling 60s Buffer"
                             )
                             Text(
                                 text = "Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.",
@@ -759,7 +703,7 @@ fun SettingsScreen(
                                         )
                                     }
                                     Text(
-                                        text = "Adapts highway animations, oncoming headlights vs tail lights, roadside TSR speed signs, and route guidance.",
+                                        text = "Adapt roadside TSR speed signs and route guidance.",
                                         color = NeutralMuted,
                                         fontSize = 11.sp
                                     )
@@ -810,7 +754,7 @@ fun SettingsScreen(
                                 Box(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                     SettingsSectionHeader(
                                         icon = Icons.Default.Visibility,
-                                        title = "5. Traffic Sign Recognition (TSR) & Speed Limit Alerts",
+                                        title = "Traffic Sign Recognition (TSR) & Speed Limit Alerts",
                                         bottomPadding = 0
                                     )
                                 }
@@ -924,11 +868,13 @@ fun SettingsScreen(
                             }
                         }
 
-                        // SECTION 6: AMBIENT LIGHT DETECTION & NIGHT MODE
-                        val isNight = prefs.nightModeEnabled
-                        val nightModeBadgeText = when (prefs.nightModePreference) {
-                            "AUTO" -> "AUTO (${if (isNight) "NIGHT" else "DAY"})"
-                            else -> if (isNight) "ALWAYS NIGHT" else "ALWAYS DAY"
+                        // SECTION: DAY / NIGHT MODE (SUNRISE & SUNSET ONLY)
+                        val isNight = dayNightState.isNightMode
+                        val selectedMode = dayNightState.preference
+                        val nightModeBadgeText = when (selectedMode) {
+                            DayNightModeController.MODE_AUTO -> "AUTO (${if (isNight) "NIGHT" else "DAY"})"
+                            DayNightModeController.MODE_ALWAYS_NIGHT -> "ALWAYS NIGHT"
+                            else -> "ALWAYS DAY"
                         }
                         val nightAccent = if (isNight) Amber400 else Cyan400
 
@@ -951,36 +897,36 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     SettingsSectionHeader(
-                                        icon = Icons.Default.DarkMode,
-                                        title = "6. Ambient Light Detection & Night Mode",
+                                        icon = if (isNight) Icons.Default.DarkMode else Icons.Default.LightMode,
+                                        title = "Day / Night Mode",
                                         accentColor = nightAccent,
                                         bottomPadding = 0,
                                         modifier = Modifier.weight(1f)
                                     )
                                     NightModeStatusChip(
                                         text = nightModeBadgeText,
-                                        isAuto = prefs.nightModePreference == "AUTO",
+                                        isAuto = selectedMode == DayNightModeController.MODE_AUTO,
                                         isNight = isNight
                                     )
                                 }
                             } else {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SettingsSectionHeader(
-                                        icon = Icons.Default.DarkMode,
-                                        title = "6. Ambient Light Detection & Night Mode",
+                                        icon = if (isNight) Icons.Default.DarkMode else Icons.Default.LightMode,
+                                        title = "Day / Night Mode",
                                         accentColor = nightAccent,
                                         bottomPadding = 0
                                     )
                                     NightModeStatusChip(
                                         text = nightModeBadgeText,
-                                        isAuto = prefs.nightModePreference == "AUTO",
+                                        isAuto = selectedMode == DayNightModeController.MODE_AUTO,
                                         isNight = isNight
                                     )
                                 }
                             }
 
                             Text(
-                                text = "RydeCam automatically senses ambient lighting using hardware light sensors, camera optical luminance analysis, and solar twilight coordinates to eliminate windshield glare at night and maximize daytime visibility.",
+                                text = "Automatically switches to Day Mode at sunrise and Night Mode at sunset using your geographic location, local date, and timezone. Switching themes never interrupts recording, camera preview, or GPS tracking.",
                                 color = NeutralMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -988,15 +934,33 @@ fun SettingsScreen(
 
                             // 3-Way Mode Selector
                             val modes = listOf(
-                                NightModeOption("AUTO", "Auto Detect", "Sensor & Camera", Icons.Default.LightMode, Amber400),
-                                NightModeOption("ALWAYS_OFF", "Always Day", "High Brightness", Icons.Default.LightMode, Cyan400),
-                                NightModeOption("ALWAYS_ON", "Always Night", "Anti-Glare Amber", Icons.Default.DarkMode, Amber400)
+                                NightModeOption(
+                                    DayNightModeController.MODE_AUTO,
+                                    "Automatic",
+                                    "Sunrise to sunset",
+                                    Icons.Default.LightMode,
+                                    Amber400
+                                ),
+                                NightModeOption(
+                                    DayNightModeController.MODE_ALWAYS_DAY,
+                                    "Always Day",
+                                    "High brightness",
+                                    Icons.Default.LightMode,
+                                    Cyan400
+                                ),
+                                NightModeOption(
+                                    DayNightModeController.MODE_ALWAYS_NIGHT,
+                                    "Always Night",
+                                    "Anti-glare amber",
+                                    Icons.Default.DarkMode,
+                                    Amber400
+                                )
                             )
                             ResponsiveThreeColumnGrid(
                                 isMultiColumn = isMedium,
                                 items = modes
                             ) { opt, mod ->
-                                val selected = prefs.nightModePreference == opt.id
+                                val selected = selectedMode == opt.id
                                 Column(
                                     modifier = mod
                                         .clip(RoundedCornerShape(10.dp))
@@ -1017,12 +981,9 @@ fun SettingsScreen(
                                             RoundedCornerShape(10.dp)
                                         )
                                         .clickable {
-                                            val nextEnabled = when (opt.id) {
-                                                "ALWAYS_ON" -> true
-                                                "ALWAYS_OFF" -> false
-                                                else -> activeLux <= prefs.autoNightLuxThreshold.toFloat()
+                                            scope.launch {
+                                                app.dayNightModeController.setMode(opt.id)
                                             }
-                                            scope.launch { app.preferencesRepository.updateNightMode(opt.id, nextEnabled) }
                                         }
                                         .padding(10.dp)
                                 ) {
@@ -1068,271 +1029,91 @@ fun SettingsScreen(
                                 }
                             }
 
-                            // Live Illuminance Diagnostic Gauge & Simulator
+                            // Solar Schedule Summary / Location Permission Fallback
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isNight) Color.Black.copy(alpha = 0.7f) else CardInnerBg)
-                                    .border(
-                                        1.dp,
-                                        if (isNight) Amber900Border else NeutralBorder,
-                                        RoundedCornerShape(10.dp)
-                                    )
+                                    .background(PanelBg.copy(alpha = 0.85f))
+                                    .border(1.dp, NeutralBorder, RoundedCornerShape(10.dp))
                                     .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val sourceColors = when (luxSource) {
-                                    "SIMULATED" -> Triple(Purple950, Purple300, Purple800)
-                                    "HARDWARE_SENSOR" -> Triple(Emerald950, Emerald300, EmeraldBorder)
-                                    "CAMERA_OPTICAL" -> Triple(Cyan950, Cyan300, Cyan600)
-                                    else -> Triple(Blue950, Blue300, Blue800)
-                                }
-
-                                if (isMedium) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = "LIVE ILLUMINANCE SENSOR:",
-                                                color = NeutralText,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            SmallBadge(
-                                                text = luxSource,
-                                                bgColor = sourceColors.first,
-                                                textColor = sourceColors.second,
-                                                borderColor = sourceColors.third,
-                                                mono = true
-                                            )
-                                        }
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = "${activeLux.roundToInt()} LUX",
-                                                color = if (isNight) Amber300 else Cyan300,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "(Threshold: ${prefs.autoNightLuxThreshold} lx)",
-                                                color = NeutralDim,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 10.sp
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(
-                                                text = "LIVE ILLUMINANCE SENSOR",
-                                                color = NeutralText,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "${activeLux.roundToInt()} LUX",
-                                                color = if (isNight) Amber300 else Cyan300,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            SmallBadge(
-                                                text = luxSource,
-                                                bgColor = sourceColors.first,
-                                                textColor = sourceColors.second,
-                                                borderColor = sourceColors.third,
-                                                mono = true
-                                            )
-                                            Text(
-                                                text = "(Threshold: ${prefs.autoNightLuxThreshold} lx)",
-                                                color = NeutralDim,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 10.sp
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Lux Progress Bar with Threshold Marker
-                                BoxWithConstraints(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(10.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(NeutralButtonBg)
-                                ) {
-                                    val barFraction = (activeLux / 100f).coerceIn(0.03f, 1f)
-                                    val thresholdFraction = (prefs.autoNightLuxThreshold / 100f).coerceIn(0f, 1f)
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(barFraction)
-                                            .fillMaxHeight()
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    colors = if (isNight) {
-                                                        listOf(Amber600, Amber400)
-                                                    } else {
-                                                        listOf(Cyan600, Cyan400)
-                                                    }
-                                                )
-                                            )
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .offset(x = maxWidth * thresholdFraction)
-                                            .width(2.dp)
-                                            .fillMaxHeight()
-                                            .background(Red400)
-                                    )
+                                val scheduleText = when (dayNightState.solarStatus) {
+                                    SolarCycleStatus.POLAR_DAY -> "Midnight sun — Day Mode all day (${dayNightState.zoneId})"
+                                    SolarCycleStatus.POLAR_NIGHT -> "Polar night — Night Mode all day (${dayNightState.zoneId})"
+                                    SolarCycleStatus.NORMAL -> "Sunrise ${dayNightState.sunriseFormatted ?: "--"}  ·  Sunset ${dayNightState.sunsetFormatted ?: "--"}  (${dayNightState.zoneId})"
+                                    SolarCycleStatus.FALLBACK_SCHEDULE -> "Fallback schedule: 06:00 / 18:00  (${dayNightState.zoneId})"
                                 }
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("0 lx (Pitch Dark)", color = NeutralDim, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                                    Text("▲ Cutoff (${prefs.autoNightLuxThreshold} lx)", color = Red400, fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    Text("100+ lx (Daylight)", color = NeutralDim, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                                    Text(
+                                        text = scheduleText,
+                                        color = if (dayNightState.isUsingFallbackSchedule) Amber300 else NeutralText,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
 
-                                HorizontalDivider(color = NeutralBorder.copy(alpha = 0.8f))
-
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = "Night Mode Light Sensitivity Cutoff:",
-                                        color = NeutralText,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    val thresholds = listOf(
-                                        Triple(15, "15 Lux", "Dark night / Unlit tunnel"),
-                                        Triple(25, "25 Lux", "Standard dusk / Light tunnel"),
-                                        Triple(45, "45 Lux", "Overcast / Early twilight")
-                                    )
-                                    ResponsiveThreeColumnGrid(
-                                        isMultiColumn = isMedium,
-                                        items = thresholds
-                                    ) { (luxVal, label, desc), mod ->
-                                        val selected = prefs.autoNightLuxThreshold == luxVal
-                                        Column(
-                                            modifier = mod
+                                when (dayNightState.basis) {
+                                    DayNightBasis.FALLBACK_NO_PERMISSION -> {
+                                        Text(
+                                            text = "Location permission is unavailable, so Automatic mode uses the local 06:00–18:00 fallback schedule.",
+                                            color = NeutralMuted,
+                                            fontSize = 11.sp,
+                                            lineHeight = 15.sp
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 4.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(if (selected) Cyan500.copy(alpha = 0.2f) else PanelBg)
-                                                .border(
-                                                    1.dp,
-                                                    if (selected) Cyan500 else NeutralBorder,
-                                                    RoundedCornerShape(8.dp)
-                                                )
-                                                .clickable {
-                                                    scope.launch { app.preferencesRepository.updateAutoNightLuxThreshold(luxVal) }
-                                                }
-                                                .padding(8.dp)
+                                                .background(Cyan950)
+                                                .border(1.dp, Cyan400, RoundedCornerShape(8.dp))
+                                                .clickable(onClick = onRequestLocationPermission)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
                                             Text(
-                                                text = label,
-                                                color = if (selected) Cyan300 else NeutralMuted,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
+                                                text = "Enable Location Access",
+                                                color = Cyan300,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = desc,
-                                                color = NeutralDim,
-                                                fontSize = 9.sp
                                             )
                                         }
                                     }
-                                }
-
-                                HorizontalDivider(color = NeutralBorder.copy(alpha = 0.8f))
-
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = "Light Simulator Test:",
-                                        color = NeutralMuted,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp
-                                    )
-                                    if (isMedium) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            SimulatorChip(
-                                                label = "Tunnel (8 Lux)",
-                                                bgColor = NeutralButtonBg,
-                                                textColor = Amber300,
-                                                borderColor = PanelBorder,
-                                                onClick = { simulatedLux = 8f }
-                                            )
-                                            SimulatorChip(
-                                                label = "Sunlight (450 Lux)",
-                                                bgColor = NeutralButtonBg,
-                                                textColor = Cyan300,
-                                                borderColor = PanelBorder,
-                                                onClick = { simulatedLux = 450f }
-                                            )
-                                            if (simulatedLux != null) {
-                                                SimulatorChip(
-                                                    label = "Reset Sensor",
-                                                    bgColor = Red950,
-                                                    textColor = Red200,
-                                                    borderColor = Red800,
-                                                    icon = Icons.Default.Refresh,
-                                                    onClick = { simulatedLux = null }
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                SimulatorChip(
-                                                    label = "Tunnel (8 Lux)",
-                                                    bgColor = NeutralButtonBg,
-                                                    textColor = Amber300,
-                                                    borderColor = PanelBorder,
-                                                    onClick = { simulatedLux = 8f }
-                                                )
-                                                SimulatorChip(
-                                                    label = "Sunlight (450 Lux)",
-                                                    bgColor = NeutralButtonBg,
-                                                    textColor = Cyan300,
-                                                    borderColor = PanelBorder,
-                                                    onClick = { simulatedLux = 450f }
-                                                )
-                                            }
-                                            if (simulatedLux != null) {
-                                                SimulatorChip(
-                                                    label = "Reset Sensor",
-                                                    bgColor = Red950,
-                                                    textColor = Red200,
-                                                    borderColor = Red800,
-                                                    icon = Icons.Default.Refresh,
-                                                    onClick = { simulatedLux = null }
-                                                )
-                                            }
-                                        }
+                                    DayNightBasis.FALLBACK_NO_LOCATION -> {
+                                        Text(
+                                            text = "Waiting for a location fix. Using 06:00–18:00 fallback until coordinates are available.",
+                                            color = NeutralMuted,
+                                            fontSize = 11.sp,
+                                            lineHeight = 15.sp
+                                        )
+                                    }
+                                    DayNightBasis.SOLAR_LOCATION -> {
+                                        Text(
+                                            text = "Calculated locally for ${dayNightState.localDate} using your device location and timezone.",
+                                            color = NeutralDim,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    DayNightBasis.MANUAL_DAY -> {
+                                        Text(
+                                            text = "Manual override active — Day Mode locked until switched back to Automatic.",
+                                            color = NeutralDim,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    DayNightBasis.MANUAL_NIGHT -> {
+                                        Text(
+                                            text = "Manual override active — Night Mode locked until switched back to Automatic.",
+                                            color = NeutralDim,
+                                            fontSize = 11.sp
+                                        )
                                     }
                                 }
                             }
@@ -1359,7 +1140,7 @@ fun SettingsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "7. Record Cabin Audio",
+                                        text = "Record Cabin Audio",
                                         color = Color.White,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
@@ -1894,43 +1675,6 @@ private fun NightModeStatusChip(
         borderColor = border,
         mono = true
     )
-}
-
-@Composable
-private fun SimulatorChip(
-    label: String,
-    bgColor: Color,
-    textColor: Color,
-    borderColor: Color,
-    icon: ImageVector? = null,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(11.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        Text(
-            text = label,
-            color = textColor,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
 }
 
 @Composable

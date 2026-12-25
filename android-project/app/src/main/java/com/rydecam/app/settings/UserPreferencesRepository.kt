@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -38,7 +39,8 @@ class UserPreferencesRepository(private val context: Context) {
         val SPEED_LIMIT_TOLERANCE = intPreferencesKey("speed_limit_tolerance")
         val NIGHT_MODE_PREFERENCE = stringPreferencesKey("night_mode_preference")
         val NIGHT_MODE_ENABLED = booleanPreferencesKey("night_mode_enabled")
-        val AUTO_NIGHT_LUX_THRESHOLD = intPreferencesKey("auto_night_lux_threshold")
+        val SOLAR_LAST_LATITUDE = doublePreferencesKey("solar_last_latitude")
+        val SOLAR_LAST_LONGITUDE = doublePreferencesKey("solar_last_longitude")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { preferences ->
@@ -64,7 +66,8 @@ class UserPreferencesRepository(private val context: Context) {
             speedLimitTolerance = preferences[PreferencesKeys.SPEED_LIMIT_TOLERANCE] ?: 5,
             nightModePreference = preferences[PreferencesKeys.NIGHT_MODE_PREFERENCE] ?: "AUTO",
             nightModeEnabled = preferences[PreferencesKeys.NIGHT_MODE_ENABLED] ?: false,
-            autoNightLuxThreshold = preferences[PreferencesKeys.AUTO_NIGHT_LUX_THRESHOLD] ?: 25
+            solarLastLatitude = preferences[PreferencesKeys.SOLAR_LAST_LATITUDE],
+            solarLastLongitude = preferences[PreferencesKeys.SOLAR_LAST_LONGITUDE]
         )
     }
 
@@ -183,9 +186,10 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateAutoNightLuxThreshold(thresholdLux: Int) {
+    suspend fun updateSolarLastLocation(latitude: Double, longitude: Double) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.AUTO_NIGHT_LUX_THRESHOLD] = thresholdLux
+            preferences[PreferencesKeys.SOLAR_LAST_LATITUDE] = latitude
+            preferences[PreferencesKeys.SOLAR_LAST_LONGITUDE] = longitude
         }
     }
 }

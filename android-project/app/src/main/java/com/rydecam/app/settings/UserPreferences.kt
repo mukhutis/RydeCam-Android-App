@@ -22,5 +22,6 @@ data class UserPreferences(
     val speedLimitTolerance: Int = 5,
     val nightModePreference: String = "AUTO",
     val nightModeEnabled: Boolean = false,
-    val autoNightLuxThreshold: Int = 25
+    val solarLastLatitude: Double? = null,
+    val solarLastLongitude: Double? = null
 )

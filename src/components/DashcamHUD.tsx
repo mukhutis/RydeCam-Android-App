@@ -37,7 +37,7 @@ import {
   SpeedUnitOption,
   SpeedLimitSign,
   NightModePreference,
-  AmbientLightData,
+  SolarDayNightState,
   DriveSideOption,
   TrafficSideOption
 } from '../types/dashcam';
@@ -86,8 +86,8 @@ export interface DashcamHUDProps {
   driveSide?: DriveSideOption;
   /** Road traffic rule ('RIGHT' | 'LEFT') controlling road curb sign alignment */
   trafficSide?: TrafficSideOption;
-  /** Real-time ambient illuminance and sensor diagnostic status */
-  ambientLight?: AmbientLightData;
+  /** Effective sunrise/sunset solar Day/Night state */
+  dayNightState?: SolarDayNightState;
   /** Callback to toggle night mode directly from the cockpit HUD */
   onToggleNightMode?: () => void;
   /** Callback to toggle Left-Hand Drive (LHD) vs Right-Hand Drive (RHD) cockpit layout */
@@ -155,7 +155,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
   isCharging = true,
   nightModeEnabled = false,
   nightModePreference = 'AUTO',
-  ambientLight,
+  dayNightState,
   onToggleNightMode,
   onToggleDriveSide,
   onToggleTrafficSide,
@@ -323,7 +323,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               <span className="font-mono font-bold text-[10px]">{isLeftTraffic ? 'DRIVE L' : 'DRIVE R'}</span>
             </button>
 
-            {/* Quick Night Mode Anti-Glare & Auto Light Sensing Toggle */}
+            {/* Quick Day / Night Mode Toggle */}
             <button
               onClick={onToggleNightMode}
               className={`flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded border transition-colors cursor-pointer select-none whitespace-nowrap shrink-0 ${
@@ -333,10 +333,16 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               }`}
               title={
                 nightModePreference === 'AUTO'
-                  ? `Auto Light Sensing: ${Math.round(ambientLight?.lux ?? 0)} Lux (${nightModeEnabled ? 'Night' : 'Day'} Mode Active). Click to cycle: Auto -> Manual Night -> Manual Day.`
+                  ? dayNightState?.isUsingFallbackSchedule
+                    ? `Automatic (${nightModeEnabled ? 'Night' : 'Day'}): 06:00 / 18:00 fallback schedule (${dayNightState.zoneId}). Click to cycle: Auto -> Always Night -> Always Day.`
+                    : dayNightState?.solarStatus === 'POLAR_DAY'
+                      ? `Automatic (Day): Midnight sun (${dayNightState.zoneId}). Click to cycle.`
+                      : dayNightState?.solarStatus === 'POLAR_NIGHT'
+                        ? `Automatic (Night): Polar night (${dayNightState.zoneId}). Click to cycle.`
+                        : `Automatic (${nightModeEnabled ? 'Night' : 'Day'}): Sunrise ${dayNightState?.sunriseFormatted ?? '--:--'} · Sunset ${dayNightState?.sunsetFormatted ?? '--:--'} (${dayNightState?.zoneId ?? ''}). Click to cycle.`
                   : nightModeEnabled
-                  ? 'Manual Night Mode (Locked). Click to switch to Manual Day.'
-                  : 'Manual Day Mode (Locked). Click to switch to Auto Sensing.'
+                    ? 'Always Night Mode (Manual). Click to switch to Always Day.'
+                    : 'Always Day Mode (Manual). Click to switch to Automatic.'
               }
             >
               {nightModeEnabled ? (
@@ -346,8 +352,14 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               )}
               <span className="font-mono font-bold text-[10px] hidden sm:inline">
                 {nightModePreference === 'AUTO'
-                  ? `${nightModeEnabled ? 'AUTO NIGHT' : 'AUTO DAY'} • ${Math.round(ambientLight?.lux ?? 0)}LX`
-                  : nightModeEnabled ? 'NIGHT' : 'DAY'}
+                  ? dayNightState?.isUsingFallbackSchedule
+                    ? `${nightModeEnabled ? 'AUTO NIGHT' : 'AUTO DAY'} • 06/18`
+                    : nightModeEnabled
+                      ? 'AUTO NIGHT'
+                      : 'AUTO DAY'
+                  : nightModeEnabled
+                    ? 'NIGHT'
+                    : 'DAY'}
               </span>
             </button>
 
@@ -703,22 +715,28 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           </div>
 
           <div className="flex items-center gap-1 text-[11px] font-mono">
-            <Sun className={`w-3.5 h-3.5 ${ambientLight?.isLowLight ? (nightModeEnabled ? 'text-amber-400' : 'text-neutral-400') : (nightModeEnabled ? 'text-amber-300' : 'text-amber-400')}`} />
-            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>LIGHT:</span>
+            {nightModeEnabled ? (
+              <Moon className="w-3.5 h-3.5 text-amber-400" />
+            ) : (
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
+            )}
+            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>SOLAR:</span>
             <span
               className={`font-bold ${
                 nightModeEnabled ? 'text-amber-300' : 'text-cyan-300'
               }`}
             >
-              {Math.round(ambientLight?.lux ?? 0)} LX
+              {nightModeEnabled ? 'NIGHT' : 'DAY'}
             </span>
             {nightModePreference === 'AUTO' && (
               <span className={`text-[8px] font-bold px-1 py-0.2 rounded border ${
-                nightModeEnabled
-                  ? 'bg-amber-950/80 text-amber-300 border-amber-800/80'
-                  : 'bg-neutral-800 text-neutral-300 border-neutral-700'
+                dayNightState?.isUsingFallbackSchedule
+                  ? 'bg-amber-950/80 text-amber-300 border-amber-700/80'
+                  : nightModeEnabled
+                    ? 'bg-amber-950/80 text-amber-300 border-amber-800/80'
+                    : 'bg-neutral-800 text-neutral-300 border-neutral-700'
               }`}>
-                AUTO
+                {dayNightState?.isUsingFallbackSchedule ? 'FALLBACK' : 'AUTO'}
               </span>
             )}
           </div>

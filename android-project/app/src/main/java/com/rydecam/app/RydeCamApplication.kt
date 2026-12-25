@@ -11,6 +11,7 @@ import com.rydecam.app.recording.GpsTrackRecorder
 import com.rydecam.app.recording.VideoGpsBurnInProcessor
 import com.rydecam.app.settings.UserPreferencesRepository
 import com.rydecam.app.storage.StorageQuotaManager
+import com.rydecam.app.theme.DayNightModeController
 
 class RydeCamApplication : Application() {
 
@@ -29,6 +30,9 @@ class RydeCamApplication : Application() {
     val gpsTrackRecorder: GpsTrackRecorder = GpsTrackRecorder()
 
     lateinit var videoGpsBurnInProcessor: VideoGpsBurnInProcessor
+        private set
+
+    lateinit var dayNightModeController: DayNightModeController
         private set
 
     override fun onCreate() {
@@ -59,6 +63,13 @@ class RydeCamApplication : Application() {
         // Initialize Google Play Billing Repository
         billingRepository = BillingRepository(this)
         billingRepository.startConnection()
+
+        // Initialize sunrise/sunset-driven Day/Night mode controller (zero sensors, passive location)
+        dayNightModeController = DayNightModeController(
+            context = this,
+            preferencesRepository = preferencesRepository
+        )
+        dayNightModeController.start()
 
         createNotificationChannels()
     }
