@@ -4,6 +4,8 @@ import { DashcamHUD } from './components/DashcamHUD';
 import { webStorage } from './services/storageManager';
 import { soundAlert } from './services/soundAlertManager';
 import { evaluateDayNightState, hasMovedMeaningfully } from './services/solarDayNight';
+import { RYDECAM_CONFIG } from './config/rydecamConfig';
+import { strings, formatText } from './i18n';
 import {
   DashcamSettings,
   BillingEntitlements,
@@ -56,7 +58,6 @@ const DEFAULT_SETTINGS: DashcamSettings = {
   storageQuotaGb: 16,
   videoResolution: '1080p',
   frontCameraEnabled: false,
-  segmentLengthMinutes: 2,
   audioRecordingEnabled: false,
   gpsOverlayEnabled: true,
   speedUnit: 'KMH',
@@ -85,6 +86,7 @@ function getSavedSettings(): DashcamSettings {
     if (saved) {
       const parsed = JSON.parse(saved);
       delete parsed.autoNightLuxThreshold;
+      delete parsed.segmentLengthMinutes;
       return { ...DEFAULT_SETTINGS, ...parsed };
     }
   } catch (e) {
@@ -408,7 +410,7 @@ export default function App() {
     const curSettings = settingsRef.current;
     const curTelemetry = telemetryRef.current;
     const is4k = curSettings.videoResolution === '4K';
-    const duration = Math.max(1, Math.round(durationSec ?? curSettings.segmentLengthMinutes * 60));
+    const duration = Math.max(1, Math.round(durationSec ?? RYDECAM_CONFIG.segmentLengthMinutes * 60));
     const fileBytes = duration * (is4k ? 6_000_000 : 2_500_000);
     const distanceCoveredKm = parseFloat(((duration * curTelemetry.speedKmh) / 3600).toFixed(2));
 
@@ -438,7 +440,7 @@ export default function App() {
 
   // Adds a full test segment (used by Archive "Add Test Segment" button)
   const rotateSegment = useCallback(() => {
-    finalizeSegment(settingsRef.current.segmentLengthMinutes * 60);
+    finalizeSegment(RYDECAM_CONFIG.segmentLengthMinutes * 60);
   }, [finalizeSegment]);
 
   // Starts/stops recording matching Android's SegmentedRecorder behavior
@@ -464,7 +466,7 @@ export default function App() {
     const interval = setInterval(() => {
       setRecordingElapsedSec((prev) => prev + 1);
       const nextSegElapsed = currentSegmentElapsedRef.current + 1;
-      const segmentLimitSec = settingsRef.current.segmentLengthMinutes * 60;
+      const segmentLimitSec = RYDECAM_CONFIG.segmentLengthMinutes * 60;
 
       if (nextSegElapsed >= segmentLimitSec) {
         finalizeSegment(nextSegElapsed);
@@ -531,7 +533,7 @@ export default function App() {
 
       const threshold = settings.accidentSensitivity === 'LOW' ? 3.2 : settings.accidentSensitivity === 'HIGH' ? 1.5 : 2.4;
       if (totalG >= threshold) {
-        handleShockDetected(totalG, `Real Device G-Sensor Impact (${totalG.toFixed(1)}G)`);
+        handleShockDetected(totalG, formatText(strings.messages.realDeviceImpact, { g: totalG.toFixed(1) }));
       }
     };
 
@@ -549,7 +551,7 @@ export default function App() {
   const handleShockDetected = (gForce: number, label: string) => {
     const now = Date.now();
     setCurrentGForce(gForce);
-    setActiveIncidentMessage(`${label} — 60s Pre-Buffer & 30s Post-Buffer Locked!`);
+    setActiveIncidentMessage(formatText(strings.messages.incidentBufferLocked, { label }));
 
     // Lock all clips in preceding 60 seconds
     webStorage.handleIncidentTrigger(
@@ -575,7 +577,7 @@ export default function App() {
   // Manual incident lock trigger (Lock button on HUD)
   const handleTriggerManualLock = () => {
     const now = Date.now();
-    setActiveIncidentMessage('Manual Lock Triggered — Preceding 60s footage preserved!');
+    setActiveIncidentMessage(strings.messages.manualLockTriggered);
     webStorage.handleIncidentTrigger(
       now,
       'MANUAL',
@@ -650,8 +652,9 @@ export default function App() {
     });
 
     soundAlert.playSignDetectedChime();
-    const signLabel = isMph ? `${limitMph} m/hr` : `${limitKmh} km/hr`;
-    setTsrDetectionNotice(`TSR: Road Sign Detected (${signLabel})`);
+    const signLimit = isMph ? limitMph : limitKmh;
+    const signUnit = isMph ? strings.common.mph : strings.common.kmh;
+    setTsrDetectionNotice(formatText(strings.messages.tsrSignDetected, { limit: signLimit, unit: signUnit }));
     setTimeout(() => setTsrDetectionNotice(null), 3500);
   };
 
@@ -673,7 +676,7 @@ export default function App() {
         signType: 'STANDARD',
         source: 'MANUAL'
       });
-      setTsrDetectionNotice(`Speed Limit set to ${nextMph} m/hr`);
+      setTsrDetectionNotice(formatText(strings.messages.speedLimitSet, { limit: nextMph, unit: strings.common.mph }));
     } else {
       const curIdx = kmhCycle.indexOf(detectedSpeedLimit.limitKmh);
       const nextIdx = (curIdx + 1) % kmhCycle.length;
@@ -687,7 +690,7 @@ export default function App() {
         signType: 'STANDARD',
         source: 'MANUAL'
       });
-      setTsrDetectionNotice(`Speed Limit set to ${nextKmh} km/hr`);
+      setTsrDetectionNotice(formatText(strings.messages.speedLimitSet, { limit: nextKmh, unit: strings.common.kmh }));
     }
     soundAlert.playSignDetectedChime();
     setTimeout(() => setTsrDetectionNotice(null), 3000);

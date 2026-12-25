@@ -15,8 +15,10 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.camera.VideoResolution
+import com.rydecam.app.config.RydeCamConfig
 import com.rydecam.app.incident.GSensorIncidentDetector
 import com.rydecam.app.location.GpsSpeedProvider
 import com.rydecam.app.ui.MainActivity
@@ -132,7 +134,6 @@ class DashcamRecordingService : Service() {
         when (intent?.action) {
             ACTION_START_RECORDING -> {
                 val is4k = intent.getBooleanExtra(EXTRA_IS_4K, false)
-                val segmentMin = intent.getIntExtra(EXTRA_SEGMENT_MINUTES, 2)
                 val audio = intent.getBooleanExtra(EXTRA_AUDIO_ENABLED, false)
 
                 if (gpsSpeedProvider.hasLocationPermission()) {
@@ -143,7 +144,7 @@ class DashcamRecordingService : Service() {
 
                 serviceScope.launch {
                     val started = segmentedRecorder.startRecording(
-                        segmentMinutes = segmentMin,
+                        segmentMinutes = RydeCamConfig.SEGMENT_LENGTH_MINUTES,
                         resolution = if (is4k) VideoResolution.UHD_4K else VideoResolution.FHD_1080P,
                         audioEnabled = audio
                     )
@@ -180,7 +181,10 @@ class DashcamRecordingService : Service() {
     }
 
     private fun startForegroundNotification() {
-        val notification = buildNotification("RydeCam Recording Active", "Continuous road video in background")
+        val notification = buildNotification(
+            getString(R.string.service_notification_active_title),
+            getString(R.string.service_notification_active_content)
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val hasCamera = ContextCompat.checkSelfPermission(
                 this,
@@ -228,9 +232,9 @@ class DashcamRecordingService : Service() {
         val minutes = elapsed / 60
         val seconds = elapsed % 60
         val speedStr = gpsSpeedProvider.telemetry.value.getDisplaySpeed("KMH")
-        val content = String.format("REC %02d:%02d • Speed: %s km/h", minutes, seconds, speedStr)
+        val content = getString(R.string.service_notification_rec_content, minutes, seconds, speedStr)
 
-        val notification = buildNotification("RydeCam Dashcam", content)
+        val notification = buildNotification(getString(R.string.service_notification_title), content)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         try {
             manager.notify(NOTIFICATION_ID, notification)
@@ -276,8 +280,8 @@ class DashcamRecordingService : Service() {
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_menu_save, "LOCK EVENT", lockPendingIntent)
-            .addAction(android.R.drawable.ic_media_pause, "STOP", stopPendingIntent)
+            .addAction(android.R.drawable.ic_menu_save, getString(R.string.service_action_lock_event), lockPendingIntent)
+            .addAction(android.R.drawable.ic_media_pause, getString(R.string.service_action_stop), stopPendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
@@ -304,7 +308,6 @@ class DashcamRecordingService : Service() {
         const val ACTION_TRIGGER_LOCK = "com.rydecam.action.TRIGGER_LOCK"
 
         const val EXTRA_IS_4K = "extra_is_4k"
-        const val EXTRA_SEGMENT_MINUTES = "extra_segment_minutes"
         const val EXTRA_AUDIO_ENABLED = "extra_audio_enabled"
     }
 }

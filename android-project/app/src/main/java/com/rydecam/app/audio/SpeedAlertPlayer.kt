@@ -8,6 +8,7 @@ import android.media.AudioTrack
 import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
+import com.rydecam.app.R
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -40,7 +41,7 @@ object SpeedAlertPlayer {
     fun playOverspeedChime(context: Context, force: Boolean = false): String {
         val now = System.currentTimeMillis()
         if (!force && now - lastOverspeedTimeMs < OVERSPEED_DEBOUNCE_MS) {
-            return "Throttled"
+            return context.getString(R.string.audio_chime_throttled)
         }
         lastOverspeedTimeMs = now
 
@@ -55,7 +56,11 @@ object SpeedAlertPlayer {
             fallbackDurationMs = 260
         )
 
-        return if (isMediaMuted) "Media vol 0" else "Playing…"
+        return if (isMediaMuted) {
+            context.getString(R.string.audio_chime_muted)
+        } else {
+            context.getString(R.string.audio_chime_playing)
+        }
     }
 
     /**

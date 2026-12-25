@@ -12,6 +12,7 @@ import {
   Repeat
 } from 'lucide-react';
 import { BillingEntitlements } from '../types/dashcam';
+import { strings, formatText } from '../i18n';
 
 interface PaywallModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<'ANNUAL' | 'MONTHLY'>('ANNUAL');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -55,7 +57,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <div className="w-12 h-12 rounded-xl overflow-hidden border border-amber-500/60 shadow-lg shadow-amber-500/20 bg-black shrink-0 relative">
               <img
                 src="/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png"
-                alt="RydeCam Pro Icon"
+                alt={strings.common.proIconAlt}
                 className="w-full h-full object-cover"
               />
               <div className="absolute -bottom-1 -right-1 bg-amber-500 rounded-full p-0.5 shadow">
@@ -63,12 +65,13 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               </div>
             </div>
             <div>
-              <h2 className="text-lg font-black text-white tracking-wide">RYDECAM PRO</h2>
-              <p className="text-xs text-amber-300 font-semibold">Automotive Dashcam Subscription</p>
+              <h2 className="text-lg font-black text-white tracking-wide">{strings.paywall.title}</h2>
+              <p className="text-xs text-amber-300 font-semibold">{strings.paywall.subtitle}</p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={strings.common.close}
             className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
             <X className="w-5 h-5" />
@@ -82,9 +85,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <HardDrive className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-white">64 GB High-Capacity Quota</h4>
+              <h4 className="text-xs font-bold text-white">{strings.paywall.featureQuotaTitle}</h4>
               <p className="text-[11px] text-neutral-400">
-                Over 8 hours of road footage before FIFO auto-deletion kicks in.
+                {strings.paywall.featureQuotaDesc}
               </p>
             </div>
           </div>
@@ -94,9 +97,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <Video className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-white">4K Ultra HD Dashcam Encoding</h4>
+              <h4 className="text-xs font-bold text-white">{strings.paywall.feature4kTitle}</h4>
               <p className="text-[11px] text-neutral-400">
-                High-bitrate sensor resolution for crisp license-plate readability.
+                {strings.paywall.feature4kDesc}
               </p>
             </div>
           </div>
@@ -106,9 +109,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <Camera className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-white">Dual Cabin + Road Recording</h4>
+              <h4 className="text-xs font-bold text-white">{strings.paywall.featureDualTitle}</h4>
               <p className="text-[11px] text-neutral-400">
-                Simultaneous front selfie interior & road video streams.
+                {strings.paywall.featureDualDesc}
               </p>
             </div>
           </div>
@@ -127,13 +130,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           >
             <div>
               <div className="flex items-center justify-between text-[10px] font-bold uppercase text-amber-300 mb-1">
-                <span>Save 17%</span>
+                <span>{strings.paywall.annualBadge}</span>
                 {selectedPlan === 'ANNUAL' && <Check className="w-3.5 h-3.5 text-amber-400" />}
               </div>
-              <div className="text-base font-black text-white font-mono">$20 <span className="text-xs font-normal text-neutral-400">/ yr</span></div>
+              <div className="text-base font-black text-white font-mono">
+                {strings.paywall.annualPrice}{' '}
+                <span className="text-xs font-normal text-neutral-400">{strings.paywall.annualPeriod}</span>
+              </div>
             </div>
             <p className="text-[10px] text-neutral-400 mt-1 font-medium leading-tight">
-              $1.67/mo • auto-renews yearly
+              {strings.paywall.annualSub}
             </p>
           </div>
 
@@ -148,13 +154,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           >
             <div>
               <div className="flex items-center justify-between text-[10px] font-bold uppercase text-neutral-400 mb-1">
-                <span>Monthly</span>
+                <span>{strings.paywall.monthlyBadge}</span>
                 {selectedPlan === 'MONTHLY' && <Check className="w-3.5 h-3.5 text-amber-400" />}
               </div>
-              <div className="text-base font-black text-white font-mono">$2 <span className="text-xs font-normal text-neutral-400">/ mo</span></div>
+              <div className="text-base font-black text-white font-mono">
+                {strings.paywall.monthlyPrice}{' '}
+                <span className="text-xs font-normal text-neutral-400">{strings.paywall.monthlyPeriod}</span>
+              </div>
             </div>
             <p className="text-[10px] text-neutral-400 mt-1 font-medium leading-tight">
-              Auto-renews monthly
+              {strings.paywall.monthlySub}
             </p>
           </div>
         </div>
@@ -163,7 +172,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         <div className="px-5 pt-3">
           <div className="flex items-center gap-1.5 text-[11px] text-neutral-400 bg-neutral-950/80 px-2.5 py-1.5 rounded-lg border border-neutral-800/80">
             <Repeat className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>Renewed automatically until canceled in Google Play Store.</span>
+            <span>{strings.paywall.autoRenewNotice}</span>
           </div>
         </div>
 
@@ -180,21 +189,39 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <Zap className="w-4 h-4 fill-current" />
             )}
             <span>
-              {entitlements.isProUnlocked ? 'PRO ALREADY ACTIVE' : `START SUBSCRIPTION (${selectedPlan === 'ANNUAL' ? '$20/YEAR' : '$2/MONTH'})`}
+              {entitlements.isProUnlocked
+                ? strings.paywall.proActiveCta
+                : formatText(strings.paywall.startCta, {
+                    price: selectedPlan === 'ANNUAL'
+                      ? strings.paywall.annualPriceTag
+                      : strings.paywall.monthlyPriceTag
+                  })}
             </span>
           </button>
+
+          {restoreNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 text-[11px] text-emerald-300 bg-emerald-950/50 border border-emerald-700/60 px-3 py-2 rounded-lg"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{restoreNotice}</span>
+            </div>
+          )}
 
           <div className="flex items-center justify-between text-[11px] text-neutral-400 pt-1">
             <button
               onClick={() => {
                 onRestorePurchases();
-                alert('Google Play Billing: Subscription active. Entitlements refreshed.');
+                setRestoreNotice(strings.paywall.restoreSuccess);
+                window.setTimeout(() => setRestoreNotice(null), 4000);
               }}
               className="text-cyan-400 hover:underline"
             >
-              Restore Purchases
+              {strings.paywall.restoreBtn}
             </button>
-            <span>Cancel anytime in Play Store</span>
+            <span>{strings.paywall.cancelAnytime}</span>
           </div>
         </div>
 

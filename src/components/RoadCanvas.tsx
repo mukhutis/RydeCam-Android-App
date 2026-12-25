@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw, AlertCircle, Video } from 'lucide-react';
 import { SpeedUnitOption, DriveSideOption, TrafficSideOption } from '../types/dashcam';
+import { strings, formatText } from '../i18n';
 
 /**
  * Properties for the RoadCanvas dynamic camera preview and video stream renderer.
@@ -112,7 +113,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera API not available in this browser environment');
+        throw new Error(strings.roadCanvas.cameraApiUnavailable);
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -131,9 +132,9 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       setUseRealCamera(true);
     } catch (err: any) {
       console.warn('Real camera access failed, falling back to automotive simulation:', err);
-      const msg = err.name === 'NotAllowedError' 
-        ? 'Camera permission denied. Using high-fidelity road simulation.' 
-        : (err.message || 'Unable to access camera.');
+      const msg = err.name === 'NotAllowedError'
+        ? strings.roadCanvas.cameraPermissionDenied
+        : (err.message || strings.roadCanvas.cameraAccessError);
       setCameraError(msg);
       if (onWebcamError) onWebcamError(msg);
       setUseRealCamera(false);
@@ -422,7 +423,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'left';
-          ctx.fillText(`TSR: ${displayLimit} (98%)`, tagX + 3, signCenterY - boxPad - 5);
+          ctx.fillText(formatText(strings.roadCanvas.tsrBoxTag, { limit: displayLimit }), tagX + 3, signCenterY - boxPad - 5);
 
           // Fire sign recognized callback once per approach while recording
           if (isRecording && sz >= 0.42 && !sign.hasTriggered) {
@@ -463,12 +464,18 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       ctx.fillRect(0, 0, width, height);
 
       // Dashcam bottom OSD watermark
-      const speedTxt = speedUnit === 'MPH' ? `${Math.round(speedKmh * 0.621371)} M/HR` : `${Math.round(speedKmh)} KM/HR`;
-      const distTxt = speedUnit === 'MPH' ? `${(tripDistanceKm * 0.621371).toFixed(1)} MI` : `${tripDistanceKm.toFixed(1)} KM`;
+      const speedTxt =
+        speedUnit === 'MPH'
+          ? `${Math.round(speedKmh * 0.621371)} ${strings.common.mphUpper}`
+          : `${Math.round(speedKmh)} ${strings.common.kmhUpper}`;
+      const distTxt =
+        speedUnit === 'MPH'
+          ? `${(tripDistanceKm * 0.621371).toFixed(1)} ${strings.common.miUpper}`
+          : `${tripDistanceKm.toFixed(1)} ${strings.common.kmUpper}`;
       const limitVal = activeSpeedLimitKmh ? (speedUnit === 'MPH' ? Math.round(activeSpeedLimitKmh * 0.621371) : activeSpeedLimitKmh) : null;
-      const limitTxt = limitVal ? ` • LIMIT: ${limitVal}` : '';
-      const batTxt = ` • BAT: ${batteryLevel}%${isCharging ? ' ⚡' : ''}`;
-      const laneRuleTxt = isLeftTraffic ? 'KEEP-L' : 'KEEP-R';
+      const limitTxt = limitVal ? formatText(strings.roadCanvas.osdLimit, { limit: limitVal }) : '';
+      const batTxt = formatText(strings.roadCanvas.osdBattery, { level: batteryLevel, charging: isCharging ? ' ⚡' : '' });
+      const laneRuleTxt = isLeftTraffic ? strings.roadCanvas.osdKeepLeft : strings.roadCanvas.osdKeepRight;
       const osdWidth = Math.min(width - 32, 660);
       const osdX = isRhd ? Math.max(16, width - osdWidth - 16) : 16;
 
@@ -478,7 +485,18 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
       ctx.font = '10px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`RYDECAM • ${driveSide} · ${laneRuleTxt} • ${speedTxt}${limitTxt} • TRIP: ${distTxt}${batTxt} • 37.7749°N 122.4194°W`, osdX + 8, height - 23);
+      ctx.fillText(
+        formatText(strings.roadCanvas.osdLine, {
+          driveSide,
+          laneRule: laneRuleTxt,
+          speed: speedTxt,
+          limit: limitTxt,
+          trip: distTxt,
+          bat: batTxt
+        }),
+        osdX + 8,
+        height - 23
+      );
 
       if (isRecording) {
         animFrameRef.current = requestAnimationFrame(render);
@@ -555,7 +573,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
               ? 'bg-emerald-600/80 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40'
               : 'bg-neutral-900/80 hover:bg-neutral-800 text-neutral-300 border border-neutral-700/60'
           }`}
-          title="Switch between Real Webcam and Highway Simulation"
+          title={strings.roadCanvas.toggleCameraTitle}
         >
           {cameraLoading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin text-neutral-400" />
@@ -564,7 +582,9 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           ) : (
             <Video className="w-3.5 h-3.5 text-cyan-400" />
           )}
-          <span className="whitespace-nowrap">{useRealCamera ? 'Using Camera' : 'Road Sim (Click for Cam)'}</span>
+          <span className="whitespace-nowrap">
+            {useRealCamera ? strings.roadCanvas.usingCamera : strings.roadCanvas.useRoadSim}
+          </span>
         </button>
       </div>
 
@@ -574,7 +594,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           isRhd ? 'left-4' : 'right-4'
         }`}>
           <div className="px-2 py-1 bg-neutral-950/80 text-[10px] font-bold text-cyan-300 flex items-center justify-between border-b border-neutral-800">
-            <span>CABIN DUAL CAM</span>
+            <span>{strings.roadCanvas.cabinDualCamTitle}</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           </div>
           <div className="relative flex-1 bg-neutral-900 flex items-center justify-center">
@@ -583,8 +603,8 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
               <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 mx-auto mb-1 flex items-center justify-center">
                 <Camera className="w-4 h-4 text-cyan-400" />
               </div>
-              <p className="text-[10px] text-neutral-400 font-medium">Front Camera Stream</p>
-              <p className="text-[9px] text-neutral-500">1080p Cabin Active</p>
+              <p className="text-[10px] text-neutral-400 font-medium">{strings.roadCanvas.frontCameraStream}</p>
+              <p className="text-[9px] text-neutral-500">{strings.roadCanvas.frontCameraSub}</p>
             </div>
           </div>
         </div>
@@ -601,7 +621,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
             <span className={`w-2 h-2 rounded-full animate-ping ${
               nightModeEnabled ? 'bg-amber-400' : 'bg-cyan-400'
             }`} />
-            <span>OPTICAL TSR SIGN RECOGNITION ACTIVE</span>
+            <span>{strings.roadCanvas.opticalTsrActive}</span>
           </div>
 
           <div className={`self-center w-64 h-36 border rounded-xl relative flex items-center justify-center transition-colors ${
@@ -621,7 +641,7 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
             }`} />
             <span className={`text-[10px] font-mono ${
               nightModeEnabled ? 'text-amber-400/80' : 'text-cyan-400/70'
-            }`}>TSR SCAN REGION</span>
+            }`}>{strings.roadCanvas.tsrScanRegion}</span>
           </div>
 
           <div className={`bg-black/85 px-3 py-1.5 rounded text-[10px] font-mono transition-colors ${
@@ -629,7 +649,23 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           } ${
             nightModeEnabled ? 'text-amber-400' : 'text-emerald-400'
           }`}>
-            RYDECAM LIVE • {driveSide} · {isLeftTraffic ? 'KEEP-L' : 'KEEP-R'} • {speedUnit === 'MPH' ? `${Math.round(speedKmh * 0.621371)} M/HR` : `${Math.round(speedKmh)} KM/HR`} {activeSpeedLimitKmh ? `• LIMIT: ${speedUnit === 'MPH' ? Math.round(activeSpeedLimitKmh * 0.621371) : activeSpeedLimitKmh}` : ''} • BAT: {batteryLevel}% {isCharging ? '⚡ CHG' : ''}
+            {formatText(strings.roadCanvas.osdLiveLine, {
+              driveSide,
+              laneRule: isLeftTraffic ? strings.roadCanvas.osdKeepLeft : strings.roadCanvas.osdKeepRight,
+              speed:
+                speedUnit === 'MPH'
+                  ? `${Math.round(speedKmh * 0.621371)} ${strings.common.mphUpper}`
+                  : `${Math.round(speedKmh)} ${strings.common.kmhUpper}`,
+              limit: activeSpeedLimitKmh
+                ? formatText(strings.roadCanvas.osdLimit, {
+                    limit: speedUnit === 'MPH' ? Math.round(activeSpeedLimitKmh * 0.621371) : activeSpeedLimitKmh
+                  })
+                : '',
+              bat: formatText(strings.roadCanvas.osdBattery, {
+                level: batteryLevel,
+                charging: isCharging ? strings.roadCanvas.osdChargingShort : ''
+              })
+            })}
           </div>
         </div>
       )}

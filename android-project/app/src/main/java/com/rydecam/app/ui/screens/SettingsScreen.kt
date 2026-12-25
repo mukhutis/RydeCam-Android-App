@@ -54,12 +54,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.audio.SpeedAlertPlayer
 import com.rydecam.app.settings.UserPreferences
@@ -160,7 +162,7 @@ fun SettingsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CameraAlt,
-                                contentDescription = "RydeCam",
+                                contentDescription = stringResource(R.string.app_name),
                                 tint = Cyan400,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -168,7 +170,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "RYDECAM SETTINGS",
+                                text = stringResource(R.string.settings_title),
                                 color = Color.White,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
@@ -177,7 +179,7 @@ fun SettingsScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Automotive recording policies, quotas, and sensor calibration",
+                                text = stringResource(R.string.settings_subtitle),
                                 color = NeutralMuted,
                                 fontSize = 11.sp,
                                 maxLines = 2,
@@ -198,7 +200,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close Settings",
+                            contentDescription = stringResource(R.string.settings_close_desc),
                             tint = NeutralText,
                             modifier = Modifier.size(18.dp)
                         )
@@ -236,10 +238,10 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Storage,
-                                title = "Storage Quota (FIFO Auto-Deletion)"
+                                title = stringResource(R.string.settings_storage_title)
                             )
                             Text(
-                                text = "When logical quota is reached, the oldest eligible unprotected recordings are deleted first. Protected incident clips are never deleted.",
+                                text = stringResource(R.string.settings_storage_desc),
                                 color = NeutralMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp,
@@ -300,7 +302,7 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Videocam,
-                                title = "Video Resolution"
+                                title = stringResource(R.string.settings_resolution_title)
                             )
 
                             Column(
@@ -327,19 +329,19 @@ fun SettingsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "1080p Full HD (30 FPS)",
+                                                text = stringResource(R.string.settings_resolution_1080p_title),
                                                 color = Color.White,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             SmallBadge(
-                                                text = "Default / Free",
+                                                text = stringResource(R.string.settings_resolution_default_badge),
                                                 bgColor = NeutralButtonBg,
                                                 textColor = NeutralText
                                             )
                                         }
                                         Text(
-                                            text = "Recommended for low battery drain, optimal temperature, and sustained reliability.",
+                                            text = stringResource(R.string.settings_resolution_1080p_desc),
                                             color = NeutralMuted,
                                             fontSize = 12.sp,
                                             lineHeight = 16.sp,
@@ -375,7 +377,7 @@ fun SettingsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "4K Ultra HD (3840×2160)",
+                                                text = stringResource(R.string.settings_resolution_4k_title),
                                                 color = Color.White,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold
@@ -383,7 +385,7 @@ fun SettingsScreen(
                                             ProBadge()
                                         }
                                         Text(
-                                            text = "Crisp license-plate detail; queries device camera HAL for hardware encoder support.",
+                                            text = stringResource(R.string.settings_resolution_4k_desc),
                                             color = NeutralMuted,
                                             fontSize = 12.sp,
                                             lineHeight = 16.sp,
@@ -402,7 +404,7 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.CameraAlt,
-                                title = "Dual Camera configuration"
+                                title = stringResource(R.string.settings_dual_camera_title)
                             )
 
                             Column(
@@ -426,7 +428,7 @@ fun SettingsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "Dual Cabin / Front Camera",
+                                                text = stringResource(R.string.settings_dual_camera_label),
                                                 color = Color.White,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold
@@ -434,7 +436,7 @@ fun SettingsScreen(
                                             ProBadge()
                                         }
                                         Text(
-                                            text = "Simultaneous road and interior cabin selfie recording on supported concurrent cameras.",
+                                            text = stringResource(R.string.settings_dual_camera_desc),
                                             color = NeutralMuted,
                                             fontSize = 12.sp,
                                             lineHeight = 16.sp,
@@ -460,10 +462,10 @@ fun SettingsScreen(
                         Column {
                             SettingsSectionHeader(
                                 icon = Icons.Default.Shield,
-                                title = "G-Sensor Collision Detection & Rolling 60s Buffer"
+                                title = stringResource(R.string.settings_gsensor_title)
                             )
                             Text(
-                                text = "Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.",
+                                text = stringResource(R.string.settings_gsensor_desc),
                                 color = NeutralMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp,
@@ -486,13 +488,13 @@ fun SettingsScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                         Text(
-                                            text = "Enable Collision Monitoring",
+                                            text = stringResource(R.string.settings_collision_enable_title),
                                             color = Color.White,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "Continuously monitors accelerometer vectors",
+                                            text = stringResource(R.string.settings_collision_enable_desc),
                                             color = NeutralMuted,
                                             fontSize = 12.sp
                                         )
@@ -509,16 +511,28 @@ fun SettingsScreen(
                                 if (prefs.accidentDetectionEnabled) {
                                     HorizontalDivider(color = NeutralBorder.copy(alpha = 0.8f))
                                     Text(
-                                        text = "Shock Trigger Sensitivity:",
+                                        text = stringResource(R.string.settings_sensitivity_label),
                                         color = NeutralText,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
 
                                     val sensitivities = listOf(
-                                        Triple("HIGH", "High (1.5G)", "Firm road shocks and potholes"),
-                                        Triple("MEDIUM", "Medium (2.4G)", "Standard collision"),
-                                        Triple("LOW", "Low (3.2G)", "Heavy impacts only")
+                                        Triple(
+                                            "HIGH",
+                                            stringResource(R.string.settings_sensitivity_high_label),
+                                            stringResource(R.string.settings_sensitivity_high_desc)
+                                        ),
+                                        Triple(
+                                            "MEDIUM",
+                                            stringResource(R.string.settings_sensitivity_medium_label),
+                                            stringResource(R.string.settings_sensitivity_medium_desc)
+                                        ),
+                                        Triple(
+                                            "LOW",
+                                            stringResource(R.string.settings_sensitivity_low_label),
+                                            stringResource(R.string.settings_sensitivity_low_desc)
+                                        )
                                     )
                                     ResponsiveThreeColumnGrid(
                                         isMultiColumn = isMedium,
@@ -556,41 +570,14 @@ fun SettingsScreen(
                             }
                         }
 
-                        // SECTION 4: SPEED UNITS & SEGMENT DURATION (side-by-side on wide screens)
-                        if (isWide) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                SpeedUnitsCard(
-                                    modifier = Modifier.weight(1f),
-                                    speedUnit = prefs.speedUnit,
-                                    gpsOverlayEnabled = prefs.gpsOverlayEnabled,
-                                    onSelectUnit = { unit -> scope.launch { app.preferencesRepository.updateSpeedUnit(unit) } },
-                                    onToggleGpsOverlay = { enabled -> scope.launch { app.preferencesRepository.updateGpsOverlay(enabled) } }
-                                )
-                                SegmentDurationCard(
-                                    modifier = Modifier.weight(1f),
-                                    segmentMinutes = prefs.segmentLengthMinutes,
-                                    onSelectMinutes = { min -> scope.launch { app.preferencesRepository.updateSegmentLength(min) } }
-                                )
-                            }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                SpeedUnitsCard(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    speedUnit = prefs.speedUnit,
-                                    gpsOverlayEnabled = prefs.gpsOverlayEnabled,
-                                    onSelectUnit = { unit -> scope.launch { app.preferencesRepository.updateSpeedUnit(unit) } },
-                                    onToggleGpsOverlay = { enabled -> scope.launch { app.preferencesRepository.updateGpsOverlay(enabled) } }
-                                )
-                                SegmentDurationCard(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    segmentMinutes = prefs.segmentLengthMinutes,
-                                    onSelectMinutes = { min -> scope.launch { app.preferencesRepository.updateSegmentLength(min) } }
-                                )
-                            }
-                        }
+                        // SPEED & DISTANCE UNITS
+                        SpeedUnitsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            speedUnit = prefs.speedUnit,
+                            gpsOverlayEnabled = prefs.gpsOverlayEnabled,
+                            onSelectUnit = { unit -> scope.launch { app.preferencesRepository.updateSpeedUnit(unit) } },
+                            onToggleGpsOverlay = { enabled -> scope.launch { app.preferencesRepository.updateGpsOverlay(enabled) } }
+                        )
 
                         // VEHICLE STEERING & ROAD TRAFFIC ORIENTATION
                         Column(
@@ -602,7 +589,20 @@ fun SettingsScreen(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            val summaryText = "${if (prefs.driveSide == "RHD") "RHD Car" else "LHD Car"} · ${if (prefs.trafficSide == "LEFT") "Drive Left" else "Drive Right"}"
+                            val orientationTitle = stringResource(R.string.settings_orientation_title)
+                            val driveSideShort = stringResource(
+                                if (prefs.driveSide == "RHD") R.string.settings_orientation_rhd_short
+                                else R.string.settings_orientation_lhd_short
+                            )
+                            val trafficSideShort = stringResource(
+                                if (prefs.trafficSide == "LEFT") R.string.settings_orientation_left_short
+                                else R.string.settings_orientation_right_short
+                            )
+                            val summaryText = stringResource(
+                                R.string.settings_orientation_summary,
+                                driveSideShort,
+                                trafficSideShort
+                            )
                             if (isWide) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -611,7 +611,7 @@ fun SettingsScreen(
                                 ) {
                                     SettingsSectionHeader(
                                         icon = Icons.Default.SwapHoriz,
-                                        title = "Vehicle Steering & Road Traffic Orientation",
+                                        title = orientationTitle,
                                         bottomPadding = 0,
                                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                                     )
@@ -627,7 +627,7 @@ fun SettingsScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     SettingsSectionHeader(
                                         icon = Icons.Default.SwapHoriz,
-                                        title = "Vehicle Steering & Road Traffic Orientation",
+                                        title = orientationTitle,
                                         bottomPadding = 0
                                     )
                                     Text(
@@ -644,13 +644,13 @@ fun SettingsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column {
                                     Text(
-                                        text = "Car Steering Position (Cockpit Ergonomics)",
+                                        text = stringResource(R.string.settings_steering_title),
                                         color = Color.White,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Moves HUD primary buttons (NAV, LOCK) and top bar status to the driver's seat side.",
+                                        text = stringResource(R.string.settings_steering_desc),
                                         color = NeutralMuted,
                                         fontSize = 11.sp
                                     )
@@ -660,8 +660,8 @@ fun SettingsScreen(
                                     first = { mod ->
                                         SelectableInfoCard(
                                             modifier = mod,
-                                            title = "Left-Hand Drive (LHD)",
-                                            subtitle = "Steering wheel & controls on Left",
+                                            title = stringResource(R.string.settings_steering_lhd_title),
+                                            subtitle = stringResource(R.string.settings_steering_lhd_desc),
                                             selected = prefs.driveSide != "RHD",
                                             accentColor = Cyan400,
                                             selectedBg = Cyan950,
@@ -671,8 +671,8 @@ fun SettingsScreen(
                                     second = { mod ->
                                         SelectableInfoCard(
                                             modifier = mod,
-                                            title = "Right-Hand Drive (RHD)",
-                                            subtitle = "Steering wheel & controls on Right",
+                                            title = stringResource(R.string.settings_steering_rhd_title),
+                                            subtitle = stringResource(R.string.settings_steering_rhd_desc),
                                             selected = prefs.driveSide == "RHD",
                                             accentColor = Cyan400,
                                             selectedBg = Cyan950,
@@ -696,14 +696,14 @@ fun SettingsScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Road Traffic Side (Lanes & Signs)",
+                                            text = stringResource(R.string.settings_traffic_title),
                                             color = Color.White,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
                                     Text(
-                                        text = "Adapt roadside TSR speed signs and route guidance.",
+                                        text = stringResource(R.string.settings_traffic_desc),
                                         color = NeutralMuted,
                                         fontSize = 11.sp
                                     )
@@ -713,8 +713,8 @@ fun SettingsScreen(
                                     first = { mod ->
                                         SelectableInfoCard(
                                             modifier = mod,
-                                            title = "Drive on the Right",
-                                            subtitle = "Keep Right · Signs on Right (US, EU, CA)",
+                                            title = stringResource(R.string.settings_traffic_right_title),
+                                            subtitle = stringResource(R.string.settings_traffic_right_desc),
                                             selected = prefs.trafficSide != "LEFT",
                                             accentColor = Emerald400,
                                             selectedBg = Emerald950,
@@ -724,8 +724,8 @@ fun SettingsScreen(
                                     second = { mod ->
                                         SelectableInfoCard(
                                             modifier = mod,
-                                            title = "Drive on the Left",
-                                            subtitle = "Keep Left · Signs on Left (UK, JP, AU, IN)",
+                                            title = stringResource(R.string.settings_traffic_left_title),
+                                            subtitle = stringResource(R.string.settings_traffic_left_desc),
                                             selected = prefs.trafficSide == "LEFT",
                                             accentColor = Emerald400,
                                             selectedBg = Emerald950,
@@ -754,7 +754,7 @@ fun SettingsScreen(
                                 Box(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                     SettingsSectionHeader(
                                         icon = Icons.Default.Visibility,
-                                        title = "Traffic Sign Recognition (TSR) & Speed Limit Alerts",
+                                        title = stringResource(R.string.settings_tsr_title),
                                         bottomPadding = 0
                                     )
                                 }
@@ -768,7 +768,7 @@ fun SettingsScreen(
                             }
 
                             Text(
-                                text = "Optical sign recognition identifies roadside speed limits. When your vehicle exceeds the posted limit, RydeCam warns you visually on the speedometer and plays acoustic alert chimes.",
+                                text = stringResource(R.string.settings_tsr_desc),
                                 color = NeutralMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -820,16 +820,31 @@ fun SettingsScreen(
 
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        text = "Alert Sensitivity & Tolerance Threshold",
+                                        text = stringResource(R.string.settings_tolerance_label),
                                         color = NeutralText,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    val unitSuffix = if (prefs.speedUnit == "MPH") "mph" else "km/h"
+                                    val unitSuffix = stringResource(
+                                        if (prefs.speedUnit == "MPH") R.string.unit_mph_short
+                                        else R.string.unit_kmh_short
+                                    )
                                     val tolerances = listOf(
-                                        Triple(0, "Strict (+0)", "Instant alert"),
-                                        Triple(5, "+5 $unitSuffix", "Standard buffer"),
-                                        Triple(10, "+10 $unitSuffix", "Highway buffer")
+                                        Triple(
+                                            0,
+                                            stringResource(R.string.settings_tolerance_strict),
+                                            stringResource(R.string.settings_tolerance_strict_desc)
+                                        ),
+                                        Triple(
+                                            5,
+                                            stringResource(R.string.settings_tolerance_plus_5, unitSuffix),
+                                            stringResource(R.string.settings_tolerance_standard_desc)
+                                        ),
+                                        Triple(
+                                            10,
+                                            stringResource(R.string.settings_tolerance_plus_10, unitSuffix),
+                                            stringResource(R.string.settings_tolerance_highway_desc)
+                                        )
                                     )
                                     ResponsiveThreeColumnGrid(
                                         isMultiColumn = isMedium,
@@ -871,10 +886,17 @@ fun SettingsScreen(
                         // SECTION: DAY / NIGHT MODE (SUNRISE & SUNSET ONLY)
                         val isNight = dayNightState.isNightMode
                         val selectedMode = dayNightState.preference
+                        val dayNightTitle = stringResource(R.string.settings_day_night_title)
                         val nightModeBadgeText = when (selectedMode) {
-                            DayNightModeController.MODE_AUTO -> "AUTO (${if (isNight) "NIGHT" else "DAY"})"
-                            DayNightModeController.MODE_ALWAYS_NIGHT -> "ALWAYS NIGHT"
-                            else -> "ALWAYS DAY"
+                            DayNightModeController.MODE_AUTO -> stringResource(
+                                R.string.settings_day_night_badge_auto,
+                                stringResource(
+                                    if (isNight) R.string.settings_day_night_night_short
+                                    else R.string.settings_day_night_day_short
+                                )
+                            )
+                            DayNightModeController.MODE_ALWAYS_NIGHT -> stringResource(R.string.settings_day_night_badge_always_night)
+                            else -> stringResource(R.string.settings_day_night_badge_always_day)
                         }
                         val nightAccent = if (isNight) Amber400 else Cyan400
 
@@ -898,7 +920,7 @@ fun SettingsScreen(
                                 ) {
                                     SettingsSectionHeader(
                                         icon = if (isNight) Icons.Default.DarkMode else Icons.Default.LightMode,
-                                        title = "Day / Night Mode",
+                                        title = dayNightTitle,
                                         accentColor = nightAccent,
                                         bottomPadding = 0,
                                         modifier = Modifier.weight(1f)
@@ -913,7 +935,7 @@ fun SettingsScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SettingsSectionHeader(
                                         icon = if (isNight) Icons.Default.DarkMode else Icons.Default.LightMode,
-                                        title = "Day / Night Mode",
+                                        title = dayNightTitle,
                                         accentColor = nightAccent,
                                         bottomPadding = 0
                                     )
@@ -926,7 +948,7 @@ fun SettingsScreen(
                             }
 
                             Text(
-                                text = "Automatically switches to Day Mode at sunrise and Night Mode at sunset using your geographic location, local date, and timezone. Switching themes never interrupts recording, camera preview, or GPS tracking.",
+                                text = stringResource(R.string.settings_day_night_desc),
                                 color = NeutralMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -936,22 +958,22 @@ fun SettingsScreen(
                             val modes = listOf(
                                 NightModeOption(
                                     DayNightModeController.MODE_AUTO,
-                                    "Automatic",
-                                    "Sunrise to sunset",
+                                    stringResource(R.string.settings_day_night_mode_auto),
+                                    stringResource(R.string.settings_day_night_mode_auto_desc),
                                     Icons.Default.LightMode,
                                     Amber400
                                 ),
                                 NightModeOption(
                                     DayNightModeController.MODE_ALWAYS_DAY,
-                                    "Always Day",
-                                    "High brightness",
+                                    stringResource(R.string.settings_day_night_mode_day),
+                                    stringResource(R.string.settings_day_night_mode_day_desc),
                                     Icons.Default.LightMode,
                                     Cyan400
                                 ),
                                 NightModeOption(
                                     DayNightModeController.MODE_ALWAYS_NIGHT,
-                                    "Always Night",
-                                    "Anti-glare amber",
+                                    stringResource(R.string.settings_day_night_mode_night),
+                                    stringResource(R.string.settings_day_night_mode_night_desc),
                                     Icons.Default.DarkMode,
                                     Amber400
                                 )
@@ -1039,11 +1061,17 @@ fun SettingsScreen(
                                     .padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                val unknownTime = stringResource(R.string.common_unknown_speed)
                                 val scheduleText = when (dayNightState.solarStatus) {
-                                    SolarCycleStatus.POLAR_DAY -> "Midnight sun — Day Mode all day (${dayNightState.zoneId})"
-                                    SolarCycleStatus.POLAR_NIGHT -> "Polar night — Night Mode all day (${dayNightState.zoneId})"
-                                    SolarCycleStatus.NORMAL -> "Sunrise ${dayNightState.sunriseFormatted ?: "--"}  ·  Sunset ${dayNightState.sunsetFormatted ?: "--"}  (${dayNightState.zoneId})"
-                                    SolarCycleStatus.FALLBACK_SCHEDULE -> "Fallback schedule: 06:00 / 18:00  (${dayNightState.zoneId})"
+                                    SolarCycleStatus.POLAR_DAY -> stringResource(R.string.settings_solar_polar_day, dayNightState.zoneId)
+                                    SolarCycleStatus.POLAR_NIGHT -> stringResource(R.string.settings_solar_polar_night, dayNightState.zoneId)
+                                    SolarCycleStatus.NORMAL -> stringResource(
+                                        R.string.settings_solar_normal,
+                                        dayNightState.sunriseFormatted ?: unknownTime,
+                                        dayNightState.sunsetFormatted ?: unknownTime,
+                                        dayNightState.zoneId
+                                    )
+                                    SolarCycleStatus.FALLBACK_SCHEDULE -> stringResource(R.string.settings_solar_fallback, dayNightState.zoneId)
                                 }
 
                                 Row(
@@ -1064,7 +1092,7 @@ fun SettingsScreen(
                                 when (dayNightState.basis) {
                                     DayNightBasis.FALLBACK_NO_PERMISSION -> {
                                         Text(
-                                            text = "Location permission is unavailable, so Automatic mode uses the local 06:00–18:00 fallback schedule.",
+                                            text = stringResource(R.string.settings_solar_no_permission),
                                             color = NeutralMuted,
                                             fontSize = 11.sp,
                                             lineHeight = 15.sp
@@ -1079,7 +1107,7 @@ fun SettingsScreen(
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
                                             Text(
-                                                text = "Enable Location Access",
+                                                text = stringResource(R.string.settings_solar_enable_location),
                                                 color = Cyan300,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
@@ -1088,7 +1116,7 @@ fun SettingsScreen(
                                     }
                                     DayNightBasis.FALLBACK_NO_LOCATION -> {
                                         Text(
-                                            text = "Waiting for a location fix. Using 06:00–18:00 fallback until coordinates are available.",
+                                            text = stringResource(R.string.settings_solar_no_location),
                                             color = NeutralMuted,
                                             fontSize = 11.sp,
                                             lineHeight = 15.sp
@@ -1096,21 +1124,21 @@ fun SettingsScreen(
                                     }
                                     DayNightBasis.SOLAR_LOCATION -> {
                                         Text(
-                                            text = "Calculated locally for ${dayNightState.localDate} using your device location and timezone.",
+                                            text = stringResource(R.string.settings_solar_location_basis, dayNightState.localDate),
                                             color = NeutralDim,
                                             fontSize = 11.sp
                                         )
                                     }
                                     DayNightBasis.MANUAL_DAY -> {
                                         Text(
-                                            text = "Manual override active — Day Mode locked until switched back to Automatic.",
+                                            text = stringResource(R.string.settings_solar_manual_day),
                                             color = NeutralDim,
                                             fontSize = 11.sp
                                         )
                                     }
                                     DayNightBasis.MANUAL_NIGHT -> {
                                         Text(
-                                            text = "Manual override active — Night Mode locked until switched back to Automatic.",
+                                            text = stringResource(R.string.settings_solar_manual_night),
                                             color = NeutralDim,
                                             fontSize = 11.sp
                                         )
@@ -1140,14 +1168,14 @@ fun SettingsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Record Cabin Audio",
+                                        text = stringResource(R.string.settings_audio_title),
                                         color = Color.White,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = "Microphone permission requested only when enabled. Disabled by default for privacy.",
+                                    text = stringResource(R.string.settings_audio_desc),
                                     color = NeutralMuted,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(top = 3.dp)
@@ -1164,6 +1192,11 @@ fun SettingsScreen(
 
                         // DEVELOPER TESTING SANDBOX FOOTER
                         HorizontalDivider(color = NeutralBorder)
+                        val sandboxLabel = stringResource(R.string.settings_sandbox_label)
+                        val sandboxActionLabel = stringResource(
+                            if (entitlements.isProUnlocked) R.string.settings_sandbox_simulate_free
+                            else R.string.settings_sandbox_simulate_pro
+                        )
                         if (isMedium) {
                             Row(
                                 modifier = Modifier
@@ -1173,13 +1206,13 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Developer Testing Sandbox:",
+                                    text = sandboxLabel,
                                     color = NeutralDim,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp
                                 )
                                 Text(
-                                    text = if (entitlements.isProUnlocked) "Simulate Free Tier" else "Simulate Google Play Pro Unlock",
+                                    text = sandboxActionLabel,
                                     color = NeutralMuted,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -1197,13 +1230,13 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Developer Testing Sandbox:",
+                                    text = sandboxLabel,
                                     color = NeutralDim,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp
                                 )
                                 Text(
-                                    text = if (entitlements.isProUnlocked) "Simulate Free Tier" else "Simulate Google Play Pro Unlock",
+                                    text = sandboxActionLabel,
                                     color = NeutralMuted,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -1282,14 +1315,17 @@ private fun ProStatusBanner(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (isProUnlocked) "RYDECAM PRO UNLOCKED" else "UPGRADE TO RYDECAM PRO",
+                        text = stringResource(
+                            if (isProUnlocked) R.string.settings_pro_unlocked_title
+                            else R.string.settings_pro_upgrade_title
+                        ),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (isProUnlocked) {
                         SmallBadge(
-                            text = "ACTIVE",
+                            text = stringResource(R.string.settings_pro_active_badge),
                             bgColor = Emerald500.copy(alpha = 0.2f),
                             textColor = Emerald300,
                             borderColor = Emerald500.copy(alpha = 0.5f)
@@ -1297,11 +1333,10 @@ private fun ProStatusBanner(
                     }
                 }
                 Text(
-                    text = if (isProUnlocked) {
-                        "64 GB Quota, 4K UHD, and Front Cabin Dual-Camera recording active"
-                    } else {
-                        "Unlock 64GB storage quota, 4K Ultra HD video, and dual cabin recording"
-                    },
+                    text = stringResource(
+                        if (isProUnlocked) R.string.settings_pro_unlocked_desc
+                        else R.string.settings_pro_upgrade_desc
+                    ),
                     color = NeutralMuted,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 2.dp)
@@ -1320,7 +1355,10 @@ private fun ProStatusBanner(
                 .padding(horizontal = 12.dp, vertical = 7.dp)
         ) {
             Text(
-                text = if (isProUnlocked) "Manage Plan" else "Unlock Pro",
+                text = stringResource(
+                    if (isProUnlocked) R.string.settings_pro_manage_plan
+                    else R.string.settings_pro_unlock
+                ),
                 color = Amber300,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -1368,12 +1406,14 @@ private fun QuotaOptionCard(
     isProOption: Boolean,
     onClick: () -> Unit
 ) {
-    val roadTime = when (quota) {
-        8 -> "~1 hour"
-        16 -> "~2 hours"
-        32 -> "~4 hours"
-        else -> "~8+ hours road time"
-    }
+    val roadTime = stringResource(
+        when (quota) {
+            8 -> R.string.settings_quota_1h
+            16 -> R.string.settings_quota_2h
+            32 -> R.string.settings_quota_4h
+            else -> R.string.settings_quota_8h
+        }
+    )
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -1393,7 +1433,7 @@ private fun QuotaOptionCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "$quota GB",
+                text = stringResource(R.string.settings_quota_gb, quota),
                 color = if (isSelected) Color.White else NeutralText,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 18.sp,
@@ -1402,7 +1442,7 @@ private fun QuotaOptionCard(
             if (isProOption) {
                 ProBadge(compact = true)
             } else {
-                Text("Free", color = NeutralDim, fontSize = 10.sp)
+                Text(stringResource(R.string.common_free), color = NeutralDim, fontSize = 10.sp)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -1431,8 +1471,8 @@ private fun SpeedUnitsCard(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column {
-            Text("Speed & Distance Units", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("Telemetry on HUD, video watermarks & trip odometer", color = NeutralMuted, fontSize = 11.sp)
+            Text(stringResource(R.string.settings_units_title), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_units_desc), color = NeutralMuted, fontSize = 11.sp)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1440,15 +1480,15 @@ private fun SpeedUnitsCard(
         ) {
             UnitOptionButton(
                 modifier = Modifier.weight(1f),
-                title = "km/hr",
-                subtitle = "Distance: km",
+                title = stringResource(R.string.unit_kmh),
+                subtitle = stringResource(R.string.settings_units_km_subtitle),
                 selected = speedUnit == "KMH",
                 onClick = { onSelectUnit("KMH") }
             )
             UnitOptionButton(
                 modifier = Modifier.weight(1f),
-                title = "m/hr",
-                subtitle = "Distance: miles",
+                title = stringResource(R.string.unit_mph),
+                subtitle = stringResource(R.string.settings_units_mi_subtitle),
                 selected = speedUnit == "MPH",
                 onClick = { onSelectUnit("MPH") }
             )
@@ -1460,8 +1500,8 @@ private fun SpeedUnitsCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                Text("Burn GPS Speed onto Video", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text("Stamp speed, coordinates & time onto MP4 clips", color = NeutralMuted, fontSize = 10.sp)
+                Text(stringResource(R.string.settings_gps_overlay_title), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.settings_gps_overlay_desc), color = NeutralMuted, fontSize = 10.sp)
             }
             RydeCamToggleSwitch(
                 checked = gpsOverlayEnabled,
@@ -1500,53 +1540,6 @@ private fun UnitOptionButton(
             color = NeutralMuted,
             fontSize = 10.sp
         )
-    }
-}
-
-@Composable
-private fun SegmentDurationCard(
-    modifier: Modifier,
-    segmentMinutes: Int,
-    onSelectMinutes: (Int) -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(CardBg)
-            .border(1.dp, NeutralBorder, RoundedCornerShape(12.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Column {
-            Text("Segment Duration", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("File rotation interval", color = NeutralMuted, fontSize = 11.sp)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(1, 2, 3).forEach { min ->
-                val selected = segmentMinutes == min
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) Cyan500.copy(alpha = 0.2f) else PanelBg)
-                        .border(1.dp, if (selected) Cyan500 else NeutralBorder, RoundedCornerShape(8.dp))
-                        .clickable { onSelectMinutes(min) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "$min MIN",
-                        color = if (selected) Cyan300 else NeutralMuted,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1609,8 +1602,8 @@ private fun AcousticBeepInfo(modifier: Modifier) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column {
-            Text("Acoustic Warning Beeps", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("Play dual-tone alert chime above the speed limit", color = NeutralMuted, fontSize = 11.sp)
+            Text(stringResource(R.string.settings_beep_title), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_beep_desc), color = NeutralMuted, fontSize = 11.sp)
         }
     }
 }
@@ -1649,7 +1642,7 @@ private fun TestChimeButton() {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = feedbackLabel ?: "Test Chime",
+            text = feedbackLabel ?: stringResource(R.string.settings_test_chime),
             color = if (feedbackLabel != null) Amber300 else NeutralText,
             fontFamily = FontFamily.Monospace,
             fontSize = 10.sp
@@ -1849,7 +1842,7 @@ fun ProBadge(compact: Boolean = false) {
             )
             Spacer(modifier = Modifier.width(3.dp))
             Text(
-                text = "PRO",
+                text = stringResource(R.string.common_pro),
                 color = Color.Black,
                 fontSize = if (compact) 9.sp else 10.sp,
                 fontWeight = FontWeight.Bold

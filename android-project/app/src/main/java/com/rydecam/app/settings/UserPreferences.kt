@@ -4,7 +4,6 @@ data class UserPreferences(
     val storageQuotaGb: Int = 16,
     val videoResolution: String = "1080p",
     val frontCameraEnabled: Boolean = false,
-    val segmentLengthMinutes: Int = 2,
     val audioRecordingEnabled: Boolean = false,
     val gpsOverlayEnabled: Boolean = true,
     val speedUnit: String = "KMH",

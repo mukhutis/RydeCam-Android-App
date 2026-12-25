@@ -57,11 +57,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.billing.BillingConstants
 import com.rydecam.app.billing.ResolvedPricing
@@ -134,14 +136,16 @@ fun PaywallDialog(
 
     val onRestorePurchases: () -> Unit = {
         billingRepo.refreshEntitlements()
-        statusMessage = "Google Play Billing: Entitlements refreshed."
+        statusMessage = activity.getString(R.string.paywall_status_restored)
     }
 
     val onToggleTestPro: () -> Unit = {
         val newState = !entitlements.isProUnlocked
         billingRepo.setSandboxProUnlocked(newState)
         scope.launch { app.preferencesRepository.updatePremiumPurchased(newState) }
-        statusMessage = if (newState) "Test Pro unlocked." else "Test Pro disabled."
+        statusMessage = activity.getString(
+            if (newState) R.string.paywall_status_test_unlocked else R.string.paywall_status_test_disabled
+        )
     }
 
     BoxWithConstraints(
@@ -212,7 +216,7 @@ fun PaywallDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CameraAlt,
-                                contentDescription = "RydeCam Pro",
+                                contentDescription = stringResource(R.string.paywall_icon_desc),
                                 tint = PaywallAmber400,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -240,7 +244,7 @@ fun PaywallDialog(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "RYDECAM PRO",
+                            text = stringResource(R.string.paywall_title),
                             color = Color.White,
                             fontWeight = FontWeight.Black,
                             fontSize = 17.sp,
@@ -249,7 +253,7 @@ fun PaywallDialog(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Automotive Dashcam Subscription",
+                            text = stringResource(R.string.paywall_subtitle),
                             color = PaywallAmber300,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
@@ -271,7 +275,7 @@ fun PaywallDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.common_close),
                         tint = PaywallNeutralText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -310,7 +314,7 @@ fun PaywallDialog(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Professional hardware features built for continuous automotive recording.",
+                                    text = stringResource(R.string.paywall_description),
                                     color = PaywallNeutralMuted,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp
@@ -401,7 +405,7 @@ private fun ProActiveBadge() {
             modifier = Modifier.size(16.dp)
         )
         Text(
-            text = "RydeCam Pro subscription is active on this device.",
+            text = stringResource(R.string.paywall_active_badge),
             color = PaywallEmerald300,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
@@ -415,18 +419,18 @@ private fun ProFeaturesList() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ProFeatureRow(
             icon = Icons.Default.SdCard,
-            title = "64 GB High-Capacity Quota",
-            desc = "Over 8 hours of road footage before FIFO auto-deletion kicks in."
+            title = stringResource(R.string.paywall_feature_quota_title),
+            desc = stringResource(R.string.paywall_feature_quota_desc)
         )
         ProFeatureRow(
             icon = Icons.Default.Hd,
-            title = "4K Ultra HD Dashcam Encoding",
-            desc = "High-bitrate sensor resolution for crisp license-plate readability."
+            title = stringResource(R.string.paywall_feature_4k_title),
+            desc = stringResource(R.string.paywall_feature_4k_desc)
         )
         ProFeatureRow(
             icon = Icons.Default.CameraFront,
-            title = "Dual Cabin + Road Recording",
-            desc = "Simultaneous front selfie interior & road video streams where supported."
+            title = stringResource(R.string.paywall_feature_dual_title),
+            desc = stringResource(R.string.paywall_feature_dual_desc)
         )
     }
 }
@@ -438,8 +442,16 @@ private fun PlanSelectorSection(
     onSelectPlan: (String) -> Unit,
     stackVertically: Boolean
 ) {
-    val annualBadge = if (pricing.savingsPercent > 0) "SAVE ${pricing.savingsPercent}%" else "ANNUAL"
-    val annualSubtitle = "${pricing.annualMonthlyEquivalentFormatted}/mo • auto-renews yearly"
+    val annualBadge = if (pricing.savingsPercent > 0) {
+        stringResource(R.string.paywall_plan_save_badge, pricing.savingsPercent)
+    } else {
+        stringResource(R.string.paywall_plan_annual_badge)
+    }
+    val annualSubtitle = stringResource(R.string.paywall_plan_annual_subtitle, pricing.annualMonthlyEquivalentFormatted)
+    val annualPeriod = stringResource(R.string.paywall_plan_annual_period)
+    val monthlyBadge = stringResource(R.string.paywall_plan_monthly_badge)
+    val monthlyPeriod = stringResource(R.string.paywall_plan_monthly_period)
+    val monthlySubtitle = stringResource(R.string.paywall_plan_monthly_subtitle)
 
     if (stackVertically) {
         Column(
@@ -449,7 +461,7 @@ private fun PlanSelectorSection(
             PlanSelectorCard(
                 badge = annualBadge,
                 price = pricing.annualFormatted,
-                period = "/ yr",
+                period = annualPeriod,
                 subtitle = annualSubtitle,
                 isSelected = selectedPlan == "ANNUAL",
                 isHighlightedBadge = true,
@@ -457,10 +469,10 @@ private fun PlanSelectorSection(
                 onClick = { onSelectPlan("ANNUAL") }
             )
             PlanSelectorCard(
-                badge = "MONTHLY",
+                badge = monthlyBadge,
                 price = pricing.monthlyFormatted,
-                period = "/ mo",
-                subtitle = "Auto-renews monthly",
+                period = monthlyPeriod,
+                subtitle = monthlySubtitle,
                 isSelected = selectedPlan == "MONTHLY",
                 isHighlightedBadge = false,
                 modifier = Modifier.fillMaxWidth(),
@@ -475,7 +487,7 @@ private fun PlanSelectorSection(
             PlanSelectorCard(
                 badge = annualBadge,
                 price = pricing.annualFormatted,
-                period = "/ yr",
+                period = annualPeriod,
                 subtitle = annualSubtitle,
                 isSelected = selectedPlan == "ANNUAL",
                 isHighlightedBadge = true,
@@ -483,10 +495,10 @@ private fun PlanSelectorSection(
                 onClick = { onSelectPlan("ANNUAL") }
             )
             PlanSelectorCard(
-                badge = "MONTHLY",
+                badge = monthlyBadge,
                 price = pricing.monthlyFormatted,
-                period = "/ mo",
-                subtitle = "Auto-renews monthly",
+                period = monthlyPeriod,
+                subtitle = monthlySubtitle,
                 isSelected = selectedPlan == "MONTHLY",
                 isHighlightedBadge = false,
                 modifier = Modifier.weight(1f),
@@ -515,7 +527,7 @@ private fun AutoRenewNotice() {
             modifier = Modifier.size(15.dp)
         )
         Text(
-            text = "Renewed automatically until canceled in Google Play Store.",
+            text = stringResource(R.string.paywall_auto_renew_notice),
             color = PaywallNeutralMuted,
             fontSize = 11.sp,
             lineHeight = 14.sp
@@ -557,14 +569,14 @@ private fun SubscribeCtaSection(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = if (isProUnlocked) {
-                    "PRO ALREADY ACTIVE"
+                    stringResource(R.string.paywall_cta_active)
                 } else {
                     val priceLabel = if (selectedPlan == "ANNUAL") {
-                        "${pricing.annualFormatted}/YEAR"
+                        stringResource(R.string.paywall_cta_price_year, pricing.annualFormatted)
                     } else {
-                        "${pricing.monthlyFormatted}/MONTH"
+                        stringResource(R.string.paywall_cta_price_month, pricing.monthlyFormatted)
                     }
-                    "START SUBSCRIPTION ($priceLabel)"
+                    stringResource(R.string.paywall_cta_start, priceLabel)
                 },
                 fontWeight = FontWeight.Black,
                 fontSize = 12.sp,
@@ -583,17 +595,22 @@ private fun SubscribeCtaSection(
             )
         }
 
+        val restoreLabel = stringResource(R.string.paywall_restore_purchases)
+        val toggleTestProLabel = stringResource(
+            if (isProUnlocked) R.string.paywall_disable_test_pro else R.string.paywall_enable_test_pro
+        )
+
         if (stackFooterVertically) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TextButton(onClick = onRestorePurchases) {
-                    Text("Restore Purchases", color = PaywallCyan400, fontSize = 12.sp)
+                    Text(restoreLabel, color = PaywallCyan400, fontSize = 12.sp)
                 }
                 TextButton(onClick = onToggleTestPro) {
                     Text(
-                        text = if (isProUnlocked) "Disable Test Pro" else "Enable Test Pro",
+                        text = toggleTestProLabel,
                         color = PaywallNeutralMuted,
                         fontSize = 11.sp
                     )
@@ -606,11 +623,11 @@ private fun SubscribeCtaSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onRestorePurchases) {
-                    Text("Restore Purchases", color = PaywallCyan400, fontSize = 12.sp)
+                    Text(restoreLabel, color = PaywallCyan400, fontSize = 12.sp)
                 }
                 TextButton(onClick = onToggleTestPro) {
                     Text(
-                        text = if (isProUnlocked) "Disable Test Pro" else "Enable Test Pro",
+                        text = toggleTestProLabel,
                         color = PaywallNeutralMuted,
                         fontSize = 11.sp
                     )
@@ -705,7 +722,7 @@ fun PlanSelectorCard(
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Selected",
+                        contentDescription = stringResource(R.string.common_selected),
                         tint = PaywallAmber400,
                         modifier = Modifier.size(14.dp)
                     )

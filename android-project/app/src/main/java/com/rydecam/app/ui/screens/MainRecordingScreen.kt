@@ -90,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +100,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.audio.SpeedAlertPlayer
 import com.rydecam.app.recording.DashcamRecordingService
@@ -193,7 +195,7 @@ fun MainRecordingScreen(
         }
         detectedSpeedLimit = nextSign
         val label = nextSign.getDisplayLimit(prefs.speedUnit)
-        tsrDetectionNotice = "Speed Limit set to $label $speedUnitLabel"
+        tsrDetectionNotice = activity.getString(R.string.main_tsr_set_manual, label, speedUnitLabel)
         tsrNoticeTick++
         if (prefs.speedLimitBeepEnabled) {
             SpeedAlertPlayer.playSignDetectedChime(activity)
@@ -357,8 +359,10 @@ fun MainRecordingScreen(
                     detectedSpeedLimit = sign
                     val activeUnit = latestPrefs.speedUnit
                     val displayVal = sign.getDisplayLimit(activeUnit)
-                    val displayUnit = if (SpeedLimitSign.isMphUnit(activeUnit)) "m/hr" else "km/hr"
-                    tsrDetectionNotice = "TSR: Speed Limit $displayVal $displayUnit"
+                    val displayUnit = activity.getString(
+                        if (SpeedLimitSign.isMphUnit(activeUnit)) R.string.unit_mph else R.string.unit_kmh
+                    )
+                    tsrDetectionNotice = activity.getString(R.string.main_tsr_detected, displayVal, displayUnit)
                     tsrNoticeTick++
                     if (latestPrefs.speedLimitBeepEnabled) {
                         SpeedAlertPlayer.playSignDetectedChime(activity)
@@ -610,7 +614,10 @@ fun MainRecordingScreen(
                     }
                 } catch (e: Exception) {
                     Log.e("MainRecordingScreen", "CameraX bind failed", e)
-                    cameraErrorText = "Camera unavailable: ${e.localizedMessage ?: "hardware error"}"
+                    cameraErrorText = activity.getString(
+                        R.string.main_camera_error,
+                        e.localizedMessage ?: activity.getString(R.string.main_camera_error_hardware)
+                    )
                 }
             }, ContextCompat.getMainExecutor(activity))
         } else {
@@ -691,20 +698,20 @@ fun MainRecordingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.VideocamOff,
-                        contentDescription = "Camera permission needed",
+                        contentDescription = stringResource(R.string.main_permission_icon_desc),
                         tint = AccentAmber,
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "CAMERA & GPS PERMISSION REQUIRED",
+                        text = stringResource(R.string.main_permission_title),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Grant camera and location permissions to preview live road video and record segments.",
+                        text = stringResource(R.string.main_permission_desc),
                         color = TextMuted,
                         fontSize = 11.sp
                     )
@@ -713,7 +720,11 @@ fun MainRecordingScreen(
                         onClick = onRequestPermissions,
                         colors = ButtonDefaults.buttonColors(containerColor = HudCyan)
                     ) {
-                        Text("Grant Permissions", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.main_permission_grant),
+                            color = Color.Black,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -745,7 +756,7 @@ fun MainRecordingScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isRecording) "REC" else "STANDBY",
+                        text = stringResource(if (isRecording) R.string.main_status_rec else R.string.main_status_standby),
                         color = if (isRecording) RecRed else TextMuted,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -808,11 +819,13 @@ fun MainRecordingScreen(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = when {
-                                prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> "TSR"
-                                prefs.speedLimitAlertEnabled -> "TSR N/A"
-                                else -> "TSR OFF"
-                            },
+                            text = stringResource(
+                                when {
+                                    prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> R.string.main_tsr_active
+                                    prefs.speedLimitAlertEnabled -> R.string.main_tsr_unavailable
+                                    else -> R.string.main_tsr_off
+                                }
+                            ),
                             color = when {
                                 prefs.speedLimitAlertEnabled && tsrAnalyzerActive -> HudCyan
                                 prefs.speedLimitAlertEnabled -> AccentAmber
@@ -827,7 +840,7 @@ fun MainRecordingScreen(
 
                     Icon(
                         imageVector = if (prefs.audioRecordingEnabled) Icons.Default.Mic else Icons.Default.MicOff,
-                        contentDescription = "Microphone",
+                        contentDescription = stringResource(R.string.main_mic_desc),
                         tint = if (prefs.audioRecordingEnabled) SpeedometerGreen else TextMuted,
                         modifier = Modifier.size(16.dp)
                     )
@@ -846,12 +859,12 @@ fun MainRecordingScreen(
                 val remainingMin = storageStats.estimatedRemainingSeconds / 60
 
                 Text(
-                    text = String.format("STORAGE: %.1f / %.0f GB (FIFO)", usedGb, totalGb),
+                    text = stringResource(R.string.main_storage_usage, usedGb, totalGb),
                     color = TextMuted,
                     fontSize = 11.sp
                 )
                 Text(
-                    text = "REMAINING: ~${remainingMin / 60}h ${remainingMin % 60}m",
+                    text = stringResource(R.string.main_storage_remaining, remainingMin / 60, remainingMin % 60),
                     color = TextMuted,
                     fontSize = 11.sp
                 )
@@ -886,12 +899,17 @@ fun MainRecordingScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Warning,
-                            contentDescription = "Overspeed warning",
+                            contentDescription = stringResource(R.string.main_overspeed_icon_desc),
                             tint = Color(0xFFFCA5A5),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "SLOW DOWN • +$overspeedAmount $speedUnitLabel over $activeSpeedLimitDisplay",
+                            text = stringResource(
+                                R.string.main_overspeed_banner,
+                                overspeedAmount,
+                                speedUnitLabel,
+                                activeSpeedLimitDisplay ?: 0
+                            ),
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -924,12 +942,15 @@ fun MainRecordingScreen(
                                 } else {
                                     Icons.AutoMirrored.Filled.VolumeOff
                                 },
-                                contentDescription = "Toggle overspeed beep",
+                                contentDescription = stringResource(R.string.main_overspeed_beep_toggle_desc),
                                 tint = if (prefs.speedLimitBeepEnabled) AccentAmber else TextMuted,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = if (prefs.speedLimitBeepEnabled) "BEEP" else "MUTE",
+                                text = stringResource(
+                                    if (prefs.speedLimitBeepEnabled) R.string.main_overspeed_beep
+                                    else R.string.main_overspeed_mute
+                                ),
                                 color = if (prefs.speedLimitBeepEnabled) AccentAmber else TextMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -974,13 +995,13 @@ fun MainRecordingScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.BatteryAlert,
-                            contentDescription = "Low battery",
+                            contentDescription = stringResource(R.string.main_low_battery_desc),
                             tint = RecRed,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Battery low (${batteryPercent}%) — plug in to a power source after safely stopping the car",
+                            text = stringResource(R.string.main_low_battery_banner, batteryPercent ?: 0),
                             color = Color(0xFFFCA5A5),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -1006,7 +1027,7 @@ fun MainRecordingScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Coming soon",
+                            text = stringResource(R.string.main_nav_coming_soon),
                             color = HudCyan,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
@@ -1031,7 +1052,7 @@ fun MainRecordingScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Use RydeCam with your phone in Landscape orientation for optimal use",
+                            text = stringResource(R.string.main_landscape_hint),
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1104,7 +1125,11 @@ fun MainRecordingScreen(
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 ) {
                     Text(
-                        text = "TRIP: ${telemetry.getDisplayDistance(prefs.speedUnit)} ${telemetry.getDisplayDistanceUnit(prefs.speedUnit)}",
+                        text = stringResource(
+                            R.string.main_trip_distance,
+                            telemetry.getDisplayDistance(prefs.speedUnit),
+                            telemetry.getDisplayDistanceUnit(prefs.speedUnit)
+                        ),
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = 13.sp,
                         fontFamily = FontFamily.Monospace,
@@ -1124,14 +1149,17 @@ fun MainRecordingScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (telemetry.isGpsLocked && !telemetry.isSignalStale) "GPS LOCKED" else "ACQUIRING GPS...",
+                        text = stringResource(
+                            if (telemetry.isGpsLocked && !telemetry.isSignalStale) R.string.main_gps_locked
+                            else R.string.main_gps_acquiring
+                        ),
                         color = Color.White.copy(alpha = 0.7f),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = String.format("G-FORCE: %.2f G", gForce),
+                        text = stringResource(R.string.main_gforce, gForce),
                         color = if (gForce > 2.0f) AccentAmber else TextMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1159,7 +1187,7 @@ fun MainRecordingScreen(
             ) {
                 DockIconButton(
                     icon = Icons.Default.Map,
-                    label = "NAV",
+                    label = stringResource(R.string.main_dock_nav),
                     tint = HudCyan,
                     isActive = showNavComingSoon,
                     onClick = { navComingSoonTick++ }
@@ -1167,7 +1195,7 @@ fun MainRecordingScreen(
 
                 DockIconButton(
                     icon = Icons.Default.Security,
-                    label = "LOCK",
+                    label = stringResource(R.string.main_dock_lock),
                     tint = AccentAmber,
                     isProminent = true,
                     onClick = {
@@ -1189,7 +1217,6 @@ fun MainRecordingScreen(
                                 val intent = Intent(activity, DashcamRecordingService::class.java).apply {
                                     action = DashcamRecordingService.ACTION_START_RECORDING
                                     putExtra(DashcamRecordingService.EXTRA_IS_4K, prefs.videoResolution == "4K")
-                                    putExtra(DashcamRecordingService.EXTRA_SEGMENT_MINUTES, prefs.segmentLengthMinutes)
                                     putExtra(DashcamRecordingService.EXTRA_AUDIO_ENABLED, prefs.audioRecordingEnabled)
                                 }
                                 ContextCompat.startForegroundService(activity, intent)
@@ -1199,7 +1226,7 @@ fun MainRecordingScreen(
                 ) {
                     Icon(
                         imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = "Record",
+                        contentDescription = stringResource(R.string.main_dock_record_desc),
                         tint = Color.White,
                         modifier = Modifier.size(36.dp)
                     )
@@ -1207,14 +1234,14 @@ fun MainRecordingScreen(
 
                 DockIconButton(
                     icon = Icons.Default.Folder,
-                    label = "CLIPS",
+                    label = stringResource(R.string.main_dock_clips),
                     tint = Color.White,
                     onClick = onOpenLibrary
                 )
 
                 DockIconButton(
                     icon = Icons.Default.Settings,
-                    label = "SETTINGS",
+                    label = stringResource(R.string.main_dock_settings),
                     tint = TextMuted,
                     onClick = onOpenSettings
                 )
@@ -1224,8 +1251,8 @@ fun MainRecordingScreen(
         if (showStopConfirmation) {
             AlertDialog(
                 onDismissRequest = { showStopConfirmation = false },
-                title = { Text("Stop RydeCam Recording?") },
-                text = { Text("Are you sure you want to stop continuous dashcam recording? Video footage will not be preserved while stopped.") },
+                title = { Text(stringResource(R.string.main_stop_dialog_title)) },
+                text = { Text(stringResource(R.string.main_stop_dialog_message)) },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -1237,12 +1264,12 @@ fun MainRecordingScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RecRed)
                     ) {
-                        Text("Stop Recording")
+                        Text(stringResource(R.string.main_stop_dialog_confirm))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showStopConfirmation = false }) {
-                        Text("Keep Recording")
+                        Text(stringResource(R.string.main_stop_dialog_dismiss))
                     }
                 }
             )
@@ -1391,7 +1418,7 @@ private fun SpeedLimitSignBadge(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = displayLimit?.toString() ?: "--",
+                text = displayLimit?.toString() ?: stringResource(R.string.common_unknown_speed),
                 color = if (displayLimit != null) Color.Black else Color.White.copy(alpha = 0.75f),
                 fontSize = if (displayLimit != null && displayLimit >= 100) 20.sp else 24.sp,
                 fontWeight = FontWeight.Black,
@@ -1400,12 +1427,14 @@ private fun SpeedLimitSignBadge(
         }
         Spacer(modifier = Modifier.height(3.dp))
         Text(
-            text = when {
-                source == SpeedLimitSign.SOURCE_MANUAL -> "MANUAL"
-                displayLimit != null -> "TSR AI"
-                isScanning -> "SCANNING"
-                else -> "TAP SET"
-            },
+            text = stringResource(
+                when {
+                    source == SpeedLimitSign.SOURCE_MANUAL -> R.string.main_tsr_badge_manual
+                    displayLimit != null -> R.string.main_tsr_badge_ai
+                    isScanning -> R.string.main_tsr_badge_scanning
+                    else -> R.string.main_tsr_badge_tap_set
+                }
+            ),
             color = when {
                 source == SpeedLimitSign.SOURCE_MANUAL -> AccentAmber
                 isOverSpeed -> RecRed

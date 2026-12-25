@@ -41,6 +41,7 @@ import {
   DriveSideOption,
   TrafficSideOption
 } from '../types/dashcam';
+import { strings, formatText } from '../i18n';
 
 /**
  * Properties for the primary automotive Heads-Up Display (DashcamHUD) overlay.
@@ -179,11 +180,11 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
   const isRhd = driveSide === 'RHD';
   const isLeftTraffic = trafficSide === 'LEFT';
   const isMph = speedUnit === 'MPH';
-  const speedUnitLabel = isMph ? 'm/hr' : 'km/hr';
-  const distanceUnitLabel = isMph ? 'miles' : 'km';
+  const speedUnitLabel = isMph ? strings.common.mph : strings.common.kmh;
+  const distanceUnitLabel = isMph ? strings.common.miles : strings.common.km;
   const displaySpeed = telemetry.isGpsLocked && !telemetry.isSignalStale
     ? Math.round(isMph ? telemetry.speedMph : telemetry.speedKmh)
-    : '--';
+    : strings.common.unknownSpeed;
   const displayDistance = isMph
     ? (telemetry.tripDistanceKm * 0.621371).toFixed(1)
     : telemetry.tripDistanceKm.toFixed(1);
@@ -229,7 +230,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               }`}>
                 <img
                   src="/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png"
-                  alt="RydeCam App Icon"
+                  alt={strings.common.appIconAlt}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -237,16 +238,16 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 <div className="flex items-center gap-1.5 leading-none">
                   <span className={`font-black text-sm tracking-wider ${
                     nightModeEnabled ? 'text-amber-100' : 'text-white'
-                  }`}>RYDECAM</span>
+                  }`}>{strings.common.appName}</span>
                   <span className={`text-[9px] px-1 py-0.5 rounded font-mono font-bold leading-none border ${
                     nightModeEnabled
                       ? 'bg-red-950 text-red-400 border-red-900'
                       : 'bg-red-950 text-red-300 border-red-800'
-                  }`}>PRO</span>
+                  }`}>{strings.common.proBadge}</span>
                 </div>
                 <span className={`text-[9px] font-mono leading-none mt-0.5 ${
                   nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'
-                }`}>com.rydecam.app</span>
+                }`}>{strings.common.packageName}</span>
               </div>
             </div>
 
@@ -265,7 +266,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     : nightModeEnabled ? 'text-amber-200/50' : 'text-neutral-400'
                 }`}
               >
-                {isRecording ? 'REC' : 'STANDBY'}
+                {isRecording ? strings.hud.rec : strings.hud.standby}
               </span>
             </div>
             <div className={`font-mono text-sm font-bold px-2.5 py-0.5 rounded border ${
@@ -293,8 +294,8 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               }`}
               title={
                 isRhd
-                  ? 'Car: Right-Hand Drive (Driver Right). Click to switch to Left-Hand Drive.'
-                  : 'Car: Left-Hand Drive (Driver Left). Click to switch to Right-Hand Drive.'
+                  ? strings.hud.driveSideRhdTitle
+                  : strings.hud.driveSideLhdTitle
               }
             >
               <ArrowLeftRight className={`w-3 h-3 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
@@ -315,12 +316,14 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               }`}
               title={
                 isLeftTraffic
-                  ? 'Traffic: Drive on the Left. Click to switch to Drive on the Right.'
-                  : 'Traffic: Drive on the Right. Click to switch to Drive on the Left.'
+                  ? strings.hud.trafficLeftTitle
+                  : strings.hud.trafficRightTitle
               }
             >
               <Navigation className={`w-3 h-3 ${nightModeEnabled ? 'text-amber-400' : 'text-emerald-400'}`} />
-              <span className="font-mono font-bold text-[10px]">{isLeftTraffic ? 'DRIVE L' : 'DRIVE R'}</span>
+              <span className="font-mono font-bold text-[10px]">
+                {isLeftTraffic ? strings.hud.driveLeftShort : strings.hud.driveRightShort}
+              </span>
             </button>
 
             {/* Quick Day / Night Mode Toggle */}
@@ -334,15 +337,23 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               title={
                 nightModePreference === 'AUTO'
                   ? dayNightState?.isUsingFallbackSchedule
-                    ? `Automatic (${nightModeEnabled ? 'Night' : 'Day'}): 06:00 / 18:00 fallback schedule (${dayNightState.zoneId}). Click to cycle: Auto -> Always Night -> Always Day.`
+                    ? formatText(strings.hud.nightAutoFallbackTitle, {
+                        mode: nightModeEnabled ? strings.hud.modeNight : strings.hud.modeDay,
+                        zoneId: dayNightState.zoneId
+                      })
                     : dayNightState?.solarStatus === 'POLAR_DAY'
-                      ? `Automatic (Day): Midnight sun (${dayNightState.zoneId}). Click to cycle.`
+                      ? formatText(strings.hud.nightAutoPolarDayTitle, { zoneId: dayNightState.zoneId })
                       : dayNightState?.solarStatus === 'POLAR_NIGHT'
-                        ? `Automatic (Night): Polar night (${dayNightState.zoneId}). Click to cycle.`
-                        : `Automatic (${nightModeEnabled ? 'Night' : 'Day'}): Sunrise ${dayNightState?.sunriseFormatted ?? '--:--'} · Sunset ${dayNightState?.sunsetFormatted ?? '--:--'} (${dayNightState?.zoneId ?? ''}). Click to cycle.`
+                        ? formatText(strings.hud.nightAutoPolarNightTitle, { zoneId: dayNightState.zoneId })
+                        : formatText(strings.hud.nightAutoSolarTitle, {
+                            mode: nightModeEnabled ? strings.hud.modeNight : strings.hud.modeDay,
+                            sunrise: dayNightState?.sunriseFormatted ?? '--:--',
+                            sunset: dayNightState?.sunsetFormatted ?? '--:--',
+                            zoneId: dayNightState?.zoneId ?? ''
+                          })
                   : nightModeEnabled
-                    ? 'Always Night Mode (Manual). Click to switch to Always Day.'
-                    : 'Always Day Mode (Manual). Click to switch to Automatic.'
+                    ? strings.hud.nightManualNightTitle
+                    : strings.hud.nightManualDayTitle
               }
             >
               {nightModeEnabled ? (
@@ -353,13 +364,15 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               <span className="font-mono font-bold text-[10px] hidden sm:inline">
                 {nightModePreference === 'AUTO'
                   ? dayNightState?.isUsingFallbackSchedule
-                    ? `${nightModeEnabled ? 'AUTO NIGHT' : 'AUTO DAY'} • 06/18`
+                    ? nightModeEnabled
+                      ? strings.hud.autoNightFallbackLabel
+                      : strings.hud.autoDayFallbackLabel
                     : nightModeEnabled
-                      ? 'AUTO NIGHT'
-                      : 'AUTO DAY'
+                      ? strings.hud.autoNightLabel
+                      : strings.hud.autoDayLabel
                   : nightModeEnabled
-                    ? 'NIGHT'
-                    : 'DAY'}
+                    ? strings.hud.nightLabel
+                    : strings.hud.dayLabel}
               </span>
             </button>
 
@@ -372,7 +385,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
               }`}
             >
-              {resolution} 30FPS
+              {formatText(strings.hud.resolutionFps, { resolution })}
             </span>
 
             <div
@@ -383,10 +396,12 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                   : 'bg-neutral-800 text-neutral-400 border-neutral-700'
               }`}
-              title={isAudioEnabled ? 'Audio Recording ON' : 'Audio Muted'}
+              title={isAudioEnabled ? strings.hud.audioOnTitle : strings.hud.audioMutedTitle}
             >
               {isAudioEnabled ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
-              <span className="hidden sm:inline font-mono">{isAudioEnabled ? 'AUDIO' : 'MUTE'}</span>
+              <span className="hidden sm:inline font-mono">
+                {isAudioEnabled ? strings.hud.audioOn : strings.hud.audioMute}
+              </span>
             </div>
 
             {/* Battery Level Percentage & Power Charging Status */}
@@ -407,8 +422,8 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               }`}
               title={
                 isCharging
-                  ? `Connected to power: Battery ${batteryLevel}% and charging. Click to toggle power.`
-                  : `Running on battery: ${batteryLevel}% remaining. Click to simulate 12V power.`
+                  ? formatText(strings.hud.powerChargingTitle, { level: batteryLevel })
+                  : formatText(strings.hud.powerBatteryTitle, { level: batteryLevel })
               }
             >
               {isCharging ? (
@@ -435,11 +450,11 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                 }`}>
                   <Zap className="w-2.5 h-2.5 fill-current" />
-                  <span>CHG</span>
+                  <span>{strings.hud.chargingBadge}</span>
                 </span>
               ) : (
                 <span className="hidden lg:inline text-[9px] bg-neutral-800 text-neutral-400 px-1 rounded font-mono">
-                  BAT
+                  {strings.hud.batteryBadge}
                 </span>
               )}
             </div>
@@ -450,7 +465,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 : 'text-neutral-300 bg-neutral-900/90 border-neutral-700/60'
             }`}>
               <Thermometer className={`w-3.5 h-3.5 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
-              <span className="font-mono">36°C NORMAL</span>
+              <span className="font-mono">{strings.hud.tempNormal}</span>
             </div>
           </div>
         </div>
@@ -459,18 +474,26 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
         <div className={`mt-2.5 pt-2 border-t ${nightModeEnabled ? 'border-amber-950/80' : 'border-neutral-800/80'}`}>
           <div className="flex items-center justify-between text-[11px] text-neutral-300 font-mono mb-1">
             <div className="flex items-center gap-1.5">
-              <span className={nightModeEnabled ? 'text-amber-200/70' : 'text-neutral-400'}>STORAGE:</span>
-              <span className={`font-bold ${nightModeEnabled ? 'text-amber-200' : 'text-white'}`}>{usedGb} / {quotaGb} GB</span>
+              <span className={nightModeEnabled ? 'text-amber-200/70' : 'text-neutral-400'}>{strings.hud.storageLabel}</span>
+              <span className={`font-bold ${nightModeEnabled ? 'text-amber-200' : 'text-white'}`}>
+                {formatText(strings.hud.storageUsage, { used: usedGb, quota: quotaGb })}
+              </span>
               <span className={`text-[10px] px-1 rounded border font-sans ${
                 nightModeEnabled
                   ? 'text-amber-300 bg-amber-950/80 border-amber-700/60'
                   : 'text-cyan-400 bg-cyan-950/70 border-cyan-800/60'
-              }`}>FIFO AUTO-ROTATE</span>
+              }`}>{strings.hud.fifoAutoRotate}</span>
             </div>
             <div className={nightModeEnabled ? 'text-amber-200/70' : 'text-neutral-400'}>
-              EST. REMAINING: <span className={`font-bold ${
+              {strings.hud.estRemainingLabel}{' '}
+              <span className={`font-bold ${
                 nightModeEnabled ? 'text-amber-300' : 'text-emerald-300'
-              }`}>~{Math.floor(remainingMin / 60)}h {remainingMin % 60}m</span>
+              }`}>
+                {formatText(strings.hud.estRemainingValue, {
+                  hours: Math.floor(remainingMin / 60),
+                  minutes: remainingMin % 60
+                })}
+              </span>
             </div>
           </div>
 
@@ -499,7 +522,9 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           <div className="mb-4 bg-red-600/95 border-2 border-amber-300 text-white px-5 py-2.5 rounded-xl shadow-2xl animate-bounce flex items-center gap-3 backdrop-blur-md">
             <ShieldAlert className="w-6 h-6 text-amber-200 shrink-0" />
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-amber-100">INCIDENT PRESERVED</p>
+              <p className="text-xs font-black uppercase tracking-wider text-amber-100">
+                {strings.hud.incidentPreserved}
+              </p>
               <p className="text-sm font-bold">{activeIncidentMessage}</p>
             </div>
           </div>
@@ -517,7 +542,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             }`}
           >
             <Map className={`w-4 h-4 shrink-0 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
-            <span className="text-sm font-bold tracking-wide">Coming soon</span>
+            <span className="text-sm font-bold tracking-wide">{strings.common.comingSoon}</span>
           </div>
         )}
 
@@ -535,10 +560,14 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
             <div className="flex flex-col">
               <span className="text-[10px] font-black uppercase tracking-widest text-amber-200">
-                OVERSPEED WARNING • SLOW DOWN
+                {strings.hud.overspeedWarning}
               </span>
               <span className="text-xs font-bold font-mono">
-                +{overspeedAmount} {speedUnitLabel} over limit ({isMph ? (detectedSpeedLimit?.limitMph ?? 45) : (detectedSpeedLimit?.limitKmh ?? 60)} {speedUnitLabel})
+                {formatText(strings.hud.overspeedMargin, {
+                  amount: overspeedAmount,
+                  unit: speedUnitLabel,
+                  limit: isMph ? (detectedSpeedLimit?.limitMph ?? 45) : (detectedSpeedLimit?.limitKmh ?? 60)
+                })}
               </span>
             </div>
             <button
@@ -548,10 +577,10 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                   ? 'bg-neutral-900/90 hover:bg-black text-amber-300 border border-amber-400/60'
                   : 'bg-neutral-800 text-neutral-400 border border-neutral-700'
               }`}
-              title={speedLimitBeepEnabled ? 'Mute alert chime' : 'Unmute alert chime'}
+              title={speedLimitBeepEnabled ? strings.hud.muteChimeTitle : strings.hud.unmuteChimeTitle}
             >
               {speedLimitBeepEnabled ? <Volume2 className="w-3.5 h-3.5 text-amber-300" /> : <VolumeX className="w-3.5 h-3.5 text-neutral-400" />}
-              <span>{speedLimitBeepEnabled ? 'BEEP ON' : 'MUTED'}</span>
+              <span>{speedLimitBeepEnabled ? strings.hud.beepOn : strings.hud.muted}</span>
             </button>
           </div>
         )}
@@ -576,7 +605,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             <button
               onClick={onToggleSpeedUnit}
               className="pointer-events-auto ml-2 flex items-center gap-1 group transition"
-              title={`Click to switch between km/hr and m/hr (Currently ${speedUnitLabel})`}
+              title={formatText(strings.hud.toggleSpeedUnitTitle, { unit: speedUnitLabel })}
             >
               <span className={`text-xl sm:text-2xl font-black tracking-wider font-mono transition-colors ${
                 nightModeEnabled
@@ -607,10 +636,10 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                       ? 'border-red-600 ring-2 ring-amber-500/50'
                       : 'border-red-600 ring-2 ring-black/40'
                 }`}
-                title="TSR Optical Speed Limit Sign (Click to cycle speed limit)"
+                title={strings.hud.speedSignTitle}
               >
                 <span className="text-[8px] font-black uppercase text-neutral-600 tracking-tighter leading-none mt-0.5">
-                  LIMIT
+                  {strings.hud.limitLabel}
                 </span>
                 <span className="font-mono text-2xl sm:text-3xl font-black text-black leading-none my-0.5">
                   {isMph ? detectedSpeedLimit.limitMph : detectedSpeedLimit.limitKmh}
@@ -627,7 +656,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 }`}></span>
                 <span className={`text-[9px] font-mono font-bold ${
                   nightModeEnabled ? 'text-amber-300' : 'text-cyan-300'
-                }`}>TSR AI</span>
+                }`}>{strings.hud.tsrAiBadge}</span>
               </div>
             </div>
           )}
@@ -641,20 +670,22 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
               : 'bg-neutral-950/80 border-neutral-800/90 text-white'
           }`}>
             <Navigation className={`w-3.5 h-3.5 shrink-0 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
-            <span className={`text-[11px] font-mono ${nightModeEnabled ? 'text-amber-200/70' : 'text-neutral-400'}`}>TRIP DISTANCE:</span>
+            <span className={`text-[11px] font-mono ${nightModeEnabled ? 'text-amber-200/70' : 'text-neutral-400'}`}>
+              {strings.hud.tripDistanceLabel}
+            </span>
             <span className={`text-xs font-mono font-bold tracking-wide ${nightModeEnabled ? 'text-amber-200' : 'text-white'}`}>
               {displayDistance} {distanceUnitLabel}
             </span>
             <button
               onClick={onResetTrip}
-              title="Reset trip odometer"
+              title={strings.hud.resetTripTitle}
               className={`text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border transition ${
                 nightModeEnabled
                   ? 'text-amber-300 bg-amber-950/60 hover:bg-amber-900 border-amber-800/80'
                   : 'text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 border-neutral-700'
               }`}
             >
-              RESET
+              {strings.common.reset}
             </button>
           </div>
 
@@ -665,9 +696,9 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 ? 'bg-black/90 hover:bg-neutral-900 border-amber-800/70 text-amber-300 hover:text-amber-200'
                 : 'bg-neutral-900/90 hover:bg-neutral-800 border-neutral-700 text-cyan-400 hover:text-cyan-300'
             }`}
-            title="Toggle between km/hr and m/hr"
+            title={strings.hud.unitButtonTitle}
           >
-            <span>Unit: {speedUnitLabel}</span>
+            <span>{formatText(strings.hud.unitButton, { unit: speedUnitLabel })}</span>
           </button>
         </div>
 
@@ -688,19 +719,22 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             <span className={`text-[11px] font-mono font-semibold ${
               nightModeEnabled ? 'text-amber-200/90' : 'text-neutral-300'
             }`}>
-              {telemetry.isGpsLocked && !telemetry.isSignalStale ? 'GPS LOCKED' : 'SEARCHING GPS'}
+              {telemetry.isGpsLocked && !telemetry.isSignalStale ? strings.hud.gpsLocked : strings.hud.searchingGps}
             </span>
           </div>
 
           <div className={`text-[11px] font-mono hidden sm:inline ${
             nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'
           }`}>
-            LAT: {telemetry.latitude.toFixed(4)}° • LNG: {telemetry.longitude.toFixed(4)}°
+            {formatText(strings.hud.coordsFormat, {
+              lat: telemetry.latitude.toFixed(4),
+              lng: telemetry.longitude.toFixed(4)
+            })}
           </div>
 
           <div className="flex items-center gap-1 text-[11px] font-mono">
             <Activity className={`w-3.5 h-3.5 ${nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'}`} />
-            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>G-FORCE:</span>
+            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>{strings.hud.gForceLabel}</span>
             <span
               className={`font-bold ${
                 currentGForce > 2.0
@@ -710,7 +744,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     : 'text-cyan-300'
               }`}
             >
-              {currentGForce.toFixed(2)} G
+              {formatText(strings.hud.gForceValue, { value: currentGForce.toFixed(2) })}
             </span>
           </div>
 
@@ -720,13 +754,13 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             ) : (
               <Sun className="w-3.5 h-3.5 text-amber-400" />
             )}
-            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>SOLAR:</span>
+            <span className={nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'}>{strings.hud.solarLabel}</span>
             <span
               className={`font-bold ${
                 nightModeEnabled ? 'text-amber-300' : 'text-cyan-300'
               }`}
             >
-              {nightModeEnabled ? 'NIGHT' : 'DAY'}
+              {nightModeEnabled ? strings.hud.solarNight : strings.hud.solarDay}
             </span>
             {nightModePreference === 'AUTO' && (
               <span className={`text-[8px] font-bold px-1 py-0.2 rounded border ${
@@ -736,7 +770,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                     ? 'bg-amber-950/80 text-amber-300 border-amber-800/80'
                     : 'bg-neutral-800 text-neutral-300 border-neutral-700'
               }`}>
-                {dayNightState?.isUsingFallbackSchedule ? 'FALLBACK' : 'AUTO'}
+                {dayNightState?.isUsingFallbackSchedule ? strings.common.fallback : strings.common.auto}
               </span>
             )}
           </div>
@@ -747,34 +781,34 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
           <span className={`text-[10px] font-bold uppercase tracking-widest hidden md:inline ${
             nightModeEnabled ? 'text-amber-200/60' : 'text-neutral-400'
           }`}>
-            TEST SENSORS:
+            {strings.hud.testSensorsLabel}
           </span>
           <button
-            onClick={() => onSimulateShock(1.2, 'Speed Bump / Pothole (1.2G - Filtered)')}
+            onClick={() => onSimulateShock(1.2, strings.hud.potholeIncidentLabel)}
             className={`text-[10px] font-semibold px-2.5 py-1 rounded border transition ${
               nightModeEnabled
                 ? 'bg-neutral-950 hover:bg-neutral-900 text-amber-200/80 border-amber-900/50'
                 : 'bg-neutral-900/80 hover:bg-neutral-800 text-neutral-300 border-neutral-700'
             }`}
           >
-            Pothole (1.2G)
+            {strings.hud.potholeBtn}
           </button>
           <button
-            onClick={() => onSimulateShock(2.0, 'Hard Emergency Braking (2.0G)')}
+            onClick={() => onSimulateShock(2.0, strings.hud.hardBrakeIncidentLabel)}
             className={`text-[10px] font-semibold px-2.5 py-1 rounded border transition ${
               nightModeEnabled
                 ? 'bg-amber-950/80 hover:bg-amber-900 text-amber-200 border-amber-600/70'
                 : 'bg-amber-950/80 hover:bg-amber-900 text-amber-200 border-amber-700/80'
             }`}
           >
-            Hard Brake (2.0G)
+            {strings.hud.hardBrakeBtn}
           </button>
           <button
-            onClick={() => onSimulateShock(3.4, 'Collision Impact Shock (3.4G)')}
+            onClick={() => onSimulateShock(3.4, strings.hud.crashIncidentLabel)}
             className="text-[10px] font-bold bg-red-950/80 hover:bg-red-900 text-red-200 px-2.5 py-1 rounded border border-red-700/90 transition shadow-lg shadow-red-900/30 flex items-center gap-1"
           >
             <Zap className="w-3 h-3 text-red-400" />
-            Crash Impact (3.4G)
+            {strings.hud.crashBtn}
           </button>
         </div>
       </div>
@@ -799,20 +833,20 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                   ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/60 text-amber-400 hover:text-amber-300'
                   : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-cyan-400'
             }`}
-            title="Navigation (Coming soon)"
+            title={strings.hud.dockNavTitle}
           >
             <Map className="w-5 h-5" />
-            <span className="text-[9px] font-bold tracking-wider">NAV</span>
+            <span className="text-[9px] font-bold tracking-wider">{strings.hud.dockNav}</span>
           </button>
 
           {/* Manual Incident Lock Button (Yellow/Amber Shield) */}
           <button
             onClick={onTriggerManualLock}
             className="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/60 text-amber-300 transition shadow-lg shadow-amber-500/20 active:scale-95"
-            title="Immediately lock the last 60 seconds leading to now and preserve footage"
+            title={strings.hud.dockLockTitle}
           >
             <Lock className="w-5 h-5" />
-            <span className="text-[9px] font-black tracking-wider text-amber-200">LOCK</span>
+            <span className="text-[9px] font-black tracking-wider text-amber-200">{strings.hud.dockLock}</span>
           </button>
 
           {/* Main Record / Stop Giant Button */}
@@ -831,7 +865,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                   ? 'bg-amber-500 hover:bg-amber-400 text-black shadow-amber-500/50 ring-4 ring-amber-500/30'
                   : 'bg-emerald-500 hover:bg-emerald-400 text-neutral-950 shadow-emerald-500/50 ring-4 ring-emerald-500/30'
             }`}
-            title={isRecording ? 'Stop Recording' : 'Start Continuous Recording'}
+            title={isRecording ? strings.hud.dockRecordStopTitle : strings.hud.dockRecordStartTitle}
           >
             {isRecording ? (
               <Square className="w-7 h-7 fill-current" />
@@ -848,10 +882,10 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/50 text-amber-200/80 hover:text-amber-100'
                 : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-neutral-200'
             }`}
-            title="Saved Clips & Protected Incidents"
+            title={strings.hud.dockClipsTitle}
           >
             <FolderOpen className={`w-5 h-5 ${nightModeEnabled ? 'text-amber-300/80' : 'text-neutral-300'}`} />
-            <span className="text-[9px] font-bold tracking-wider">CLIPS</span>
+            <span className="text-[9px] font-bold tracking-wider">{strings.hud.dockClips}</span>
           </button>
 
           {/* Settings Button */}
@@ -862,10 +896,10 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 ? 'bg-neutral-950 hover:bg-neutral-900 border-amber-900/50 text-amber-200/80 hover:text-amber-100'
                 : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-700/80 text-neutral-300'
             }`}
-            title="RydeCam Settings"
+            title={strings.hud.dockSettingsTitle}
           >
             <Settings className="w-5 h-5" />
-            <span className="text-[9px] font-bold tracking-wider whitespace-nowrap">SETTINGS</span>
+            <span className="text-[9px] font-bold tracking-wider whitespace-nowrap">{strings.hud.dockSettings}</span>
           </button>
         </div>
 
@@ -882,13 +916,14 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Android Studio Code & ZIP</span>
+            <span>{strings.hud.androidExplorerBtn}</span>
           </button>
 
           <span className={`text-[10px] font-mono hidden sm:inline ${
             nightModeEnabled ? 'text-amber-300/60' : 'text-neutral-500'
           }`}>
-            {isRhd ? 'Car: RHD (Right)' : 'Car: LHD (Left)'} · {isLeftTraffic ? 'Road: Drive Left' : 'Road: Drive Right'}
+            {isRhd ? strings.hud.carRhdLabel : strings.hud.carLhdLabel} ·{' '}
+            {isLeftTraffic ? strings.hud.roadDriveLeftLabel : strings.hud.roadDriveRightLabel}
           </span>
 
           <button
@@ -900,7 +935,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Run FIFO & Buffer Tests</span>
+            <span>{strings.hud.testRunnerBtn}</span>
           </button>
         </div>
       </div>
@@ -909,16 +944,16 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
       {showStopConfirm && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
           <div className="bg-neutral-900 border border-neutral-700 rounded-xl p-5 max-w-sm w-full text-center shadow-2xl">
-            <h3 className="text-base font-bold text-white mb-2">Stop RydeCam Recording?</h3>
+            <h3 className="text-base font-bold text-white mb-2">{strings.hud.stopDialogTitle}</h3>
             <p className="text-xs text-neutral-300 mb-5 leading-relaxed">
-              Continuous RydeCam coverage will pause. Road incidents and collision shocks will not be automatically preserved while stopped.
+              {strings.hud.stopDialogBody}
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowStopConfirm(false)}
                 className="flex-1 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white font-semibold text-xs border border-neutral-600 transition"
               >
-                Keep Recording
+                {strings.hud.stopDialogKeep}
               </button>
               <button
                 onClick={() => {
@@ -927,7 +962,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
                 }}
                 className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow-lg shadow-red-600/40 transition"
               >
-                Stop Recording
+                {strings.hud.stopDialogConfirm}
               </button>
             </div>
           </div>

@@ -13,6 +13,7 @@ import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
 import com.rydecam.app.camera.VideoResolution
+import com.rydecam.app.config.RydeCamConfig
 import com.rydecam.app.database.RecordingDao
 import com.rydecam.app.database.RecordingEntity
 import com.rydecam.app.location.GpsTelemetry
@@ -68,7 +69,7 @@ class SegmentedRecorder(
     private var currentSegmentFile: File? = null
     private var segmentStartTimeMillis: Long = 0L
     private var segmentStartElapsedNanos: Long = 0L
-    private var segmentLengthMinutes: Int = 2
+    private var segmentLengthMinutes: Int = RydeCamConfig.SEGMENT_LENGTH_MINUTES
     private var selectedResolution: VideoResolution = VideoResolution.FHD_1080P
     private var isAudioEnabled: Boolean = false
 
@@ -92,7 +93,7 @@ class SegmentedRecorder(
     }
 
     suspend fun startRecording(
-        segmentMinutes: Int = 2,
+        segmentMinutes: Int = RydeCamConfig.SEGMENT_LENGTH_MINUTES,
         resolution: VideoResolution = VideoResolution.FHD_1080P,
         audioEnabled: Boolean = false
     ): Boolean = mutex.withLock {

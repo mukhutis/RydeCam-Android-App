@@ -32,6 +32,7 @@ import {
   TrafficSideOption
 } from '../types/dashcam';
 import { soundAlert } from '../services/soundAlertManager';
+import { strings, formatText } from '../i18n';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -72,19 +73,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="w-9 h-9 rounded-xl overflow-hidden border border-cyan-500/50 shadow-md bg-black shrink-0">
               <img
                 src="/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png"
-                alt="RydeCam App Icon"
+                alt={strings.common.appIconAlt}
                 className="w-full h-full object-cover"
               />
             </div>
             <div>
               <h2 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
-                <span>RYDECAM SETTINGS</span>
+                <span>{strings.settings.title}</span>
               </h2>
-              <p className="text-xs text-neutral-400">Automotive recording policies, quotas, and sensor calibration</p>
+              <p className="text-xs text-neutral-400">{strings.settings.subtitle}</p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={strings.common.close}
             className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
             <X className="w-5 h-5" />
@@ -107,7 +109,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="w-10 h-10 rounded-xl overflow-hidden border border-amber-500/50 shadow-md bg-black shrink-0 relative">
                 <img
                   src="/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png"
-                  alt="RydeCam Pro Icon"
+                  alt={strings.common.proIconAlt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute -bottom-1 -right-1 bg-amber-500 rounded-full p-0.5 shadow">
@@ -117,24 +119,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-sm text-white">
-                    {entitlements.isProUnlocked ? 'RYDECAM PRO UNLOCKED' : 'UPGRADE TO RYDECAM PRO'}
+                    {entitlements.isProUnlocked
+                      ? strings.settings.proUnlockedTitle
+                      : strings.settings.proUpgradeTitle}
                   </span>
                   {entitlements.isProUnlocked && (
                     <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 px-2 py-0.5 rounded font-bold">
-                      ACTIVE
+                      {strings.common.activeBadge}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-neutral-400 mt-0.5">
                   {entitlements.isProUnlocked
-                    ? '64 GB Quota, 4K UHD, and Front Cabin Dual-Camera recording active'
-                    : 'Unlock 64GB storage quota, 4K Ultra HD video, and dual cabin recording'}
+                    ? strings.settings.proUnlockedDesc
+                    : strings.settings.proUpgradeDesc}
                 </p>
               </div>
             </div>
 
             <button className="text-xs font-bold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 px-3 py-1.5 rounded-lg border border-amber-500/40 transition">
-              {entitlements.isProUnlocked ? 'Manage Plan' : 'Unlock Pro'}
+              {entitlements.isProUnlocked ? strings.settings.managePlanBtn : strings.settings.unlockProBtn}
             </button>
           </div>
 
@@ -143,11 +147,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <HardDrive className="w-4 h-4 text-cyan-400" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Storage Quota (FIFO Auto-Deletion)
+                {strings.settings.storageHeading}
               </h3>
             </div>
             <p className="text-xs text-neutral-400 mb-3 leading-relaxed">
-              When logical quota is reached, the oldest eligible unprotected recordings are deleted first. Protected incident clips are never deleted.
+              {strings.settings.storageDesc}
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -172,18 +176,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-lg font-bold font-mono">{quota} GB</span>
+                      <span className="text-lg font-bold font-mono">{quota} {strings.common.gb}</span>
                       {is64GbPro ? (
                         <span className="flex items-center gap-0.5 text-[9px] font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded">
                           <Lock className="w-2.5 h-2.5" />
-                          PRO
+                          {strings.common.proBadge}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-neutral-500">Free</span>
+                        <span className="text-[10px] text-neutral-500">{strings.common.freeBadge}</span>
                       )}
                     </div>
                     <span className="text-[10px] text-neutral-400 mt-2">
-                      {is64GbPro ? '~8+ hours road time' : quota === 8 ? '~1 hour' : quota === 16 ? '~2 hours' : '~4 hours'}
+                      {is64GbPro
+                        ? strings.settings.quotaEstimate64
+                        : quota === 8
+                          ? strings.settings.quotaEstimate8
+                          : quota === 16
+                            ? strings.settings.quotaEstimate16
+                            : strings.settings.quotaEstimate32}
                     </span>
                   </button>
                 );
@@ -196,7 +206,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Video className="w-4 h-4 text-cyan-400" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Video Resolution
+                {strings.settings.videoResolutionHeading}
               </h3>
             </div>
 
@@ -208,11 +218,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-white">1080p Full HD (30 FPS)</span>
-                    <span className="text-[10px] font-semibold bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded">Default / Free</span>
+                    <span className="text-sm font-bold text-white">{strings.settings.res1080pTitle}</span>
+                    <span className="text-[10px] font-semibold bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded">
+                      {strings.common.defaultFreeBadge}
+                    </span>
                   </div>
                   <p className="text-xs text-neutral-400 mt-0.5">
-                    Recommended for low battery drain, optimal temperature, and sustained reliability.
+                    {strings.settings.res1080pDesc}
                   </p>
                 </div>
                 <div
@@ -241,14 +253,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-white">4K Ultra HD (3840×2160)</span>
+                    <span className="text-sm font-bold text-white">{strings.settings.res4kTitle}</span>
                     <span className="flex items-center gap-1 text-[10px] font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded">
                       <Lock className="w-2.5 h-2.5" />
-                      PRO
+                      {strings.common.proBadge}
                     </span>
                   </div>
                   <p className="text-xs text-neutral-400 mt-0.5">
-                    Crisp license-plate detail; queries device camera HAL for hardware encoder support.
+                    {strings.settings.res4kDesc}
                   </p>
                 </div>
                 <div
@@ -271,7 +283,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Camera className="w-4 h-4 text-cyan-400" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Dual Camera configuration
+                {strings.settings.dualCameraHeading}
               </h3>
             </div>
 
@@ -280,14 +292,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-3.5 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-white">Dual Cabin / Front Camera</span>
+                    <span className="text-sm font-bold text-white">{strings.settings.dualCameraTitle}</span>
                     <span className="flex items-center gap-1 text-[10px] font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded">
                       <Lock className="w-2.5 h-2.5" />
-                      PRO
+                      {strings.common.proBadge}
                     </span>
                   </div>
                   <p className="text-xs text-neutral-400 mt-0.5">
-                    Simultaneous road and interior cabin selfie recording on supported concurrent cameras.
+                    {strings.settings.dualCameraDesc}
                   </p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -314,18 +326,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Shield className="w-4 h-4 text-cyan-400" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                G-Sensor Collision Detection & Rolling 60s Buffer
+                {strings.settings.collisionHeading}
               </h3>
             </div>
             <p className="text-xs text-neutral-400 mb-3">
-              Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.
+              {strings.settings.collisionDesc}
             </p>
 
             <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl p-3.5 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-sm font-bold text-white">Enable Collision Monitoring</span>
-                  <p className="text-xs text-neutral-400">Continuously monitors accelerometer vectors</p>
+                  <span className="text-sm font-bold text-white">{strings.settings.enableCollisionTitle}</span>
+                  <p className="text-xs text-neutral-400">{strings.settings.enableCollisionDesc}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -341,13 +353,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {settings.accidentDetectionEnabled && (
                 <div className="pt-3 border-t border-neutral-800/80">
                   <span className="text-xs font-semibold text-neutral-300 block mb-2">
-                    Shock Trigger Sensitivity:
+                    {strings.settings.shockSensitivityLabel}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { level: 'HIGH' as SensitivityOption, label: 'High (1.5G)', desc: 'Firm road shocks and potholes' },
-                      { level: 'MEDIUM' as SensitivityOption, label: 'Medium (2.4G)', desc: 'Standard collision' },
-                      { level: 'LOW' as SensitivityOption, label: 'Low (3.2G)', desc: 'Heavy impacts only' }
+                      {
+                        level: 'HIGH' as SensitivityOption,
+                        label: strings.settings.sensHighLabel,
+                        desc: strings.settings.sensHighDesc
+                      },
+                      {
+                        level: 'MEDIUM' as SensitivityOption,
+                        label: strings.settings.sensMediumLabel,
+                        desc: strings.settings.sensMediumDesc
+                      },
+                      {
+                        level: 'LOW' as SensitivityOption,
+                        label: strings.settings.sensLowLabel,
+                        desc: strings.settings.sensLowDesc
+                      }
                     ].map(s => (
                       <button
                         key={s.level}
@@ -368,60 +392,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* SECTION 4: SPEED UNITS & SEGMENT DURATION */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Speed & Distance Units */}
-            <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl p-3.5">
-              <span className="text-xs font-bold text-white block mb-1">Speed & Distance Units</span>
-              <p className="text-[11px] text-neutral-400 mb-3">Telemetry on HUD, video watermarks & trip odometer</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ speedUnit: 'KMH' })}
-                  className={`py-2 px-2.5 rounded-lg text-left transition border ${
-                    settings.speedUnit === 'KMH'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500 shadow-sm'
-                      : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
-                  }`}
-                >
-                  <div className="font-mono text-xs font-bold">km/hr</div>
-                  <div className="text-[10px] text-neutral-400 mt-0.5 font-sans">Distance: km</div>
-                </button>
+          {/* SPEED & DISTANCE UNITS */}
+          <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl p-3.5">
+            <span className="text-xs font-bold text-white block mb-1">{strings.settings.speedUnitsTitle}</span>
+            <p className="text-[11px] text-neutral-400 mb-3">{strings.settings.speedUnitsDesc}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ speedUnit: 'KMH' })}
+                className={`py-2 px-2.5 rounded-lg text-left transition border ${
+                  settings.speedUnit === 'KMH'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500 shadow-sm'
+                    : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                }`}
+              >
+                <div className="font-mono text-xs font-bold">{strings.common.kmh}</div>
+                <div className="text-[10px] text-neutral-400 mt-0.5 font-sans">{strings.settings.distanceKm}</div>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ speedUnit: 'MPH' })}
-                  className={`py-2 px-2.5 rounded-lg text-left transition border ${
-                    settings.speedUnit === 'MPH'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500 shadow-sm'
-                      : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
-                  }`}
-                >
-                  <div className="font-mono text-xs font-bold">m/hr</div>
-                  <div className="text-[10px] text-neutral-400 mt-0.5 font-sans">Distance: miles</div>
-                </button>
-              </div>
-            </div>
-
-            {/* Segment Length */}
-            <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl p-3.5">
-              <span className="text-xs font-bold text-white block mb-1">Segment Duration</span>
-              <p className="text-[11px] text-neutral-400 mb-3">File rotation interval</p>
-              <div className="flex gap-2">
-                {[1, 2, 3].map(min => (
-                  <button
-                    key={min}
-                    onClick={() => onUpdateSettings({ segmentLengthMinutes: min })}
-                    className={`flex-1 py-1.5 rounded-lg font-mono text-xs font-bold transition border ${
-                      settings.segmentLengthMinutes === min
-                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500'
-                        : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
-                    }`}
-                  >
-                    {min} MIN
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ speedUnit: 'MPH' })}
+                className={`py-2 px-2.5 rounded-lg text-left transition border ${
+                  settings.speedUnit === 'MPH'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500 shadow-sm'
+                    : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                }`}
+              >
+                <div className="font-mono text-xs font-bold">{strings.common.mph}</div>
+                <div className="text-[10px] text-neutral-400 mt-0.5 font-sans">{strings.settings.distanceMiles}</div>
+              </button>
             </div>
           </div>
 
@@ -431,31 +431,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-2">
                 <ArrowLeftRight className="w-4 h-4 text-cyan-400" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                  Vehicle Steering & Road Traffic Orientation
+                  {strings.settings.orientationHeading}
                 </h3>
               </div>
               <span className="text-[11px] font-mono font-bold text-neutral-300">
-                {(settings.driveSide || 'RHD') === 'RHD' ? 'RHD Car' : 'LHD Car'} · {(settings.trafficSide || 'LEFT') === 'LEFT' ? 'Drive Left' : 'Drive Right'}
+                {formatText(strings.settings.orientationSummary, {
+                  drive: (settings.driveSide || 'RHD') === 'RHD'
+                    ? strings.settings.rhdCarShort
+                    : strings.settings.lhdCarShort,
+                  traffic: (settings.trafficSide || 'LEFT') === 'LEFT'
+                    ? strings.settings.driveLeftShort
+                    : strings.settings.driveRightShort
+                })}
               </span>
             </div>
 
             {/* 1. Car Steering Side (LHD vs RHD) */}
             <div>
-              <span className="text-xs font-bold text-white block mb-1">Car Steering Position (Cockpit Ergonomics)</span>
+              <span className="text-xs font-bold text-white block mb-1">{strings.settings.driveSideTitle}</span>
               <p className="text-[11px] text-neutral-400 mb-2">
-                Moves HUD primary buttons (NAV, LOCK) and top bar status to the driver&apos;s seat side.
+                {strings.settings.driveSideDesc}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
                     id: 'LHD' as DriveSideOption,
-                    title: 'Left-Hand Drive (LHD)',
-                    desc: 'Steering wheel & controls on Left'
+                    title: strings.settings.lhdTitle,
+                    desc: strings.settings.lhdDesc
                   },
                   {
                     id: 'RHD' as DriveSideOption,
-                    title: 'Right-Hand Drive (RHD)',
-                    desc: 'Steering wheel & controls on Right'
+                    title: strings.settings.rhdTitle,
+                    desc: strings.settings.rhdDesc
                   }
                 ].map(opt => {
                   const isSelected = (settings.driveSide || 'RHD') === opt.id;
@@ -485,22 +492,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="pt-3 border-t border-neutral-800/80">
               <div className="flex items-center gap-1.5 mb-1">
                 <Navigation className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-xs font-bold text-white">Road Traffic Side (Lanes & Signs)</span>
+                <span className="text-xs font-bold text-white">{strings.settings.trafficSideTitle}</span>
               </div>
               <p className="text-[11px] text-neutral-400 mb-2">
-                Adapt roadside TSR speed signs and route guidance.
+                {strings.settings.trafficSideDesc}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
                     id: 'RIGHT' as TrafficSideOption,
-                    title: 'Drive on the Right',
-                    desc: 'Keep Right · Signs on Right (US, EU, CA)'
+                    title: strings.settings.trafficRightTitle,
+                    desc: strings.settings.trafficRightDesc
                   },
                   {
                     id: 'LEFT' as TrafficSideOption,
-                    title: 'Drive on the Left',
-                    desc: 'Keep Left · Signs on Left (UK, JP, AU, IN)'
+                    title: strings.settings.trafficLeftTitle,
+                    desc: strings.settings.trafficLeftDesc
                   }
                 ].map(opt => {
                   const isSelected = (settings.trafficSide || 'LEFT') === opt.id;
@@ -533,7 +540,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-cyan-400" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                  Traffic Sign Recognition (TSR) & Speed Limit Alerts
+                  {strings.settings.tsrHeading}
                 </h3>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -547,7 +554,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </label>
             </div>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              Optical sign recognition identifies roadside speed limits. When your vehicle exceeds the posted limit, RydeCam warns you visually on the speedometer and plays acoustic alert chimes.
+              {strings.settings.tsrDesc}
             </p>
 
             {settings.speedLimitAlertEnabled && (
@@ -557,8 +564,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-amber-400" />
                     <div>
-                      <span className="text-xs font-bold text-white block">Acoustic Warning Beeps</span>
-                      <span className="text-[11px] text-neutral-400">Play dual-tone alert chime above the speed limit</span>
+                      <span className="text-xs font-bold text-white block">{strings.settings.acousticBeepTitle}</span>
+                      <span className="text-[11px] text-neutral-400">{strings.settings.acousticBeepDesc}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -566,7 +573,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={() => {
                         const played = soundAlert.playOverspeedBeep(true);
-                        setChimeFeedback(played ? 'Playing…' : 'Audio unavailable');
+                        setChimeFeedback(played ? strings.settings.testChimePlaying : strings.settings.testChimeUnavailable);
                         window.setTimeout(() => setChimeFeedback(null), 900);
                       }}
                       className={`px-2.5 py-1 rounded text-[10px] font-mono border transition ${
@@ -574,9 +581,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           ? 'bg-amber-950/70 text-amber-300 border-amber-500'
                           : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border-neutral-700'
                       }`}
-                      title="Test the automotive warning chime"
+                      title={strings.settings.testChimeTitle}
                     >
-                      {chimeFeedback || 'Test Chime 🔔'}
+                      {chimeFeedback || strings.settings.testChimeBtn}
                     </button>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input
@@ -593,13 +600,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Warning Tolerance Threshold */}
                 <div>
                   <span className="text-[11px] font-bold text-neutral-300 block mb-1">
-                    Alert Sensitivity & Tolerance Threshold
+                    {strings.settings.toleranceLabel}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { val: 0, label: 'Strict (+0)', desc: 'Instant alert' },
-                      { val: 5, label: '+5 ' + (settings.speedUnit === 'MPH' ? 'mph' : 'km/h'), desc: 'Standard buffer' },
-                      { val: 10, label: '+10 ' + (settings.speedUnit === 'MPH' ? 'mph' : 'km/h'), desc: 'Highway buffer' }
+                      { val: 0, label: strings.settings.toleranceStrict, desc: strings.settings.toleranceStrictDesc },
+                      {
+                        val: 5,
+                        label: formatText(strings.settings.tolerancePlus, {
+                          val: 5,
+                          unit: settings.speedUnit === 'MPH' ? strings.common.mph : strings.common.kmh
+                        }),
+                        desc: strings.settings.toleranceStandardDesc
+                      },
+                      {
+                        val: 10,
+                        label: formatText(strings.settings.tolerancePlus, {
+                          val: 10,
+                          unit: settings.speedUnit === 'MPH' ? strings.common.mph : strings.common.kmh
+                        }),
+                        desc: strings.settings.toleranceHighwayDesc
+                      }
                     ].map(tol => (
                       <button
                         key={tol.val}
@@ -637,7 +658,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <h3 className={`text-xs font-bold uppercase tracking-wider ${
                   settings.nightModeEnabled ? 'text-amber-400' : 'text-cyan-400'
                 }`}>
-                  Day / Night Mode
+                  {strings.settings.dayNightHeading}
                 </h3>
                 <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
                   settings.nightModePreference === 'AUTO'
@@ -649,14 +670,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                 }`}>
                   {settings.nightModePreference === 'AUTO'
-                    ? `AUTO (${settings.nightModeEnabled ? 'NIGHT' : 'DAY'})`
-                    : settings.nightModeEnabled ? 'ALWAYS NIGHT' : 'ALWAYS DAY'}
+                    ? formatText(strings.settings.dayNightAutoBadge, {
+                        mode: settings.nightModeEnabled ? strings.hud.solarNight : strings.hud.solarDay
+                      })
+                    : settings.nightModeEnabled
+                      ? strings.settings.dayNightAlwaysNightBadge
+                      : strings.settings.dayNightAlwaysDayBadge}
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-neutral-400 leading-relaxed mb-3">
-              Automatically switches to Day Mode at sunrise and Night Mode at sunset using your geographic location, local date, and timezone. Switching themes never interrupts recording, camera preview, or GPS tracking.
+              {strings.settings.dayNightDesc}
             </p>
 
             {/* 3-Way Mode Selector */}
@@ -664,20 +689,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {[
                 {
                   id: 'AUTO' as NightModePreference,
-                  label: 'Automatic',
-                  sub: 'Sunrise to sunset',
+                  label: strings.settings.dayNightAutoLabel,
+                  sub: strings.settings.dayNightAutoSub,
                   icon: <Sun className="w-3.5 h-3.5 text-amber-400" />
                 },
                 {
                   id: 'ALWAYS_OFF' as NightModePreference,
-                  label: 'Always Day',
-                  sub: 'High brightness',
+                  label: strings.settings.dayNightAlwaysDayLabel,
+                  sub: strings.settings.dayNightAlwaysDaySub,
                   icon: <Sun className="w-3.5 h-3.5 text-cyan-400" />
                 },
                 {
                   id: 'ALWAYS_ON' as NightModePreference,
-                  label: 'Always Night',
-                  sub: 'Anti-glare amber',
+                  label: strings.settings.dayNightAlwaysNightLabel,
+                  sub: strings.settings.dayNightAlwaysNightSub,
                   icon: <Moon className="w-3.5 h-3.5 text-amber-400" />
                 }
               ].map(opt => {
@@ -731,19 +756,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="font-mono text-[11px] font-bold text-neutral-200">
                     {dayNightState.isUsingFallbackSchedule
-                      ? `Fallback schedule: 06:00 / 18:00 (${dayNightState.zoneId})`
+                      ? formatText(strings.settings.solarFallbackSchedule, { zoneId: dayNightState.zoneId })
                       : dayNightState.solarStatus === 'POLAR_DAY'
-                        ? `Midnight sun — continuous daylight (${dayNightState.zoneId})`
+                        ? formatText(strings.settings.solarPolarDay, { zoneId: dayNightState.zoneId })
                         : dayNightState.solarStatus === 'POLAR_NIGHT'
-                          ? `Polar night — continuous darkness (${dayNightState.zoneId})`
-                          : `Sunrise ${dayNightState.sunriseFormatted ?? '--:--'} · Sunset ${dayNightState.sunsetFormatted ?? '--:--'} (${dayNightState.zoneId})`}
+                          ? formatText(strings.settings.solarPolarNight, { zoneId: dayNightState.zoneId })
+                          : formatText(strings.settings.solarNormalSchedule, {
+                              sunrise: dayNightState.sunriseFormatted ?? '--:--',
+                              sunset: dayNightState.sunsetFormatted ?? '--:--',
+                              zoneId: dayNightState.zoneId
+                            })}
                   </span>
                 </div>
 
                 {dayNightState.basis === 'FALLBACK_NO_PERMISSION' && (
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <p className="text-[11px] text-amber-200/80 leading-relaxed flex-1 min-w-[200px]">
-                      Location permission is unavailable. Using the local 06:00–18:00 fallback schedule until location access is enabled.
+                      {strings.settings.solarNoPermissionBody}
                     </p>
                     {onRequestLocationAccess && (
                       <button
@@ -751,7 +780,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={onRequestLocationAccess}
                         className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/60 text-amber-200 font-bold text-[11px] transition shrink-0"
                       >
-                        Enable Location Access
+                        {strings.settings.solarEnableLocationBtn}
                       </button>
                     )}
                   </div>
@@ -760,7 +789,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {dayNightState.basis === 'FALLBACK_NO_LOCATION' && (
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <p className="text-[11px] text-amber-200/80 leading-relaxed flex-1 min-w-[200px]">
-                      Waiting for your first location coordinate. Temporarily using the local 06:00–18:00 fallback schedule until a coordinate arrives.
+                      {strings.settings.solarNoLocationBody}
                     </p>
                     {onRequestLocationAccess && (
                       <button
@@ -768,7 +797,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={onRequestLocationAccess}
                         className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/60 text-cyan-200 font-bold text-[11px] transition shrink-0"
                       >
-                        Fetch Location
+                        {strings.settings.solarFetchLocationBtn}
                       </button>
                     )}
                   </div>
@@ -776,19 +805,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {dayNightState.basis === 'SOLAR_LOCATION' && (
                   <p className="text-[11px] text-neutral-400">
-                    Calculated from device location, local date ({dayNightState.localDate}), and timezone.
+                    {formatText(strings.settings.solarActiveBody, { date: dayNightState.localDate })}
                   </p>
                 )}
 
                 {dayNightState.basis === 'MANUAL_DAY' && (
                   <p className="text-[11px] text-neutral-400">
-                    Manual override: Always Day Mode is active.
+                    {strings.settings.solarManualDayBody}
                   </p>
                 )}
 
                 {dayNightState.basis === 'MANUAL_NIGHT' && (
                   <p className="text-[11px] text-neutral-400">
-                    Manual override: Always Night Mode is active.
+                    {strings.settings.solarManualNightBody}
                   </p>
                 )}
               </div>
@@ -800,10 +829,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <Volume2 className="w-4 h-4 text-cyan-400" />
-                <span className="text-sm font-bold text-white">Record Cabin Audio</span>
+                <span className="text-sm font-bold text-white">{strings.settings.audioTitle}</span>
               </div>
               <p className="text-xs text-neutral-400 mt-0.5">
-                Microphone permission requested only when enabled. Disabled by default for privacy.
+                {strings.settings.audioDesc}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -819,12 +848,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Sandbox Toggle for Quick Testing */}
           <div className="pt-3 border-t border-neutral-800 flex items-center justify-between text-xs">
-            <span className="text-neutral-500 font-mono">Developer Testing Sandbox:</span>
+            <span className="text-neutral-500 font-mono">{strings.settings.sandboxLabel}</span>
             <button
               onClick={onToggleSandboxPro}
               className="text-xs font-semibold text-neutral-400 hover:text-cyan-400 underline"
             >
-              {entitlements.isProUnlocked ? 'Simulate Free Tier' : 'Simulate Google Play Pro Unlock'}
+              {entitlements.isProUnlocked
+                ? strings.settings.sandboxSimulateFree
+                : strings.settings.sandboxSimulatePro}
             </button>
           </div>
 

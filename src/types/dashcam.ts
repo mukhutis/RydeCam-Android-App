@@ -73,8 +73,6 @@ export interface DashcamSettings {
   videoResolution: VideoResolutionOption;
   /** Enables simultaneous dual-camera front (cabin/selfie) camera feed */
   frontCameraEnabled: boolean;
-  /** Time slice rotation duration for individual MP4 clips (1, 2, or 3 minutes) */
-  segmentLengthMinutes: number;
   /** Whether in-cabin audio recording is captured into the video stream */
   audioRecordingEnabled: boolean;
   /** Toggles burnt-in GPS speed, coordinate, and time watermark on the recorded video */

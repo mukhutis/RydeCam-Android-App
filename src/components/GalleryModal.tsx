@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DashcamClip, StorageStats, SpeedUnitOption } from '../types/dashcam';
 import { ClipPlayerModal } from './ClipPlayerModal';
+import { strings, formatText } from '../i18n';
 
 interface GalleryModalProps {
   isOpen: boolean;
@@ -67,10 +68,13 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
           <div>
             <h2 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
               <Video className="w-5 h-5 text-cyan-400" />
-              <span>RYDECAM ARCHIVE</span>
+              <span>{strings.gallery.title}</span>
             </h2>
             <p className="text-xs text-neutral-400">
-              FIFO automatic rotation: {(storageStats.usedBytes / 1e9).toFixed(1)} / {(storageStats.quotaBytes / 1e9).toFixed(0)} GB used
+              {formatText(strings.gallery.subtitle, {
+                used: (storageStats.usedBytes / 1e9).toFixed(1),
+                quota: (storageStats.quotaBytes / 1e9).toFixed(0)
+              })}
             </p>
           </div>
 
@@ -78,14 +82,15 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             <button
               onClick={onAddSimulatedClip}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-cyan-300 rounded-lg text-xs font-semibold border border-neutral-700 transition"
-              title="Add a 280MB simulated 2-min clip to test FIFO eviction"
+              title={strings.gallery.addTestSegmentTitle}
             >
               <PlusCircle className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Add Test Segment</span>
+              <span>{strings.gallery.addTestSegment}</span>
             </button>
 
             <button
               onClick={onClose}
+              aria-label={strings.common.close}
               className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
             >
               <X className="w-5 h-5" />
@@ -103,7 +108,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                 : 'border-transparent text-neutral-400 hover:text-neutral-200'
             }`}
           >
-            <span>Normal Footage</span>
+            <span>{strings.gallery.tabNormal}</span>
             <span className="bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-full text-[10px]">
               {normalClips.length}
             </span>
@@ -118,7 +123,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             }`}
           >
             <Lock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Protected Incidents</span>
+            <span>{strings.gallery.tabProtected}</span>
             <span className="bg-amber-950 text-amber-300 border border-amber-800/80 px-2 py-0.5 rounded-full text-[10px]">
               {protectedClips.length}
             </span>
@@ -131,12 +136,14 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             <div className="text-center py-16 text-neutral-400">
               <Video className="w-12 h-12 mx-auto mb-3 text-neutral-600" />
               <p className="text-sm font-semibold text-neutral-300">
-                {activeTab === 'normal' ? 'No normal recordings found.' : 'No protected incidents.'}
+                {activeTab === 'normal'
+                  ? strings.gallery.emptyNormalTitle
+                  : strings.gallery.emptyProtectedTitle}
               </p>
               <p className="text-xs text-neutral-500 mt-1">
                 {activeTab === 'normal'
-                  ? 'Clips are saved in 1-3 minute segments while continuous recording is active.'
-                  : 'G-sensor impact shocks and manual driver locks are safeguarded here.'}
+                  ? strings.gallery.emptyNormalBody
+                  : strings.gallery.emptyProtectedBody}
               </p>
             </div>
           ) : (
@@ -150,7 +157,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                   type="button"
                   onClick={() => setSelectedClip(clip)}
                   className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
-                  title={`Play ${clip.fileName}`}
+                  title={formatText(strings.gallery.playClipTitle, { fileName: clip.fileName })}
                 >
                   <div
                     className="relative w-24 h-16 rounded-lg bg-neutral-800 border border-neutral-700/80 overflow-hidden flex items-center justify-center shrink-0"
@@ -179,7 +186,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                       {clip.isProtected && (
                         <span className="flex items-center gap-1 text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">
                           <Lock className="w-2.5 h-2.5" />
-                          <span>LOCKED</span>
+                          <span>{strings.common.lockedBadge}</span>
                         </span>
                       )}
                     </div>
@@ -191,25 +198,33 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                       </span>
                       <span className="flex items-center gap-1">
                         <HardDrive className="w-3 h-3 text-neutral-500" />
-                        {(clip.fileSizeBytes / (1024 * 1024)).toFixed(0)} MB
+                        {(clip.fileSizeBytes / (1024 * 1024)).toFixed(0)} {strings.common.mb}
                       </span>
                       {clip.maxSpeedKmh > 0 && (
                         <span className="flex items-center gap-1 text-emerald-400">
                           <Gauge className="w-3 h-3 text-emerald-500" />
-                          Peak: {speedUnit === 'MPH' ? `${Math.round(clip.maxSpeedKmh * 0.621371)} m/hr` : `${Math.round(clip.maxSpeedKmh)} km/hr`}
+                          {formatText(strings.gallery.peakLabel, {
+                            value: speedUnit === 'MPH'
+                              ? `${Math.round(clip.maxSpeedKmh * 0.621371)} ${strings.common.mph}`
+                              : `${Math.round(clip.maxSpeedKmh)} ${strings.common.kmh}`
+                          })}
                         </span>
                       )}
                       {clip.distanceCoveredKm !== undefined && (
                         <span className="flex items-center gap-1 text-cyan-400">
                           <span>•</span>
-                          Dist: {speedUnit === 'MPH' ? `${(clip.distanceCoveredKm * 0.621371).toFixed(1)} mi` : `${clip.distanceCoveredKm.toFixed(1)} km`}
+                          {formatText(strings.gallery.distLabel, {
+                            value: speedUnit === 'MPH'
+                              ? `${(clip.distanceCoveredKm * 0.621371).toFixed(1)} ${strings.common.mi}`
+                              : `${clip.distanceCoveredKm.toFixed(1)} ${strings.common.km}`
+                          })}
                         </span>
                       )}
                     </div>
 
                     {clip.triggerReason && (
                       <p className="text-[10px] text-amber-300 font-semibold mt-1">
-                        Trigger: {clip.triggerReason}
+                        {formatText(strings.gallery.triggerLabel, { reason: clip.triggerReason })}
                       </p>
                     )}
                   </div>
@@ -224,16 +239,18 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                         ? 'bg-amber-950/70 border-amber-700/80 text-amber-300 hover:bg-amber-900'
                         : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
                     }`}
-                    title={clip.isProtected ? 'Unlock (Eligible for FIFO deletion)' : 'Lock & Protect from FIFO'}
+                    title={clip.isProtected ? strings.gallery.unlockTitle : strings.gallery.lockTitle}
                   >
                     {clip.isProtected ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                    <span className="hidden sm:inline">{clip.isProtected ? 'Protected' : 'Lock'}</span>
+                    <span className="hidden sm:inline">
+                      {clip.isProtected ? strings.gallery.protectedBtn : strings.gallery.lockBtn}
+                    </span>
                   </button>
 
                   <button
                     onClick={() => setSelectedClip(clip)}
                     className="p-2 bg-neutral-800 hover:bg-neutral-700 text-cyan-300 rounded-lg border border-neutral-700 transition"
-                    title="Play Video"
+                    title={strings.gallery.playBtnTitle}
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                   </button>
@@ -241,7 +258,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                   <button
                     onClick={() => setDeleteCandidate(clip)}
                     className="p-2 bg-neutral-800 hover:bg-red-950/80 hover:text-red-300 text-neutral-400 rounded-lg border border-neutral-700 transition"
-                    title="Delete Clip"
+                    title={strings.gallery.deleteBtnTitle}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -266,19 +283,21 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             <div className="bg-neutral-900 border border-neutral-700 rounded-xl p-5 max-w-sm w-full text-center shadow-2xl">
               <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-2" />
               <h3 className="text-base font-bold text-white mb-1">
-                {deleteCandidate.isProtected ? 'Delete Protected Incident Clip?' : 'Delete Recording?'}
+                {deleteCandidate.isProtected
+                  ? strings.gallery.deleteProtectedTitle
+                  : strings.gallery.deleteNormalTitle}
               </h3>
               <p className="text-xs text-neutral-300 mb-4 leading-relaxed">
                 {deleteCandidate.isProtected
-                  ? 'CRITICAL: This footage was locked due to an impact event or manual driver command. Deleting will permanently remove it from the storage quota.'
-                  : 'Permanently remove this recording file from device storage?'}
+                  ? strings.gallery.deleteProtectedBody
+                  : strings.gallery.deleteNormalBody}
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setDeleteCandidate(null)}
                   className="flex-1 py-2 rounded-lg bg-neutral-800 text-neutral-300 font-semibold text-xs border border-neutral-700"
                 >
-                  Cancel
+                  {strings.common.cancel}
                 </button>
                 <button
                   onClick={() => {
@@ -287,7 +306,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                   }}
                   className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow-lg shadow-red-600/40"
                 >
-                  Delete Clip
+                  {strings.gallery.deleteConfirmBtn}
                 </button>
               </div>
             </div>

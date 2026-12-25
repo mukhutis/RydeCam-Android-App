@@ -59,12 +59,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rydecam.app.R
 import com.rydecam.app.RydeCamApplication
 import com.rydecam.app.database.RecordingEntity
 import com.rydecam.app.storage.StorageQuotaManager
@@ -99,10 +101,21 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("RYDECAM ARCHIVE", fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) },
+                title = {
+                    Text(
+                        stringResource(R.string.library_title),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                            tint = Color.White
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -135,12 +148,12 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                 Tab(
                     selected = selectedTabIndex == 0,
                     onClick = { selectedTabIndex = 0 },
-                    text = { Text("All (${allRecordings.size})") }
+                    text = { Text(stringResource(R.string.library_tab_all, allRecordings.size)) }
                 )
                 Tab(
                     selected = selectedTabIndex == 1,
                     onClick = { selectedTabIndex = 1 },
-                    text = { Text("Normal (${normalRecordings.size})") }
+                    text = { Text(stringResource(R.string.library_tab_normal, normalRecordings.size)) }
                 )
                 Tab(
                     selected = selectedTabIndex == 2,
@@ -149,7 +162,7 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Incidents (${protectedRecordings.size})", color = AccentAmber)
+                            Text(stringResource(R.string.library_tab_incidents, protectedRecordings.size), color = AccentAmber)
                         }
                     }
                 )
@@ -165,21 +178,25 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = when (selectedTabIndex) {
-                                1 -> "No normal recordings found."
-                                2 -> "No protected incident clips."
-                                else -> "No recordings yet."
-                            },
+                            text = stringResource(
+                                when (selectedTabIndex) {
+                                    1 -> R.string.library_empty_normal_title
+                                    2 -> R.string.library_empty_incidents_title
+                                    else -> R.string.library_empty_all_title
+                                }
+                            ),
                             color = TextMuted,
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = when (selectedTabIndex) {
-                                1 -> "Routine clips are stored in RydeCam/Normal (hidden from Gallery)."
-                                2 -> "Incident clips are stored in RydeCam/Incidents (hidden from Gallery)."
-                                else -> "Clips from Normal and Incidents will appear here automatically."
-                            },
+                            text = stringResource(
+                                when (selectedTabIndex) {
+                                    1 -> R.string.library_empty_normal_subtitle
+                                    2 -> R.string.library_empty_incidents_subtitle
+                                    else -> R.string.library_empty_all_subtitle
+                                }
+                            ),
                             color = TextMuted.copy(alpha = 0.6f),
                             fontSize = 12.sp
                         )
@@ -223,13 +240,20 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
         deleteCandidate?.let { recording ->
             AlertDialog(
                 onDismissRequest = { deleteCandidate = null },
-                title = { Text(if (recording.isProtected) "Delete Protected Incident Clip?" else "Delete Recording?") },
+                title = {
+                    Text(
+                        stringResource(
+                            if (recording.isProtected) R.string.library_delete_protected_title
+                            else R.string.library_delete_normal_title
+                        )
+                    )
+                },
                 text = {
                     Text(
-                        if (recording.isProtected)
-                            "WARNING: This clip was locked due to G-sensor impact detection or manual driver lock. Are you sure you want to permanently delete this footage?"
-                        else
-                            "Permanently delete this recording file from device storage?"
+                        stringResource(
+                            if (recording.isProtected) R.string.library_delete_protected_message
+                            else R.string.library_delete_normal_message
+                        )
                     )
                 },
                 confirmButton = {
@@ -243,12 +267,12 @@ fun LibraryScreen(onNavigateBack: () -> Unit) {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RecRed)
                     ) {
-                        Text("Delete File")
+                        Text(stringResource(R.string.library_delete_confirm))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { deleteCandidate = null }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
             )
@@ -263,7 +287,7 @@ private fun openRecordingInDefaultPlayer(
 ) {
     val file = File(recording.filePath)
     if (!file.exists()) {
-        Toast.makeText(context, "Video file not found on device.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.library_toast_file_not_found), Toast.LENGTH_SHORT).show()
         return
     }
     try {
@@ -275,9 +299,9 @@ private fun openRecordingInDefaultPlayer(
         }
         context.startActivity(viewIntent)
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "No video player app found on this device.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.library_toast_no_player), Toast.LENGTH_SHORT).show()
     } catch (_: Exception) {
-        Toast.makeText(context, "Unable to open video playback.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.library_toast_open_error), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -288,7 +312,7 @@ private fun shareRecording(
 ) {
     val file = File(recording.filePath)
     if (!file.exists()) {
-        Toast.makeText(context, "Video file not found on device.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.library_toast_file_not_found), Toast.LENGTH_SHORT).show()
         return
     }
     try {
@@ -299,9 +323,9 @@ private fun shareRecording(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             clipData = ClipData.newRawUri(recording.fileName, uri)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Share Dashcam Clip"))
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.library_share_chooser_title)))
     } catch (_: Exception) {
-        Toast.makeText(context, "Unable to share video file.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.library_toast_share_error), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -341,7 +365,7 @@ fun RecordingCard(
                 ) {
                     Icon(
                         imageVector = if (isIncidentFolder) Icons.Default.Lock else Icons.Default.PlayArrow,
-                        contentDescription = "Play video",
+                        contentDescription = stringResource(R.string.library_play_video_desc),
                         tint = if (isIncidentFolder) AccentAmber else HudCyan,
                         modifier = Modifier.size(16.dp)
                     )
@@ -409,7 +433,7 @@ fun RecordingCard(
 
                     if (isEmbeddingGps) {
                         Text(
-                            text = "Embedding GPS...",
+                            text = stringResource(R.string.library_embedding_gps),
                             color = AccentAmber,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium
@@ -425,7 +449,7 @@ fun RecordingCard(
             ) {
                 Text(text = dateStr, color = TextMuted, fontSize = 12.sp)
                 Text(
-                    text = String.format(Locale.US, "%d sec • %.1f MB", recording.durationSeconds, sizeMb),
+                    text = stringResource(R.string.library_card_meta, recording.durationSeconds, sizeMb),
                     color = TextMuted,
                     fontSize = 12.sp
                 )
@@ -434,7 +458,7 @@ fun RecordingCard(
             if (recording.maxSpeedKmh != null && recording.maxSpeedKmh > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = String.format(Locale.US, "Speed: %.0f km/h avg (Peak: %.0f km/h)", recording.averageSpeedKmh ?: 0.0, recording.maxSpeedKmh),
+                    text = stringResource(R.string.library_card_speed, recording.averageSpeedKmh ?: 0.0, recording.maxSpeedKmh),
                     color = SpeedometerGreen,
                     fontSize = 11.sp
                 )
@@ -450,22 +474,33 @@ fun RecordingCard(
                 IconButton(onClick = onPlay) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Play in Default Player",
+                        contentDescription = stringResource(R.string.library_action_play_desc),
                         tint = HudCyan
                     )
                 }
                 IconButton(onClick = onToggleProtection) {
                     Icon(
                         imageVector = if (recording.isProtected) Icons.Default.LockOpen else Icons.Default.Lock,
-                        contentDescription = if (recording.isProtected) "Move to Normal" else "Lock in Incidents",
+                        contentDescription = stringResource(
+                            if (recording.isProtected) R.string.library_action_move_normal_desc
+                            else R.string.library_action_lock_incident_desc
+                        ),
                         tint = if (recording.isProtected) AccentAmber else TextMuted
                     )
                 }
                 IconButton(onClick = onShare) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = "Share", tint = HudCyan)
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = stringResource(R.string.common_share),
+                        tint = HudCyan
+                    )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = RecRed)
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.common_delete),
+                        tint = RecRed
+                    )
                 }
             }
         }

@@ -87,10 +87,10 @@ class RydeCamApplication : Application() {
 
             val incidentChannel = NotificationChannel(
                 INCIDENT_NOTIFICATION_CHANNEL_ID,
-                "RydeCam Incident Alerts",
+                getString(R.string.incident_notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alerts triggered by crash or G-sensor impact detection"
+                description = getString(R.string.incident_notification_channel_desc)
                 enableVibration(true)
             }
 

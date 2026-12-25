@@ -21,7 +21,6 @@ class UserPreferencesRepository(private val context: Context) {
         val STORAGE_QUOTA_GB = intPreferencesKey("storage_quota_gb")
         val VIDEO_RESOLUTION = stringPreferencesKey("video_resolution")
         val FRONT_CAMERA_ENABLED = booleanPreferencesKey("front_camera_enabled")
-        val SEGMENT_LENGTH_MINUTES = intPreferencesKey("segment_length_minutes")
         val AUDIO_RECORDING_ENABLED = booleanPreferencesKey("audio_recording_enabled")
         val GPS_OVERLAY_ENABLED = booleanPreferencesKey("gps_overlay_enabled")
         val SPEED_UNIT = stringPreferencesKey("speed_unit")
@@ -48,7 +47,6 @@ class UserPreferencesRepository(private val context: Context) {
             storageQuotaGb = preferences[PreferencesKeys.STORAGE_QUOTA_GB] ?: 16,
             videoResolution = preferences[PreferencesKeys.VIDEO_RESOLUTION] ?: "1080p",
             frontCameraEnabled = preferences[PreferencesKeys.FRONT_CAMERA_ENABLED] ?: false,
-            segmentLengthMinutes = preferences[PreferencesKeys.SEGMENT_LENGTH_MINUTES] ?: 2,
             audioRecordingEnabled = preferences[PreferencesKeys.AUDIO_RECORDING_ENABLED] ?: false,
             gpsOverlayEnabled = preferences[PreferencesKeys.GPS_OVERLAY_ENABLED] ?: true,
             speedUnit = preferences[PreferencesKeys.SPEED_UNIT] ?: "KMH",
@@ -86,12 +84,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateFrontCameraEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.FRONT_CAMERA_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateSegmentLength(minutes: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.SEGMENT_LENGTH_MINUTES] = minutes
         }
     }
 

@@ -1,5 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Centralized English (en) string resources for RydeCam Android.
+
+    Formatting rules for translators:
+    - Keep positional format specifiers (e.g. %1$s, %2$d, %1$.1f) intact so argument ordering
+      can change safely across languages.
+    - Escape literal apostrophes as \' and ampersands as &amp;.
+    - Escape literal percent signs inside formatted strings as %%.
+-->
 <resources>
+    <!-- App & Common -->
     <string name="app_name">RydeCam</string>
+    <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_share">Share</string>
+    <string name="common_selected">Selected</string>
+    <string name="common_free">Free</string>
+    <string name="common_pro">PRO</string>
+    <string name="common_unknown_speed">--</string>
+    <string name="unit_kmh">km/hr</string>
+    <string name="unit_mph">m/hr</string>
+    <string name="unit_kmh_short">km/h</string>
+    <string name="unit_mph_short">mph</string>
+
+    <!-- Notifications & Foreground Service -->
     <string name="notification_channel_name">RydeCam Background Recording</string>
     <string name="notification_channel_desc">Active persistent notification while RydeCam dashcam is recording</string>
+    <string name="incident_notification_channel_name">RydeCam Incident Alerts</string>
+    <string name="incident_notification_channel_desc">Alerts triggered by crash or G-sensor impact detection</string>
+    <string name="service_notification_active_title">RydeCam Recording Active</string>
+    <string name="service_notification_active_content">Continuous road video in background</string>
+    <string name="service_notification_title">RydeCam Dashcam</string>
+    <!-- %1$02d: elapsed minutes (zero-padded); %2$02d: elapsed seconds (zero-padded); %3$s: speed text (e.g. "62" or dashes when GPS is unlocked) -->
+    <string name="service_notification_rec_content">REC %1$02d:%2$02d • Speed: %3$s km/h</string>
+    <string name="service_action_lock_event">LOCK EVENT</string>
+    <string name="service_action_stop">STOP</string>
+
+    <!-- Audio Alert Feedback -->
+    <string name="audio_chime_throttled">Throttled</string>
+    <string name="audio_chime_muted">Media vol 0</string>
+    <string name="audio_chime_playing">Playing…</string>
+
+    <!-- Main Recording Screen -->
+    <!-- %1$s: localized camera error message (or main_camera_error_hardware fallback) -->
+    <string name="main_camera_error">Camera unavailable: %1$s</string>
+    <string name="main_camera_error_hardware">hardware error</string>
+    <string name="main_permission_icon_desc">Camera permission needed</string>
+    <string name="main_permission_title">CAMERA &amp; GPS PERMISSION REQUIRED</string>
+    <string name="main_permission_desc">Grant camera and location permissions to preview live road video and record segments.</string>
+    <string name="main_permission_grant">Grant Permissions</string>
+    <string name="main_status_rec">REC</string>
+    <string name="main_status_standby">STANDBY</string>
+    <string name="main_tsr_active">TSR</string>
+    <string name="main_tsr_unavailable">TSR N/A</string>
+    <string name="main_tsr_off">TSR OFF</string>
+    <string name="main_mic_desc">Microphone</string>
+    <!-- %1$.1f: used storage in GB (1 decimal); %2$.0f: total quota in GB (whole number) -->
+    <string name="main_storage_usage">STORAGE: %1$.1f / %2$.0f GB (FIFO)</string>
+    <!-- %1$d: estimated whole hours remaining; %2$d: remaining minutes (0 to 59) -->
+    <string name="main_storage_remaining">REMAINING: ~%1$dh %2$dm</string>
+    <string name="main_overspeed_icon_desc">Overspeed warning</string>
+    <!-- %1$d: speed above the limit; %2$s: speed unit (unit_kmh or unit_mph); %3$d: posted speed limit -->
+    <string name="main_overspeed_banner">SLOW DOWN • +%1$d %2$s over %3$d</string>
+    <string name="main_overspeed_beep_toggle_desc">Toggle overspeed beep</string>
+    <string name="main_overspeed_beep">BEEP</string>
+    <string name="main_overspeed_mute">MUTE</string>
+    <!-- %1$d: manually selected speed limit; %2$s: speed unit (unit_kmh or unit_mph) -->
+    <string name="main_tsr_set_manual">Speed Limit set to %1$d %2$s</string>
+    <!-- %1$d: optically recognized speed limit; %2$s: speed unit (unit_kmh or unit_mph) -->
+    <string name="main_tsr_detected">TSR: Speed Limit %1$d %2$s</string>
+    <string name="main_low_battery_desc">Low battery</string>
+    <!-- %1$d: current battery percentage (0 to 100); %% renders a literal percent sign -->
+    <string name="main_low_battery_banner">Battery low (%1$d%%) — plug in to a power source after safely stopping the car</string>
+    <string name="main_nav_coming_soon">Coming soon</string>
+    <string name="main_landscape_hint">Use RydeCam with your phone in Landscape orientation for optimal use</string>
+    <!-- %1$s: formatted trip distance (e.g. "12.4"); %2$s: distance unit ("km" or "mi") -->
+    <string name="main_trip_distance">TRIP: %1$s %2$s</string>
+    <string name="main_gps_locked">GPS LOCKED</string>
+    <string name="main_gps_acquiring">ACQUIRING GPS...</string>
+    <!-- %1$.2f: current G-force reading formatted to 2 decimal places (e.g. "1.02") -->
+    <string name="main_gforce">G-FORCE: %1$.2f G</string>
+    <string name="main_dock_nav">NAV</string>
+    <string name="main_dock_lock">LOCK</string>
+    <string name="main_dock_record_desc">Record</string>
+    <string name="main_dock_clips">CLIPS</string>
+    <string name="main_dock_settings">SETTINGS</string>
+    <string name="main_stop_dialog_title">Stop RydeCam Recording?</string>
+    <string name="main_stop_dialog_message">Are you sure you want to stop continuous dashcam recording? Video footage will not be preserved while stopped.</string>
+    <string name="main_stop_dialog_confirm">Stop Recording</string>
+    <string name="main_stop_dialog_dismiss">Keep Recording</string>
+    <string name="main_tsr_badge_manual">MANUAL</string>
+    <string name="main_tsr_badge_ai">TSR AI</string>
+    <string name="main_tsr_badge_scanning">SCANNING</string>
+    <string name="main_tsr_badge_tap_set">TAP SET</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">RYDECAM SETTINGS</string>
+    <string name="settings_subtitle">Automotive recording policies, quotas, and sensor calibration</string>
+    <string name="settings_close_desc">Close Settings</string>
+
+    <string name="settings_pro_unlocked_title">RYDECAM PRO UNLOCKED</string>
+    <string name="settings_pro_upgrade_title">UPGRADE TO RYDECAM PRO</string>
+    <string name="settings_pro_active_badge">ACTIVE</string>
+    <string name="settings_pro_unlocked_desc">64 GB Quota, 4K UHD, and Front Cabin Dual-Camera recording active</string>
+    <string name="settings_pro_upgrade_desc">Unlock 64GB storage quota, 4K Ultra HD video, and dual cabin recording</string>
+    <string name="settings_pro_manage_plan">Manage Plan</string>
+    <string name="settings_pro_unlock">Unlock Pro</string>
+
+    <string name="settings_storage_title">Storage Quota (FIFO Auto-Deletion)</string>
+    <string name="settings_storage_desc">When logical quota is reached, the oldest eligible unprotected recordings are deleted first. Protected incident clips are never deleted.</string>
+    <!-- %1$d: quota size in gigabytes (8, 16, 32, or 64) -->
+    <string name="settings_quota_gb">%1$d GB</string>
+    <string name="settings_quota_1h">~1 hour</string>
+    <string name="settings_quota_2h">~2 hours</string>
+    <string name="settings_quota_4h">~4 hours</string>
+    <string name="settings_quota_8h">~8+ hours road time</string>
+
+    <string name="settings_resolution_title">Video Resolution</string>
+    <string name="settings_resolution_1080p_title">1080p Full HD (30 FPS)</string>
+    <string name="settings_resolution_default_badge">Default / Free</string>
+    <string name="settings_resolution_1080p_desc">Recommended for low battery drain, optimal temperature, and sustained reliability.</string>
+    <string name="settings_resolution_4k_title">4K Ultra HD (3840×2160)</string>
+    <string name="settings_resolution_4k_desc">Crisp license-plate detail; queries device camera HAL for hardware encoder support.</string>
+
+    <string name="settings_dual_camera_title">Dual Camera configuration</string>
+    <string name="settings_dual_camera_label">Dual Cabin / Front Camera</string>
+    <string name="settings_dual_camera_desc">Simultaneous road and interior cabin selfie recording on supported concurrent cameras.</string>
+
+    <string name="settings_gsensor_title">G-Sensor Collision Detection &amp; Rolling 60s Buffer</string>
+    <string name="settings_gsensor_desc">Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.</string>
+    <string name="settings_collision_enable_title">Enable Collision Monitoring</string>
+    <string name="settings_collision_enable_desc">Continuously monitors accelerometer vectors</string>
+    <string name="settings_sensitivity_label">Shock Trigger Sensitivity:</string>
+    <string name="settings_sensitivity_high_label">High (1.5G)</string>
+    <string name="settings_sensitivity_high_desc">Firm road shocks and potholes</string>
+    <string name="settings_sensitivity_medium_label">Medium (2.4G)</string>
+    <string name="settings_sensitivity_medium_desc">Standard collision</string>
+    <string name="settings_sensitivity_low_label">Low (3.2G)</string>
+    <string name="settings_sensitivity_low_desc">Heavy impacts only</string>
+
+    <string name="settings_units_title">Speed &amp; Distance Units</string>
+    <string name="settings_units_desc">Telemetry on HUD, video watermarks &amp; trip odometer</string>
+    <string name="settings_units_km_subtitle">Distance: km</string>
+    <string name="settings_units_mi_subtitle">Distance: miles</string>
+    <string name="settings_gps_overlay_title">Burn GPS Speed onto Video</string>
+    <string name="settings_gps_overlay_desc">Stamp speed, coordinates &amp; time onto MP4 clips</string>
+
+    <string name="settings_orientation_title">Vehicle Steering &amp; Road Traffic Orientation</string>
+    <!-- %1$s: steering side short label (RHD Car or LHD Car); %2$s: traffic side short label (Drive Left or Drive Right) -->
+    <string name="settings_orientation_summary">%1$s · %2$s</string>
+    <string name="settings_orientation_rhd_short">RHD Car</string>
+    <string name="settings_orientation_lhd_short">LHD Car</string>
+    <string name="settings_orientation_left_short">Drive Left</string>
+    <string name="settings_orientation_right_short">Drive Right</string>
+    <string name="settings_steering_title">Car Steering Position (Cockpit Ergonomics)</string>
+    <string name="settings_steering_desc">Moves HUD primary buttons (NAV, LOCK) and top bar status to the driver\'s seat side.</string>
+    <string name="settings_steering_lhd_title">Left-Hand Drive (LHD)</string>
+    <string name="settings_steering_lhd_desc">Steering wheel &amp; controls on Left</string>
+    <string name="settings_steering_rhd_title">Right-Hand Drive (RHD)</string>
+    <string name="settings_steering_rhd_desc">Steering wheel &amp; controls on Right</string>
+    <string name="settings_traffic_title">Road Traffic Side (Lanes &amp; Signs)</string>
+    <string name="settings_traffic_desc">Adapt roadside TSR speed signs and route guidance.</string>
+    <string name="settings_traffic_right_title">Drive on the Right</string>
+    <string name="settings_traffic_right_desc">Keep Right · Signs on Right (US, EU, CA)</string>
+    <string name="settings_traffic_left_title">Drive on the Left</string>
+    <string name="settings_traffic_left_desc">Keep Left · Signs on Left (UK, JP, AU, IN)</string>
+
+    <string name="settings_tsr_title">Traffic Sign Recognition (TSR) &amp; Speed Limit Alerts</string>
+    <string name="settings_tsr_desc">Optical sign recognition identifies roadside speed limits. When your vehicle exceeds the posted limit, RydeCam warns you visually on the speedometer and plays acoustic alert chimes.</string>
+    <string name="settings_beep_title">Acoustic Warning Beeps</string>
+    <string name="settings_beep_desc">Play dual-tone alert chime above the speed limit</string>
+    <string name="settings_test_chime">Test Chime</string>
+    <string name="settings_tolerance_label">Alert Sensitivity &amp; Tolerance Threshold</string>
+    <string name="settings_tolerance_strict">Strict (+0)</string>
+    <string name="settings_tolerance_strict_desc">Instant alert</string>
+    <!-- %1$s: short speed unit suffix (unit_kmh_short or unit_mph_short) -->
+    <string name="settings_tolerance_plus_5">+5 %1$s</string>
+    <string name="settings_tolerance_standard_desc">Standard buffer</string>
+    <!-- %1$s: short speed unit suffix (unit_kmh_short or unit_mph_short) -->
+    <string name="settings_tolerance_plus_10">+10 %1$s</string>
+    <string name="settings_tolerance_highway_desc">Highway buffer</string>
+
+    <string name="settings_day_night_title">Day / Night Mode</string>
+    <string name="settings_day_night_desc">Automatically switches to Day Mode at sunrise and Night Mode at sunset using your geographic location, local date, and timezone. Switching themes never interrupts recording, camera preview, or GPS tracking.</string>
+    <!-- %1$s: current resolved theme label (settings_day_night_night_short or settings_day_night_day_short) -->
+    <string name="settings_day_night_badge_auto">AUTO (%1$s)</string>
+    <string name="settings_day_night_night_short">NIGHT</string>
+    <string name="settings_day_night_day_short">DAY</string>
+    <string name="settings_day_night_badge_always_night">ALWAYS NIGHT</string>
+    <string name="settings_day_night_badge_always_day">ALWAYS DAY</string>
+    <string name="settings_day_night_mode_auto">Automatic</string>
+    <string name="settings_day_night_mode_auto_desc">Sunrise to sunset</string>
+    <string name="settings_day_night_mode_day">Always Day</string>
+    <string name="settings_day_night_mode_day_desc">High brightness</string>
+    <string name="settings_day_night_mode_night">Always Night</string>
+    <string name="settings_day_night_mode_night_desc">Anti-glare amber</string>
+    <!-- %1$s: IANA timezone ID (e.g. "Arctic/Longyearbyen") -->
+    <string name="settings_solar_polar_day">Midnight sun — Day Mode all day (%1$s)</string>
+    <!-- %1$s: IANA timezone ID (e.g. "Arctic/Longyearbyen") -->
+    <string name="settings_solar_polar_night">Polar night — Night Mode all day (%1$s)</string>
+    <!-- %1$s: local sunrise HH:MM; %2$s: local sunset HH:MM; %3$s: IANA timezone ID -->
+    <string name="settings_solar_normal">Sunrise %1$s  ·  Sunset %2$s  (%3$s)</string>
+    <!-- %1$s: IANA timezone ID (e.g. "America/New_York") -->
+    <string name="settings_solar_fallback">Fallback schedule: 06:00 / 18:00  (%1$s)</string>
+    <string name="settings_solar_no_permission">Location permission is unavailable, so Automatic mode uses the local 06:00–18:00 fallback schedule.</string>
+    <string name="settings_solar_enable_location">Enable Location Access</string>
+    <string name="settings_solar_no_location">Waiting for a location fix. Using 06:00–18:00 fallback until coordinates are available.</string>
+    <!-- %1$s: local calendar date string (e.g. "2026-12-25") -->
+    <string name="settings_solar_location_basis">Calculated locally for %1$s using your device location and timezone.</string>
+    <string name="settings_solar_manual_day">Manual override active — Day Mode locked until switched back to Automatic.</string>
+    <string name="settings_solar_manual_night">Manual override active — Night Mode locked until switched back to Automatic.</string>
+
+    <string name="settings_audio_title">Record Cabin Audio</string>
+    <string name="settings_audio_desc">Microphone permission requested only when enabled. Disabled by default for privacy.</string>
+
+    <string name="settings_sandbox_label">Developer Testing Sandbox:</string>
+    <string name="settings_sandbox_simulate_free">Simulate Free Tier</string>
+    <string name="settings_sandbox_simulate_pro">Simulate Google Play Pro Unlock</string>
+
+    <!-- Library Screen -->
+    <string name="library_title">RYDECAM ARCHIVE</string>
+    <!-- %1$d: total number of recordings across both folders -->
+    <string name="library_tab_all">All (%1$d)</string>
+    <!-- %1$d: number of unprotected normal recordings -->
+    <string name="library_tab_normal">Normal (%1$d)</string>
+    <!-- %1$d: number of locked incident recordings -->
+    <string name="library_tab_incidents">Incidents (%1$d)</string>
+    <string name="library_empty_all_title">No recordings yet.</string>
+    <string name="library_empty_normal_title">No normal recordings found.</string>
+    <string name="library_empty_incidents_title">No protected incident clips.</string>
+    <string name="library_empty_all_subtitle">Clips from Normal and Incidents will appear here automatically.</string>
+    <string name="library_empty_normal_subtitle">Routine clips are stored in RydeCam/Normal (hidden from Gallery).</string>
+    <string name="library_empty_incidents_subtitle">Incident clips are stored in RydeCam/Incidents (hidden from Gallery).</string>
+    <string name="library_delete_protected_title">Delete Protected Incident Clip?</string>
+    <string name="library_delete_normal_title">Delete Recording?</string>
+    <string name="library_delete_protected_message">WARNING: This clip was locked due to G-sensor impact detection or manual driver lock. Are you sure you want to permanently delete this footage?</string>
+    <string name="library_delete_normal_message">Permanently delete this recording file from device storage?</string>
+    <string name="library_delete_confirm">Delete File</string>
+    <string name="library_toast_file_not_found">Video file not found on device.</string>
+    <string name="library_toast_no_player">No video player app found on this device.</string>
+    <string name="library_toast_open_error">Unable to open video playback.</string>
+    <string name="library_share_chooser_title">Share Dashcam Clip</string>
+    <string name="library_toast_share_error">Unable to share video file.</string>
+    <string name="library_play_video_desc">Play video</string>
+    <string name="library_embedding_gps">Embedding GPS...</string>
+    <!-- %1$d: clip duration in seconds; %2$.1f: file size in MB (1 decimal) -->
+    <string name="library_card_meta">%1$d sec • %2$.1f MB</string>
+    <!-- %1$.0f: average speed in km/h (rounded whole number); %2$.0f: peak speed in km/h (rounded whole number) -->
+    <string name="library_card_speed">Speed: %1$.0f km/h avg (Peak: %2$.0f km/h)</string>
+    <string name="library_action_play_desc">Play in Default Player</string>
+    <string name="library_action_move_normal_desc">Move to Normal</string>
+    <string name="library_action_lock_incident_desc">Lock in Incidents</string>
+
+    <!-- Paywall Dialog -->
+    <string name="paywall_icon_desc">RydeCam Pro</string>
+    <string name="paywall_title">RYDECAM PRO</string>
+    <string name="paywall_subtitle">Automotive Dashcam Subscription</string>
+    <string name="paywall_description">Professional hardware features built for continuous automotive recording.</string>
+    <string name="paywall_active_badge">RydeCam Pro subscription is active on this device.</string>
+    <string name="paywall_feature_quota_title">64 GB High-Capacity Quota</string>
+    <string name="paywall_feature_quota_desc">Over 8 hours of road footage before FIFO auto-deletion kicks in.</string>
+    <string name="paywall_feature_4k_title">4K Ultra HD Dashcam Encoding</string>
+    <string name="paywall_feature_4k_desc">High-bitrate sensor resolution for crisp license-plate readability.</string>
+    <string name="paywall_feature_dual_title">Dual Cabin + Road Recording</string>
+    <string name="paywall_feature_dual_desc">Simultaneous front selfie interior &amp; road video streams where supported.</string>
+    <!-- %1$d: annual savings percentage integer (e.g. 17); %% renders a literal percent sign -->
+    <string name="paywall_plan_save_badge">SAVE %1$d%%</string>
+    <string name="paywall_plan_annual_badge">ANNUAL</string>
+    <string name="paywall_plan_annual_period">/ yr</string>
+    <!-- %1$s: localized monthly equivalent of the annual price (e.g. "$1.67") -->
+    <string name="paywall_plan_annual_subtitle">%1$s/mo • auto-renews yearly</string>
+    <string name="paywall_plan_monthly_badge">MONTHLY</string>
+    <string name="paywall_plan_monthly_period">/ mo</string>
+    <string name="paywall_plan_monthly_subtitle">Auto-renews monthly</string>
+    <string name="paywall_auto_renew_notice">Renewed automatically until canceled in Google Play Store.</string>
+    <string name="paywall_cta_active">PRO ALREADY ACTIVE</string>
+    <!-- %1$s: formatted billing price tag (paywall_cta_price_year or paywall_cta_price_month) -->
+    <string name="paywall_cta_start">START SUBSCRIPTION (%1$s)</string>
+    <!-- %1$s: localized formatted annual price (e.g. "$20") -->
+    <string name="paywall_cta_price_year">%1$s/YEAR</string>
+    <!-- %1$s: localized formatted monthly price (e.g. "$2") -->
+    <string name="paywall_cta_price_month">%1$s/MONTH</string>
+    <string name="paywall_restore_purchases">Restore Purchases</string>
+    <string name="paywall_disable_test_pro">Disable Test Pro</string>
+    <string name="paywall_enable_test_pro">Enable Test Pro</string>
+    <string name="paywall_status_restored">Google Play Billing: Entitlements refreshed.</string>
+    <string name="paywall_status_test_unlocked">Test Pro unlocked.</string>
+    <string name="paywall_status_test_disabled">Test Pro disabled.</string>
 </resources>

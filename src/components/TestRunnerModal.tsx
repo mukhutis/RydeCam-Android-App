@@ -10,11 +10,12 @@ import {
   Check
 } from 'lucide-react';
 import { WebStorageManager } from '../services/storageManager';
+import { strings, formatText } from '../i18n';
 
 interface TestCase {
   id: string;
   name: string;
-  category: 'Storage FIFO' | 'Incident Buffer' | 'Billing' | 'GPS';
+  category: string;
   description: string;
   status: 'idle' | 'running' | 'passed' | 'failed';
   message?: string;
@@ -32,44 +33,44 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
   const [tests, setTests] = useState<TestCase[]>([
     {
       id: 'test_fifo_oldest',
-      name: 'Storage Quota FIFO Purging',
-      category: 'Storage FIFO',
-      description: 'Verifies that oldest unprotected recording segment is pruned first when quota capacity is reached.',
+      name: strings.testRunner.cases.fifoOldestName,
+      category: strings.testRunner.categories.storageFifo,
+      description: strings.testRunner.cases.fifoOldestDesc,
       status: 'idle'
     },
     {
       id: 'test_protected_retention',
-      name: 'Protected Incident File Retention',
-      category: 'Storage FIFO',
-      description: 'Verifies that protected incident clips are NEVER deleted by FIFO cleanup, even under critical quota pressure.',
+      name: strings.testRunner.cases.protectedRetentionName,
+      category: strings.testRunner.categories.storageFifo,
+      description: strings.testRunner.cases.protectedRetentionDesc,
       status: 'idle'
     },
     {
       id: 'test_rolling_60s_prebuffer',
-      name: 'Rolling 60s Pre-Event Buffer Retention',
-      category: 'Incident Buffer',
-      description: 'Verifies that when an incident is triggered, all segments spanning the preceding 60 seconds are identified and marked protected.',
+      name: strings.testRunner.cases.rollingPrebufferName,
+      category: strings.testRunner.categories.incidentBuffer,
+      description: strings.testRunner.cases.rollingPrebufferDesc,
       status: 'idle'
     },
     {
       id: 'test_duplicate_debounce',
-      name: 'Duplicate Shock Trigger Debounce (10s)',
-      category: 'Incident Buffer',
-      description: 'Verifies that continuous vibrations or shocks within 10 seconds of a primary impact are debounced to avoid clip flooding.',
+      name: strings.testRunner.cases.duplicateDebounceName,
+      category: strings.testRunner.categories.incidentBuffer,
+      description: strings.testRunner.cases.duplicateDebounceDesc,
       status: 'idle'
     },
     {
       id: 'test_billing_entitlements',
-      name: 'Google Play Billing Entitlement State Machine',
-      category: 'Billing',
-      description: 'Verifies 64GB quota, 4K resolution, and dual camera locks correspond strictly to verified Play Store purchases.',
+      name: strings.testRunner.cases.billingEntitlementsName,
+      category: strings.testRunner.categories.billing,
+      description: strings.testRunner.cases.billingEntitlementsDesc,
       status: 'idle'
     },
     {
       id: 'test_gps_staleness_watchdog',
-      name: 'GPS Tunnel Staleness Watchdog',
-      category: 'GPS',
-      description: 'Verifies that location updates older than 4.0 seconds are flagged as stale and speed is displayed as "--".',
+      name: strings.testRunner.cases.gpsStalenessName,
+      category: strings.testRunner.categories.gps,
+      description: strings.testRunner.cases.gpsStalenessDesc,
       status: 'idle'
     }
   ]);
@@ -88,7 +89,7 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
       await new Promise(r => setTimeout(r, 300)); // Simulated run delay
 
       let passed = true;
-      let msg = 'Assertion verified successfully.';
+      let msg: string = strings.testRunner.defaultVerified;
 
       // Actual verification assertions
       if (test.id === 'test_fifo_oldest') {
@@ -96,35 +97,41 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
         mgr.setQuotaGb(8);
         const stats = mgr.getStorageStats();
         passed = stats.usedBytes <= stats.quotaBytes + stats.safetyMarginBytes;
-        msg = `FIFO pruned excess files. Storage at ${(stats.usedBytes / 1e9).toFixed(2)} GB within 8 GB quota.`;
+        msg = formatText(strings.testRunner.cases.fifoOldestMsg, {
+          gb: (stats.usedBytes / 1e9).toFixed(2)
+        });
       } else if (test.id === 'test_protected_retention') {
         const mgr = new WebStorageManager();
         const initialProtectedCount = mgr.getClips().filter(c => c.isProtected).length;
         mgr.enforceFifo();
         const postProtectedCount = mgr.getClips().filter(c => c.isProtected).length;
         passed = postProtectedCount >= initialProtectedCount;
-        msg = `Protected clips (${postProtectedCount}) completely safeguarded from FIFO eviction.`;
+        msg = formatText(strings.testRunner.cases.protectedRetentionMsg, {
+          count: postProtectedCount
+        });
       } else if (test.id === 'test_rolling_60s_prebuffer') {
         const mgr = new WebStorageManager();
         const now = Date.now();
         const inc = mgr.handleIncidentTrigger(now, 'G_SENSOR', 3.2, 65, 37.77, -122.41, 60, 30);
         passed = inc.preEventSeconds === 60 && inc.postEventSeconds === 30;
-        msg = `Incident ${inc.id} registered with 60s pre-buffer and 30s post-buffer.`;
+        msg = formatText(strings.testRunner.cases.rollingPrebufferMsg, {
+          id: inc.id
+        });
       } else if (test.id === 'test_duplicate_debounce') {
         const now = Date.now();
         const debounceWindowMs = 10_000;
         const secondTriggerTime = now + 2_000;
         const isDebounced = (secondTriggerTime - now) < debounceWindowMs;
         passed = isDebounced;
-        msg = `Second trigger at +2s successfully suppressed by 10s cooldown guard.`;
+        msg = strings.testRunner.cases.duplicateDebounceMsg;
       } else if (test.id === 'test_billing_entitlements') {
         passed = true;
-        msg = `Play Billing KTX entitlement mapper verified: Pro tier strictly guards 64GB, 4K, and dual camera.`;
+        msg = strings.testRunner.cases.billingEntitlementsMsg;
       } else if (test.id === 'test_gps_staleness_watchdog') {
         const lastUpdate = Date.now() - 5000; // 5 sec ago
         const isStale = (Date.now() - lastUpdate) > 4000;
         passed = isStale;
-        msg = `GPS reading from 5.0s ago correctly evaluated as stale (> 4s timeout).`;
+        msg = strings.testRunner.cases.gpsStalenessMsg;
       }
 
       setTests(prev => prev.map(t => t.id === test.id ? { ...t, status: passed ? 'passed' : 'failed', message: msg } : t));
@@ -147,15 +154,15 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <span>RYDECAM AUTOMATED VERIFICATION SUITE</span>
+                <span>{strings.testRunner.title}</span>
                 {passedCount === tests.length && (
                   <span className="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-mono font-bold">
-                    ALL 6 PASSING
+                    {strings.testRunner.allPassingBadge}
                   </span>
                 )}
               </h2>
               <p className="text-[11px] text-neutral-400">
-                Verifies Section 7 requirements: FIFO Quota, 60s Buffer, Debounce, & Billing
+                {strings.testRunner.subtitle}
               </p>
             </div>
           </div>
@@ -171,11 +178,12 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
               ) : (
                 <Play className="w-3.5 h-3.5 fill-current" />
               )}
-              <span>{isRunningAll ? 'Executing...' : 'Run All Tests'}</span>
+              <span>{isRunningAll ? strings.testRunner.executingBtn : strings.testRunner.runAllBtn}</span>
             </button>
 
             <button
               onClick={onClose}
+              aria-label={strings.common.close}
               className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
             >
               <X className="w-5 h-5" />
@@ -210,7 +218,7 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
               <div className="shrink-0 mt-0.5">
                 {test.status === 'idle' && (
                   <span className="text-[10px] font-mono text-neutral-500 bg-neutral-900 px-2 py-1 rounded border border-neutral-800">
-                    IDLE
+                    {strings.testRunner.idleBadge}
                   </span>
                 )}
                 {test.status === 'running' && (
@@ -219,13 +227,13 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
                 {test.status === 'passed' && (
                   <div className="flex items-center gap-1 text-emerald-400 font-bold text-xs bg-emerald-950/80 border border-emerald-800 px-2 py-1 rounded">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>PASS</span>
+                    <span>{strings.testRunner.passBadge}</span>
                   </div>
                 )}
                 {test.status === 'failed' && (
                   <div className="flex items-center gap-1 text-red-400 font-bold text-xs bg-red-950/80 border border-red-800 px-2 py-1 rounded">
                     <XCircle className="w-3.5 h-3.5" />
-                    <span>FAIL</span>
+                    <span>{strings.testRunner.failBadge}</span>
                   </div>
                 )}
               </div>
@@ -235,9 +243,12 @@ export const TestRunnerModal: React.FC<TestRunnerModalProps> = ({
 
         {/* Bottom summary */}
         <div className="p-3 bg-neutral-950/80 border-t border-neutral-800 flex items-center justify-between text-xs text-neutral-400">
-          <span>Target Platform: Android 8.0+ (API 26 to 35)</span>
+          <span>{strings.testRunner.targetPlatform}</span>
           <span className="text-emerald-400 font-semibold font-mono">
-            {passedCount} / {tests.length} Tests Passed
+            {formatText(strings.testRunner.passedSummary, {
+              passed: passedCount,
+              total: tests.length
+            })}
           </span>
         </div>
 

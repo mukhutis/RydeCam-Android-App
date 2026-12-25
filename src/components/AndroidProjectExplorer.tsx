@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { ANDROID_PROJECT_FILES, AndroidProjectFile } from '../services/androidProjectFiles';
+import { strings, formatText } from '../i18n';
 
 interface AndroidProjectExplorerProps {
   isOpen: boolean;
@@ -156,22 +157,26 @@ validateDistributionUrl=true`);
             <div className="w-8 h-8 rounded-lg overflow-hidden border border-cyan-500/60 shadow-md bg-black shrink-0">
               <img
                 src="/assets/aistudio/Neon_Road_Camera_Aperture_52fc4fc0.png"
-                alt="RydeCam App Icon"
+                alt={strings.common.appIconAlt}
                 className="w-full h-full object-cover"
               />
             </div>
             <div>
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <span>RYDECAM NATIVE ANDROID CODEBASE</span>
+                <span>{strings.projectExplorer.title}</span>
                 <span className="text-[10px] bg-red-950 text-red-300 border border-red-800 px-2 py-0.5 rounded font-mono font-bold">
-                  com.rydecam.app
+                  {strings.common.packageName}
                 </span>
                 <span className="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-mono">
-                  Kotlin + Compose + Room
+                  {strings.projectExplorer.stackBadge}
                 </span>
               </h2>
               <p className="text-[11px] text-neutral-400">
-                Application ID: <span className="text-cyan-400 font-mono">com.rydecam.app</span> • Root Project: <span className="text-white font-mono">RydeCam</span> • Complete native Gradle package
+                {strings.projectExplorer.subtitlePrefix}{' '}
+                <span className="text-cyan-400 font-mono">{strings.common.packageName}</span>{' '}
+                {strings.projectExplorer.subtitleMiddle}{' '}
+                <span className="text-white font-mono">{strings.common.appNameTitle}</span>{' '}
+                {strings.projectExplorer.subtitleSuffix}
               </p>
             </div>
           </div>
@@ -183,11 +188,12 @@ validateDistributionUrl=true`);
               className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white rounded-lg text-xs font-bold shadow-lg shadow-emerald-900/40 transition active:scale-95"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{isZipping ? 'Bundling...' : 'Download Project (.ZIP)'}</span>
+              <span>{isZipping ? strings.projectExplorer.bundlingBtn : strings.projectExplorer.downloadZipBtn}</span>
             </button>
 
             <button
               onClick={onClose}
+              aria-label={strings.common.close}
               className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
             >
               <X className="w-5 h-5" />
@@ -206,7 +212,7 @@ validateDistributionUrl=true`);
             }`}
           >
             <FileCode className="w-3.5 h-3.5" />
-            <span>Source Code Explorer ({ANDROID_PROJECT_FILES.length} files)</span>
+            <span>{formatText(strings.projectExplorer.tabFiles, { count: ANDROID_PROJECT_FILES.length })}</span>
           </button>
 
           <button
@@ -218,7 +224,7 @@ validateDistributionUrl=true`);
             }`}
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span>Architecture & Permissions</span>
+            <span>{strings.projectExplorer.tabArchitecture}</span>
           </button>
 
           <button
@@ -230,7 +236,7 @@ validateDistributionUrl=true`);
             }`}
           >
             <Shield className="w-3.5 h-3.5" />
-            <span>Physical Device Test Checklist</span>
+            <span>{strings.projectExplorer.tabChecklist}</span>
           </button>
         </div>
 
@@ -242,7 +248,7 @@ validateDistributionUrl=true`);
               <div className="p-2 border-b border-neutral-800">
                 <input
                   type="text"
-                  placeholder={`Filter ${ANDROID_PROJECT_FILES.length} project files...`}
+                  placeholder={formatText(strings.projectExplorer.filterPlaceholder, { count: ANDROID_PROJECT_FILES.length })}
                   value={fileFilter}
                   onChange={(e) => setFileFilter(e.target.value)}
                   className="w-full bg-neutral-900 border border-neutral-800 rounded px-2.5 py-1 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-400 font-mono"
@@ -251,9 +257,15 @@ validateDistributionUrl=true`);
               <div className="flex-1 overflow-y-auto p-2 space-y-1">
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">
-                    PROJECT FILES ({ANDROID_PROJECT_FILES.filter(f => f.path.toLowerCase().includes(fileFilter.toLowerCase()) || f.name.toLowerCase().includes(fileFilter.toLowerCase())).length})
+                    {formatText(strings.projectExplorer.projectFilesHeading, {
+                      count: ANDROID_PROJECT_FILES.filter(
+                        f =>
+                          f.path.toLowerCase().includes(fileFilter.toLowerCase()) ||
+                          f.name.toLowerCase().includes(fileFilter.toLowerCase())
+                      ).length
+                    })}
                   </span>
-                  <span className="text-[9px] font-mono text-cyan-400">com.rydecam.app</span>
+                  <span className="text-[9px] font-mono text-cyan-400">{strings.common.packageName}</span>
                 </div>
                 {ANDROID_PROJECT_FILES
                   .filter(f => f.path.toLowerCase().includes(fileFilter.toLowerCase()) || f.name.toLowerCase().includes(fileFilter.toLowerCase()))
@@ -290,7 +302,7 @@ validateDistributionUrl=true`);
                   className="flex items-center gap-1 text-[11px] font-semibold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-1 rounded transition"
                 >
                   {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                  <span>{copied ? 'Copied!' : 'Copy Code'}</span>
+                  <span>{copied ? strings.projectExplorer.copiedBtn : strings.projectExplorer.copyCodeBtn}</span>
                 </button>
               </div>
 
@@ -307,54 +319,38 @@ validateDistributionUrl=true`);
             <div>
               <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-cyan-400" />
-                <span>Clean Architecture & Subsystem Boundaries</span>
+                <span>{strings.projectExplorer.archHeading}</span>
               </h3>
               <p className="text-xs text-neutral-400 leading-relaxed mb-3">
-                RydeCam decouples video acquisition, foreground service lifecycle, sensor heuristics, storage management, and UI into testable layers:
+                {strings.projectExplorer.archDesc}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-                  <h4 className="font-bold text-cyan-300 mb-1">camera / recording</h4>
-                  <p className="text-neutral-400 text-[11px]">
-                    Manages CameraX recorder, MediaCodec hardware encoding, and foreground service with Partial WakeLock.
-                  </p>
-                </div>
-
-                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-                  <h4 className="font-bold text-cyan-300 mb-1">storage (StorageQuotaManager)</h4>
-                  <p className="text-neutral-400 text-[11px]">
-                    Enforces logical quotas (8/16/32/64GB) via FIFO pruning of oldest unprotected segments while strictly safeguarding incident files.
-                  </p>
-                </div>
-
-                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-                  <h4 className="font-bold text-cyan-300 mb-1">incident (GSensorIncidentDetector)</h4>
-                  <p className="text-neutral-400 text-[11px]">
-                    Low-pass filters gravity (1.0G) and isolates dynamic collision shockwaves (2.4G–3.2G) with 10s debounce lockout.
-                  </p>
-                </div>
-
-                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-                  <h4 className="font-bold text-cyan-300 mb-1">location</h4>
-                  <p className="text-neutral-400 text-[11px]">
-                    Fused Location speed calculation with accuracy filtering and tunnel staleness guards.
-                  </p>
-                </div>
+                {strings.projectExplorer.archCards.map((card, i) => (
+                  <div key={i} className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
+                    <h4 className="font-bold text-cyan-300 mb-1">{card.title}</h4>
+                    <p className="text-neutral-400 text-[11px]">
+                      {card.desc}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
 
             <div className="pt-4 border-t border-neutral-800">
-              <h3 className="text-sm font-bold text-white mb-2">Android Permissions & Minimum SDK</h3>
+              <h3 className="text-sm font-bold text-white mb-2">{strings.projectExplorer.permissionsHeading}</h3>
               <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-4 text-xs font-mono space-y-1.5 text-neutral-400">
-                <p><span className="text-cyan-400">minSdk = 26</span> (Android 8.0 Oreo - required for foreground notification channels & CameraX)</p>
-                <p><span className="text-cyan-400">targetSdk = 35</span> (Android 15)</p>
-                <p>• android.permission.CAMERA</p>
-                <p>• android.permission.RECORD_AUDIO (opt-in cabin audio)</p>
-                <p>• android.permission.ACCESS_FINE_LOCATION</p>
-                <p>• android.permission.FOREGROUND_SERVICE_CAMERA</p>
-                <p>• android.permission.FOREGROUND_SERVICE_LOCATION</p>
-                <p>• android.permission.WAKE_LOCK (PARTIAL_WAKE_LOCK to allow screen-off recording)</p>
+                <p>
+                  <span className="text-cyan-400">{strings.projectExplorer.permissionsMinSdkLabel}</span>{' '}
+                  {strings.projectExplorer.permissionsMinSdkDesc}
+                </p>
+                <p>
+                  <span className="text-cyan-400">{strings.projectExplorer.permissionsTargetSdkLabel}</span>{' '}
+                  {strings.projectExplorer.permissionsTargetSdkDesc}
+                </p>
+                {strings.projectExplorer.permissionsList.map((perm, i) => (
+                  <p key={i}>{perm}</p>
+                ))}
               </div>
             </div>
           </div>
@@ -364,21 +360,14 @@ validateDistributionUrl=true`);
         {activeTab === 'device_checklist' && (
           <div className="flex-1 overflow-y-auto p-6 space-y-4 text-neutral-300">
             <div>
-              <h3 className="text-sm font-bold text-white mb-1">Physical Device Quality Assurance Checklist</h3>
+              <h3 className="text-sm font-bold text-white mb-1">{strings.projectExplorer.checklistHeading}</h3>
               <p className="text-xs text-neutral-400">
-                Required physical testing matrix as specified in Product Specification Section 7 & 8:
+                {strings.projectExplorer.checklistDesc}
               </p>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              {[
-                { title: 'Concurrent Dual-Camera HAL Support', desc: 'Inspect CameraManager.concurrentCameraIds on target Android phone to ensure simultaneous front and rear video streaming does not trigger resource contention.' },
-                { title: 'Sustained Windscreen Thermal Dissipation', desc: 'Mount phone on vehicle windscreen in direct sunlight for 60 minutes. Monitor battery temperature and ensure thermal state does not throttle encoding.' },
-                { title: 'G-Sensor Road Vibration vs Crash Calibration', desc: 'Drive on cobblestones, speed bumps, and railway crossings. Confirm debounce filter does not trigger false positive incident locks for normal bumps.' },
-                { title: 'Screen-Off Continuous Recording Continuity', desc: 'Lock the device screen. Verify DashcamRecordingService continues writing segments in background via PARTIAL_WAKE_LOCK without OEM killer termination.' },
-                { title: 'Tunnel GPS Signal Loss Watchdog', desc: 'Drive through an underpass or tunnel. Verify HUD speed displays "--" and staleness watchdog prevents displaying stale velocity.' },
-                { title: 'FIFO Quota Edge Case: Protected Overflow', desc: 'Lock enough clips that protected footage fills the quota. Verify that the app halts gracefully and warns the driver rather than corrupting files.' }
-              ].map((item, i) => (
+              {strings.projectExplorer.checklistItems.map((item, i) => (
                 <div key={i} className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl flex items-start gap-3">
                   <div className="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                     {i + 1}

@@ -10,6 +10,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import { DashcamClip, SpeedUnitOption } from '../types/dashcam';
+import { strings, formatText } from '../i18n';
 
 interface ClipPlayerModalProps {
   clip: DashcamClip;
@@ -261,7 +262,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
   };
 
   const handleShare = () => {
-    setShareNotice('Intent.ACTION_SEND prepared!');
+    setShareNotice(strings.player.sharePrepared);
     setTimeout(() => setShareNotice(null), 3000);
   };
 
@@ -270,8 +271,8 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
   const displaySpeedKmh = Math.max(0, (clip.averageSpeedKmh || 0) + speedVariation);
   const displaySpeedText =
     speedUnit === 'MPH'
-      ? `${Math.round(displaySpeedKmh * 0.621371)} M/HR`
-      : `${Math.round(displaySpeedKmh)} KM/HR`;
+      ? `${Math.round(displaySpeedKmh * 0.621371)} ${strings.common.mphUpper}`
+      : `${Math.round(displaySpeedKmh)} ${strings.common.kmhUpper}`;
   const displayTimestamp = clip.startTimeMillis + currentTime * 1000;
   const displayLat = clip.latitude + progressFraction * 0.008;
   const displayLng = clip.longitude + progressFraction * 0.005;
@@ -293,19 +294,23 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
               {clip.isProtected && (
                 <span className="flex items-center gap-1 text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded shrink-0">
                   <Lock className="w-2.5 h-2.5" />
-                  LOCKED
+                  {strings.common.lockedBadge}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-neutral-400">
-              Recorded {formatDateTime(clip.startTimeMillis)} • {clip.durationSeconds}s • {clip.resolution}
+              {formatText(strings.player.recordedMeta, {
+                date: formatDateTime(clip.startTimeMillis),
+                duration: clip.durationSeconds,
+                resolution: clip.resolution
+              })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg bg-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-700 transition shrink-0"
-            aria-label="Close player"
+            aria-label={strings.player.closeAria}
           >
             <X className="w-4 h-4" />
           </button>
@@ -338,7 +343,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
                   type="button"
                   onClick={handleTogglePlay}
                   className="absolute inset-0 flex items-center justify-center bg-black/35 hover:bg-black/25 transition cursor-pointer"
-                  aria-label={currentTime >= duration ? 'Replay clip' : 'Play clip'}
+                  aria-label={currentTime >= duration ? strings.player.replayAria : strings.player.playAria}
                 >
                   <div className="w-16 h-16 rounded-full bg-cyan-500/90 hover:bg-cyan-400 text-neutral-950 flex items-center justify-center shadow-2xl transition">
                     {currentTime >= duration ? (
@@ -352,23 +357,27 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
 
               {/* Replay Telemetry Overlay */}
               <div className="pointer-events-none absolute top-3 left-3 bg-black/75 backdrop-blur-sm px-2.5 py-1 rounded text-[10px] font-mono text-cyan-300 flex items-center gap-2 border border-white/10">
-                <span>SPEED: {displaySpeedText}</span>
+                <span>{formatText(strings.player.speedLabel, { speed: displaySpeedText })}</span>
                 {clip.distanceCoveredKm !== undefined && (
                   <span>
-                    • DIST:{' '}
-                    {speedUnit === 'MPH'
-                      ? `${(displayDistanceKm * 0.621371).toFixed(2)} MI`
-                      : `${displayDistanceKm.toFixed(2)} KM`}
+                    {formatText(strings.player.distLabel, {
+                      dist: speedUnit === 'MPH'
+                        ? `${(displayDistanceKm * 0.621371).toFixed(2)} ${strings.common.miUpper}`
+                        : `${displayDistanceKm.toFixed(2)} ${strings.common.kmUpper}`
+                    })}
                   </span>
                 )}
                 <span className="hidden sm:inline">
-                  • GPS: {displayLat.toFixed(4)}, {displayLng.toFixed(4)}
+                  {formatText(strings.player.gpsLabel, {
+                    lat: displayLat.toFixed(4),
+                    lng: displayLng.toFixed(4)
+                  })}
                 </span>
               </div>
 
               <div className="pointer-events-none absolute top-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-mono font-bold text-neutral-300 border border-white/10 flex items-center gap-1.5">
                 <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-neutral-500'}`} />
-                <span>{isPlaying ? 'SIMULATED REPLAY' : 'PAUSED'}</span>
+                <span>{isPlaying ? strings.player.simulatedReplay : strings.player.paused}</span>
               </div>
 
               <div className="pointer-events-none absolute bottom-3 left-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded text-[10px] font-mono text-neutral-200 border border-white/10">
@@ -376,7 +385,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
               </div>
 
               <div className="pointer-events-none absolute bottom-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded text-[10px] font-mono text-neutral-400 border border-white/10">
-                H.264 • {clip.resolution} • 18.5 Mbps
+                {formatText(strings.player.codecInfo, { resolution: clip.resolution })}
               </div>
             </>
           )}
@@ -390,7 +399,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
                 type="button"
                 onClick={handleTogglePlay}
                 className="p-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white transition shrink-0"
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? strings.player.pauseAria : strings.player.playAria}
               >
                 {currentTime >= duration ? (
                   <RotateCcw className="w-4 h-4" />
@@ -413,7 +422,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
                 value={currentTime}
                 onChange={handleSeek}
                 className="flex-1 accent-cyan-400 cursor-pointer h-1.5 bg-neutral-800 rounded-lg"
-                aria-label="Seek timeline"
+                aria-label={strings.player.seekAria}
               />
 
               <span className="font-mono text-[11px] text-neutral-500 tabular-nums w-10 shrink-0">
@@ -424,7 +433,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
                 type="button"
                 onClick={handleCycleSpeed}
                 className="px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-[10px] font-mono font-bold text-cyan-300 shrink-0"
-                title="Change playback speed"
+                title={strings.player.speedTooltip}
               >
                 {playbackRate}x
               </button>
@@ -433,7 +442,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
                 type="button"
                 onClick={() => setIsMuted((prev) => !prev)}
                 className="p-1.5 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 shrink-0"
-                title={isMuted ? 'Unmute audio' : 'Mute audio'}
+                title={isMuted ? strings.player.unmuteTooltip : strings.player.muteTooltip}
               >
                 {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               </button>
@@ -444,7 +453,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
         {/* Footer */}
         <div className="p-3 bg-neutral-950 border-t border-neutral-800/80 flex items-center justify-between gap-2">
           <span className="text-xs text-neutral-400 font-mono">
-            {(clip.fileSizeBytes / 1e6).toFixed(0)} MB MP4 Container
+            {formatText(strings.player.containerInfo, { sizeMb: (clip.fileSizeBytes / 1e6).toFixed(0) })}
           </span>
           <div className="flex items-center gap-2">
             {shareNotice && (
@@ -458,7 +467,7 @@ export const ClipPlayerModal: React.FC<ClipPlayerModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>Share Clip</span>
+              <span>{strings.player.shareBtn}</span>
             </button>
           </div>
         </div>
