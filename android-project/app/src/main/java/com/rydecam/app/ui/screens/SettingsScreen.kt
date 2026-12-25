@@ -258,13 +258,14 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     quotas.forEach { quota ->
+                                        val isProQuota = quota == 32 || quota == 64
                                         QuotaOptionCard(
                                             modifier = Modifier.weight(1f),
                                             quota = quota,
                                             isSelected = prefs.storageQuotaGb == quota,
-                                            isProOption = quota == 64,
+                                            isProOption = isProQuota,
                                             onClick = {
-                                                if (quota == 64 && !entitlements.canUse64GbQuota) {
+                                                if (isProQuota && !entitlements.canUseExtendedQuota) {
                                                     onTriggerPaywall()
                                                 } else {
                                                     scope.launch { app.preferencesRepository.updateStorageQuota(quota) }
@@ -281,13 +282,14 @@ fun SettingsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             rowItems.forEach { quota ->
+                                                val isProQuota = quota == 32 || quota == 64
                                                 QuotaOptionCard(
                                                     modifier = Modifier.weight(1f),
                                                     quota = quota,
                                                     isSelected = prefs.storageQuotaGb == quota,
-                                                    isProOption = quota == 64,
+                                                    isProOption = isProQuota,
                                                     onClick = {
-                                                        if (quota == 64 && !entitlements.canUse64GbQuota) {
+                                                        if (isProQuota && !entitlements.canUseExtendedQuota) {
                                                             onTriggerPaywall()
                                                         } else {
                                                             scope.launch { app.preferencesRepository.updateStorageQuota(quota) }
@@ -436,7 +438,6 @@ fun SettingsScreen(
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
-                                            ProBadge()
                                         }
                                         Text(
                                             text = stringResource(R.string.settings_dual_camera_desc),
@@ -450,11 +451,7 @@ fun SettingsScreen(
                                         checked = prefs.frontCameraEnabled,
                                         activeColor = Cyan500,
                                         onCheckedChange = { checked ->
-                                            if (!entitlements.canUseFrontCamera && checked) {
-                                                onTriggerPaywall()
-                                            } else {
-                                                scope.launch { app.preferencesRepository.updateFrontCameraEnabled(checked) }
-                                            }
+                                            scope.launch { app.preferencesRepository.updateFrontCameraEnabled(checked) }
                                         }
                                     )
                                 }

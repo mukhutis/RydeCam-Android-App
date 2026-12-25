@@ -104,8 +104,8 @@
     <string name="settings_pro_unlocked_title">RYDECAM PRO UNLOCKED</string>
     <string name="settings_pro_upgrade_title">UPGRADE TO RYDECAM PRO</string>
     <string name="settings_pro_active_badge">ACTIVE</string>
-    <string name="settings_pro_unlocked_desc">64 GB Quota, 4K UHD, and Front Cabin Dual-Camera recording active</string>
-    <string name="settings_pro_upgrade_desc">Unlock 64GB storage quota, 4K Ultra HD video, and dual cabin recording</string>
+    <string name="settings_pro_unlocked_desc">32 GB &amp; 64 GB Quotas and 4K UHD recording active</string>
+    <string name="settings_pro_upgrade_desc">Unlock 32 GB &amp; 64 GB storage quotas and 4K Ultra HD video</string>
     <string name="settings_pro_manage_plan">Manage Plan</string>
     <string name="settings_pro_unlock">Unlock Pro</string>
 
@@ -260,12 +260,10 @@
     <string name="paywall_subtitle">Automotive Dashcam Subscription</string>
     <string name="paywall_description">Professional hardware features built for continuous automotive recording.</string>
     <string name="paywall_active_badge">RydeCam Pro subscription is active on this device.</string>
-    <string name="paywall_feature_quota_title">64 GB High-Capacity Quota</string>
-    <string name="paywall_feature_quota_desc">Over 8 hours of road footage before FIFO auto-deletion kicks in.</string>
+    <string name="paywall_feature_quota_title">32 GB &amp; 64 GB High-Capacity Quotas</string>
+    <string name="paywall_feature_quota_desc">4 to 8+ hours of road footage before FIFO auto-deletion kicks in.</string>
     <string name="paywall_feature_4k_title">4K Ultra HD Dashcam Encoding</string>
     <string name="paywall_feature_4k_desc">High-bitrate sensor resolution for crisp license-plate readability.</string>
-    <string name="paywall_feature_dual_title">Dual Cabin + Road Recording</string>
-    <string name="paywall_feature_dual_desc">Simultaneous front selfie interior &amp; road video streams where supported.</string>
     <!-- %1$d: annual savings percentage integer (e.g. 17); %% renders a literal percent sign -->
     <string name="paywall_plan_save_badge">SAVE %1$d%%</string>
     <string name="paywall_plan_annual_badge">ANNUAL</string>

@@ -192,8 +192,8 @@ export const en = {
     subtitle: 'Automotive recording policies, quotas, and sensor calibration',
     proUnlockedTitle: 'RYDECAM PRO UNLOCKED',
     proUpgradeTitle: 'UPGRADE TO RYDECAM PRO',
-    proUnlockedDesc: '64 GB Quota, 4K UHD, and Front Cabin Dual-Camera recording active',
-    proUpgradeDesc: 'Unlock 64GB storage quota, 4K Ultra HD video, and dual cabin recording',
+    proUnlockedDesc: '32 GB & 64 GB Quotas and 4K UHD recording active',
+    proUpgradeDesc: 'Unlock 32 GB & 64 GB storage quotas and 4K Ultra HD video',
     managePlanBtn: 'Manage Plan',
     unlockProBtn: 'Unlock Pro',
     storageHeading: 'Storage Quota (FIFO Auto-Deletion)',
@@ -364,12 +364,10 @@ export const en = {
   paywall: {
     title: 'RYDECAM PRO',
     subtitle: 'Automotive Dashcam Subscription',
-    featureQuotaTitle: '64 GB High-Capacity Quota',
-    featureQuotaDesc: 'Over 8 hours of road footage before FIFO auto-deletion kicks in.',
+    featureQuotaTitle: '32 GB & 64 GB High-Capacity Quotas',
+    featureQuotaDesc: '4 to 8+ hours of road footage before FIFO auto-deletion kicks in.',
     feature4kTitle: '4K Ultra HD Dashcam Encoding',
     feature4kDesc: 'High-bitrate sensor resolution for crisp license-plate readability.',
-    featureDualTitle: 'Dual Cabin + Road Recording',
-    featureDualDesc: 'Simultaneous front selfie interior & road video streams.',
     annualBadge: 'Save 17%',
     annualPrice: '$20',
     annualPeriod: '/ yr',
@@ -430,9 +428,9 @@ export const en = {
       duplicateDebounceMsg: 'Second trigger at +2s successfully suppressed by 10s cooldown guard.',
       billingEntitlementsName: 'Google Play Billing Entitlement State Machine',
       billingEntitlementsDesc:
-        'Verifies 64GB quota, 4K resolution, and dual camera locks correspond strictly to verified Play Store purchases.',
+        'Verifies 32GB/64GB quotas and 4K resolution locks correspond strictly to verified Play Store purchases.',
       billingEntitlementsMsg:
-        'Play Billing KTX entitlement mapper verified: Pro tier strictly guards 64GB, 4K, and dual camera.',
+        'Play Billing KTX entitlement mapper verified: Pro tier strictly guards 32GB/64GB quotas and 4K.',
       gpsStalenessName: 'GPS Tunnel Staleness Watchdog',
       gpsStalenessDesc:
         'Verifies that location updates older than 4.0 seconds are flagged as stale and speed is displayed as "--".',

@@ -48,7 +48,7 @@ RydeCam follows strict Clean Architecture and MVVM patterns with decoupled servi
 - **`storage`**: `StorageQuotaManager.kt` (8 GB, 16 GB, 32 GB, 64 GB logical quotas, FIFO eviction of oldest unprotected files, safety margin, Room disk reconciliation).
 - **`incident`**: `GSensorIncidentDetector.kt` (Low-pass gravity isolation + high-pass impact shock detection, debounce lockout, sensitivity tiers: 1.5G, 2.4G, 3.2G).
 - **`location`**: `GpsSpeedProvider.kt` (Google Play Services Fused Location, accuracy discard (>35m), tunnel staleness timeout, km/h & mph conversion).
-- **`billing`**: `BillingRepository.kt` (Google Play Billing client for 64GB quota, 4K UHD, and dual-camera unlocks: `rydecam_pro_monthly` at $3/mo and `rydecam_pro_annual` at $30/yr auto-renewing subscriptions, purchase restoration, and offline sandbox testing).
+- **`billing`**: `BillingRepository.kt` (Google Play Billing client for 32 GB/64 GB quotas and 4K UHD unlocks: `rydecam_pro_monthly` at $2/mo and `rydecam_pro_annual` at $20/yr auto-renewing subscriptions, purchase restoration, and offline sandbox testing).
 - **`database`**: Room Database (`DashcamDatabase.kt` -> `rydecam_dashcam.db`, `RecordingEntity.kt`, `IncidentEntity.kt`).
 - **`ui`**: Jetpack Compose screens styled for automotive cockpits (high-contrast dark OLED theme, large speedometer numerals, one-tap emergency lock, guard dialog against accidental stops).
 

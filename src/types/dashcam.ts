@@ -352,12 +352,10 @@ export interface SensorTelemetry {
 export interface BillingEntitlements {
   /** True if user has an active Pro subscription */
   isProUnlocked: boolean;
-  /** Entitlement to expand dashcam ring buffer to 64 GB */
-  canUse64GbQuota: boolean;
+  /** Entitlement to expand dashcam ring buffer to 32 GB or 64 GB */
+  canUseExtendedQuota: boolean;
   /** Entitlement to record in 4K UHD 2160p resolution */
   canUse4kResolution: boolean;
-  /** Entitlement to activate concurrent dual front/cabin camera recording */
-  canUseFrontCamera: boolean;
   /** Active recurring subscription tier */
   activePlan: 'NONE' | 'MONTHLY' | 'ANNUAL';
 }

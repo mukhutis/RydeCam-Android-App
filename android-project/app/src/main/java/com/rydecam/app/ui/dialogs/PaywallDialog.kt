@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CameraFront
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -426,11 +425,6 @@ private fun ProFeaturesList() {
             icon = Icons.Default.Hd,
             title = stringResource(R.string.paywall_feature_4k_title),
             desc = stringResource(R.string.paywall_feature_4k_desc)
-        )
-        ProFeatureRow(
-            icon = Icons.Default.CameraFront,
-            title = stringResource(R.string.paywall_feature_dual_title),
-            desc = stringResource(R.string.paywall_feature_dual_desc)
         )
     }
 }

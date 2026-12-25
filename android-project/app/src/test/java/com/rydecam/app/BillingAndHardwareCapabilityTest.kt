@@ -15,16 +15,15 @@ class BillingAndHardwareCapabilityTest {
         val billingRepo = BillingRepository(mockContext)
 
         assertFalse(billingRepo.entitlements.value.isProUnlocked)
-        assertFalse(billingRepo.entitlements.value.canUse64GbQuota)
+        assertFalse(billingRepo.entitlements.value.canUseExtendedQuota)
         assertFalse(billingRepo.entitlements.value.canUse4kResolution)
 
         billingRepo.setSandboxProUnlocked(true)
         val pro = billingRepo.entitlements.value
 
         assertTrue(pro.isProUnlocked)
-        assertTrue(pro.canUse64GbQuota)
+        assertTrue(pro.canUseExtendedQuota)
         assertTrue(pro.canUse4kResolution)
-        assertTrue(pro.canUseFrontCamera)
     }
 
     @Test
@@ -37,6 +36,7 @@ class BillingAndHardwareCapabilityTest {
 
         billingRepo.setSandboxProUnlocked(false)
         assertFalse(billingRepo.entitlements.value.isProUnlocked)
-        assertFalse(billingRepo.entitlements.value.canUse64GbQuota)
+        assertFalse(billingRepo.entitlements.value.canUseExtendedQuota)
+        assertFalse(billingRepo.entitlements.value.canUse4kResolution)
     }
 }

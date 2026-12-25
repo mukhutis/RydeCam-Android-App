@@ -136,9 +136,8 @@ export default function App() {
 
   const [entitlements, setEntitlements] = useState<BillingEntitlements>({
     isProUnlocked: false,
-    canUse64GbQuota: false,
+    canUseExtendedQuota: false,
     canUse4kResolution: false,
-    canUseFrontCamera: false,
     activePlan: 'NONE'
   });
 
@@ -671,9 +670,8 @@ export default function App() {
   const handlePurchasePro = (plan: 'ANNUAL' | 'MONTHLY') => {
     setEntitlements({
       isProUnlocked: true,
-      canUse64GbQuota: true,
+      canUseExtendedQuota: true,
       canUse4kResolution: true,
-      canUseFrontCamera: true,
       activePlan: plan
     });
     // Auto-upgrade quota to 64GB
@@ -684,12 +682,11 @@ export default function App() {
     const newState = !entitlements.isProUnlocked;
     setEntitlements({
       isProUnlocked: newState,
-      canUse64GbQuota: newState,
+      canUseExtendedQuota: newState,
       canUse4kResolution: newState,
-      canUseFrontCamera: newState,
       activePlan: newState ? 'ANNUAL' : 'NONE'
     });
-    if (!newState && settings.storageQuotaGb === 64) {
+    if (!newState && settings.storageQuotaGb >= 32) {
       setSettings(prev => ({ ...prev, storageQuotaGb: 16 }));
     }
   };
@@ -891,7 +888,7 @@ export default function App() {
           nightModeEnabled={isNightModeEffective}
           onSignRecognized={handleSignRecognized}
           isRecording={isRecording}
-          isDualCameraActive={settings.frontCameraEnabled && entitlements.canUseFrontCamera}
+          isDualCameraActive={settings.frontCameraEnabled}
         />
 
         {/* 2. Automotive HUD Overlay & Cockpit Controls */}

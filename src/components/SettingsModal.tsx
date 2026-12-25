@@ -160,14 +160,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {quotas.map(quota => {
-                const is64GbPro = quota === 64;
+                const isProQuota = quota === 32 || quota === 64;
                 const isSelected = settings.storageQuotaGb === quota;
 
                 return (
                   <button
                     key={quota}
                     onClick={() => {
-                      if (is64GbPro && !entitlements.canUse64GbQuota) {
+                      if (isProQuota && !entitlements.canUseExtendedQuota) {
                         onTriggerPaywall();
                       } else {
                         onUpdateSettings({ storageQuotaGb: quota });
@@ -181,7 +181,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-lg font-bold font-mono">{quota} {strings.common.gb}</span>
-                      {is64GbPro ? (
+                      {isProQuota ? (
                         <span className="flex items-center gap-0.5 text-[9px] font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded">
                           <Lock className="w-2.5 h-2.5" />
                           {strings.common.proBadge}
@@ -191,7 +191,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       )}
                     </div>
                     <span className="text-[10px] text-neutral-400 mt-2">
-                      {is64GbPro
+                      {quota === 64
                         ? strings.settings.quotaEstimate64
                         : quota === 8
                           ? strings.settings.quotaEstimate8
@@ -297,10 +297,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-white">{strings.settings.dualCameraTitle}</span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded">
-                      <Lock className="w-2.5 h-2.5" />
-                      {strings.common.proBadge}
-                    </span>
                   </div>
                   <p className="text-xs text-neutral-400 mt-0.5">
                     {strings.settings.dualCameraDesc}
@@ -311,11 +307,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="checkbox"
                     checked={settings.frontCameraEnabled}
                     onChange={(e) => {
-                      if (!entitlements.canUseFrontCamera && e.target.checked) {
-                        onTriggerPaywall();
-                      } else {
-                        onUpdateSettings({ frontCameraEnabled: e.target.checked });
-                      }
+                      onUpdateSettings({ frontCameraEnabled: e.target.checked });
                     }}
                     className="sr-only peer"
                   />

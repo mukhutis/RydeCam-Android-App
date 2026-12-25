@@ -5,7 +5,6 @@ import {
   Check,
   HardDrive,
   Video,
-  Camera,
   ShieldCheck,
   Zap,
   RefreshCw,
@@ -100,18 +99,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <h4 className="text-xs font-bold text-white">{strings.paywall.feature4kTitle}</h4>
               <p className="text-[11px] text-neutral-400">
                 {strings.paywall.feature4kDesc}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-lg bg-cyan-950/80 border border-cyan-700/60 flex items-center justify-center text-cyan-300 shrink-0 mt-0.5">
-              <Camera className="w-4 h-4" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-white">{strings.paywall.featureDualTitle}</h4>
-              <p className="text-[11px] text-neutral-400">
-                {strings.paywall.featureDualDesc}
               </p>
             </div>
           </div>

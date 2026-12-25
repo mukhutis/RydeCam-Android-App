@@ -165,9 +165,8 @@ class BillingRepository(
 
                 _entitlements.value = PremiumEntitlements(
                     isProUnlocked = hasActivePro,
-                    canUse64GbQuota = hasActivePro,
+                    canUseExtendedQuota = hasActivePro,
                     canUse4kResolution = hasActivePro,
-                    canUseFrontCamera = hasActivePro,
                     activeSubscriptionId = activeId,
                     isVerifying = false,
                     errorMessage = null
@@ -225,9 +224,8 @@ class BillingRepository(
     fun setSandboxProUnlocked(unlocked: Boolean) {
         _entitlements.value = PremiumEntitlements(
             isProUnlocked = unlocked,
-            canUse64GbQuota = unlocked,
+            canUseExtendedQuota = unlocked,
             canUse4kResolution = unlocked,
-            canUseFrontCamera = unlocked,
             activeSubscriptionId = if (unlocked) "RYDECAM_SANDBOX_LIFETIME" else null,
             isVerifying = false
         )

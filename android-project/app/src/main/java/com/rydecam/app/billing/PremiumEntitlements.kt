@@ -2,9 +2,9 @@ package com.rydecam.app.billing
 
 data class PremiumEntitlements(
     val isProUnlocked: Boolean = false,
-    val canUse64GbQuota: Boolean = false,
+    /** Unlocks both 32 GB and 64 GB storage quotas. */
+    val canUseExtendedQuota: Boolean = false,
     val canUse4kResolution: Boolean = false,
-    val canUseFrontCamera: Boolean = false,
     val activeSubscriptionId: String? = null,
     val isVerifying: Boolean = false,
     val errorMessage: String? = null
