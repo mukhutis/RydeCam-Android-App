@@ -568,7 +568,6 @@ export const en = {
     privacyPolicy: 'Privacy Policy',
     privacyPolicyUrl: '/legal/privacy-policy.en.html',
     privacyPolicyTitle: 'PRIVACY POLICY',
-    privacyPolicySubtitle: 'Bundled offline document · English (Default)',
     termsOfUse: 'Terms of Use',
     openSourceLicences: 'Open-source Licenses',
     comingSoon: 'Coming Soon',

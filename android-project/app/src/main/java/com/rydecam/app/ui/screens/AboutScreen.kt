@@ -325,14 +325,6 @@ fun AboutScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            } else if (activeSubView == AboutSubView.PRIVACY_POLICY) {
-                                Text(
-                                    text = stringResource(R.string.about_privacy_policy_subtitle),
-                                    color = AboutNeutralMuted,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                         }
                     }
@@ -654,22 +646,22 @@ private fun BundledPrivacyPolicyView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val policyHtml = remember(context, assetPath) {
+    val assetExists = remember(context, assetPath) {
         val isSafePath = assetPath.startsWith("legal/") &&
             assetPath.endsWith(".html") &&
             !assetPath.contains("..")
         if (!isSafePath) {
-            null
+            false
         } else {
             try {
-                context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                context.assets.open(assetPath).use { true }
             } catch (_: Exception) {
-                null
+                false
             }
         }
     }
 
-    if (policyHtml == null) {
+    if (!assetExists) {
         Box(
             modifier = modifier
                 .background(Color(0xFF0C0C0F))
@@ -701,7 +693,7 @@ private fun BundledPrivacyPolicyView(
     AndroidView(
         modifier = modifier.background(Color(0xFF0C0C0F)),
         factory = { viewContext ->
-            val assetBaseUrl = "$LOCAL_DOC_BASE_URL_PREFIX$assetPath"
+            val assetUrl = "$LOCAL_DOC_BASE_URL_PREFIX$assetPath"
             WebView(viewContext).apply {
                 setBackgroundColor(android.graphics.Color.parseColor("#0C0C0F"))
                 settings.apply {
@@ -709,9 +701,8 @@ private fun BundledPrivacyPolicyView(
                     allowFileAccess = false
                     allowContentAccess = false
                     domStorageEnabled = false
-                    // External network access is unconditionally blocked in shouldInterceptRequest below,
-                    // while allowing virtual-origin interception for bundled ../css/*.css assets.
-                    blockNetworkLoads = false
+                    // Air-gap from real network traffic; virtual-origin assets are served locally below.
+                    blockNetworkLoads = true
                     cacheMode = WebSettings.LOAD_NO_CACHE
                     setSupportMultipleWindows(false)
                 }
@@ -719,20 +710,33 @@ private fun BundledPrivacyPolicyView(
                     override fun shouldInterceptRequest(
                         view: WebView?,
                         request: WebResourceRequest?
-                    ): WebResourceResponse {
-                        val uri = request?.url
-                        val path = uri?.path
-                        val isAllowedOrigin = uri != null &&
-                            uri.scheme.equals("https", ignoreCase = true) &&
+                    ): WebResourceResponse? {
+                        val uri = request?.url ?: return null
+                        val scheme = uri.scheme?.lowercase() ?: return null
+                        if (scheme != "http" && scheme != "https") {
+                            return null
+                        }
+                        val path = uri.path ?: ""
+                        val isLocalOrigin = scheme == "https" &&
                             uri.host.equals(LOCAL_DOC_ORIGIN_HOST, ignoreCase = true) &&
-                            uri.query == null
+                            uri.query.isNullOrEmpty()
+                        if (isLocalOrigin && path == "/favicon.ico") {
+                            return WebResourceResponse(
+                                "image/x-icon",
+                                null,
+                                200,
+                                "OK",
+                                emptyMap(),
+                                ByteArrayInputStream(ByteArray(0))
+                            )
+                        }
                         val mimeType = when {
-                            !isAllowedOrigin || path == null || path.contains("..") -> null
+                            !isLocalOrigin || path.contains("..") -> null
                             ALLOWED_LOCAL_CSS_PATH.matches(path) -> "text/css"
                             ALLOWED_LOCAL_HTML_PATH.matches(path) -> "text/html"
                             else -> null
                         }
-                        if (mimeType == null || path == null) {
+                        if (mimeType == null) {
                             return WebResourceResponse(
                                 "text/plain",
                                 "UTF-8",
@@ -744,7 +748,14 @@ private fun BundledPrivacyPolicyView(
                         }
                         return try {
                             val stream = viewContext.assets.open(path.removePrefix("/"))
-                            WebResourceResponse(mimeType, "UTF-8", stream)
+                            WebResourceResponse(
+                                mimeType,
+                                "UTF-8",
+                                200,
+                                "OK",
+                                mapOf("Cache-Control" to "no-cache"),
+                                stream
+                            )
                         } catch (_: Exception) {
                             WebResourceResponse(
                                 "text/plain",
@@ -783,20 +794,14 @@ private fun BundledPrivacyPolicyView(
                     }
                 }
                 tag = assetPath
-                loadDataWithBaseURL(assetBaseUrl, policyHtml, "text/html", "UTF-8", null)
+                loadUrl(assetUrl)
                 webViewRef = this
             }
         },
         update = { webView ->
             if (webView.tag != assetPath) {
                 webView.tag = assetPath
-                webView.loadDataWithBaseURL(
-                    "$LOCAL_DOC_BASE_URL_PREFIX$assetPath",
-                    policyHtml,
-                    "text/html",
-                    "UTF-8",
-                    null
-                )
+                webView.loadUrl("$LOCAL_DOC_BASE_URL_PREFIX$assetPath")
             }
         }
     )

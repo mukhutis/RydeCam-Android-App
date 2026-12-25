@@ -43,7 +43,6 @@ export const enAU: TranslationDictionary = {
   about: {
     ...en.about,
     privacyPolicyUrl: '/legal/privacy-policy.en-AU.html',
-    privacyPolicySubtitle: 'Bundled offline document · English (Australia)',
     openSourceLicences: 'Open-source Licences',
     licencesTitle: 'OPEN-SOURCE LICENCES',
     licenceNames: {

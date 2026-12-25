@@ -329,7 +329,6 @@
     <string name="about_legal_heading">Legal &amp; Information</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_privacy_policy_title">PRIVACY POLICY</string>
-    <string name="about_privacy_policy_subtitle">Bundled offline document · English (Default)</string>
     <string name="about_privacy_policy_asset">legal/privacy-policy.en.html</string>
     <string name="about_privacy_policy_load_error">Unable to load the bundled Privacy Policy document.</string>
     <string name="about_terms_of_use">Terms of Use</string>

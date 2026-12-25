@@ -155,11 +155,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   {strings.about.licencesSubtitle}
                 </p>
               )}
-              {view === 'privacy' && (
-                <p className="text-xs text-neutral-400 truncate">
-                  {strings.about.privacyPolicySubtitle}
-                </p>
-              )}
             </div>
           </div>
 
