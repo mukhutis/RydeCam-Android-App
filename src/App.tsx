@@ -126,9 +126,10 @@ export default function App() {
     activePlan: 'NONE'
   });
 
-  // Recording engine state
-  const [isRecording, setIsRecording] = useState(true); // Default to active recording on launch like real dashcam
-  const [recordingElapsedSec, setRecordingElapsedSec] = useState(84); // Initial realistic running time
+  // Recording engine state (starts in STANDBY at 00:00, matching Android app)
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingElapsedSec, setRecordingElapsedSec] = useState(0);
+  const currentSegmentElapsedRef = useRef(0);
   const [clips, setClips] = useState<DashcamClip[]>(webStorage.getClips());
   const [storageStats, setStorageStats] = useState<StorageStats>(webStorage.getStorageStats());
 
@@ -396,57 +397,85 @@ export default function App() {
     setClips(webStorage.getClips());
   }, [settings.storageQuotaGb]);
 
-  // Continuous recording ticker & segment rotation
-  useEffect(() => {
-    let interval: any = null;
-    if (isRecording) {
-      interval = setInterval(() => {
-        setRecordingElapsedSec(prev => {
-          const next = prev + 1;
-          const segmentLimitSec = settings.segmentLengthMinutes * 60;
+  const telemetryRef = useRef(telemetry);
+  telemetryRef.current = telemetry;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
-          // Segment rotation boundary!
-          if (next % segmentLimitSec === 0) {
-            rotateSegment();
-          }
-          return next;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isRecording, settings.segmentLengthMinutes, settings.videoResolution, telemetry]);
-
-  // Rotates to a new recording segment and writes to storage
-  const rotateSegment = () => {
+  // Writes a completed or stopped recording segment to storage (matching Android SegmentedRecorder)
+  const finalizeSegment = useCallback((durationSec?: number) => {
     const now = Date.now();
-    const is4k = settings.videoResolution === '4K';
-    const duration = settings.segmentLengthMinutes * 60;
+    const curSettings = settingsRef.current;
+    const curTelemetry = telemetryRef.current;
+    const is4k = curSettings.videoResolution === '4K';
+    const duration = Math.max(1, Math.round(durationSec ?? curSettings.segmentLengthMinutes * 60));
     const fileBytes = duration * (is4k ? 6_000_000 : 2_500_000);
-    const distanceCoveredKm = parseFloat(((duration * telemetry.speedKmh) / 3600).toFixed(2));
+    const distanceCoveredKm = parseFloat(((duration * curTelemetry.speedKmh) / 3600).toFixed(2));
 
     const newClip: DashcamClip = {
       id: 'clip_' + now,
-      fileName: `RYDECAM_${new Date(now).toISOString().replace(/[-:T]/g, '').slice(0, 14)}_${settings.videoResolution}.mp4`,
+      fileName: `RYDECAM_${new Date(now).toISOString().replace(/[-:T]/g, '').slice(0, 14)}_${curSettings.videoResolution}.mp4`,
       startTimeMillis: now - duration * 1000,
       endTimeMillis: now,
       durationSeconds: duration,
       fileSizeBytes: fileBytes,
-      resolution: settings.videoResolution,
-      cameraLens: settings.frontCameraEnabled ? 'DUAL' : 'BACK',
+      resolution: curSettings.videoResolution,
+      cameraLens: curSettings.frontCameraEnabled ? 'DUAL' : 'BACK',
       isProtected: false,
-      averageSpeedKmh: telemetry.speedKmh,
-      maxSpeedKmh: telemetry.speedKmh + 4.5,
+      averageSpeedKmh: curTelemetry.speedKmh,
+      maxSpeedKmh: curTelemetry.speedKmh + 4.5,
       distanceCoveredKm,
-      latitude: telemetry.latitude,
-      longitude: telemetry.longitude,
-      hasAudio: settings.audioRecordingEnabled,
+      latitude: curTelemetry.latitude,
+      longitude: curTelemetry.longitude,
+      hasAudio: curSettings.audioRecordingEnabled,
       thumbnailColor: '#1e293b'
     };
 
     webStorage.addClip(newClip);
     setClips(webStorage.getClips());
     setStorageStats(webStorage.getStorageStats());
-  };
+  }, []);
+
+  // Adds a full test segment (used by Archive "Add Test Segment" button)
+  const rotateSegment = useCallback(() => {
+    finalizeSegment(settingsRef.current.segmentLengthMinutes * 60);
+  }, [finalizeSegment]);
+
+  // Starts/stops recording matching Android's SegmentedRecorder behavior
+  const handleToggleRecording = useCallback(() => {
+    if (isRecording) {
+      const elapsed = currentSegmentElapsedRef.current;
+      if (elapsed >= 1) {
+        finalizeSegment(elapsed);
+      }
+      currentSegmentElapsedRef.current = 0;
+      setIsRecording(false);
+    } else {
+      currentSegmentElapsedRef.current = 0;
+      setRecordingElapsedSec(0);
+      setIsRecording(true);
+    }
+  }, [isRecording, finalizeSegment]);
+
+  // Continuous recording ticker & segment rotation (does not reset on telemetry ticks)
+  useEffect(() => {
+    if (!isRecording) return;
+
+    const interval = setInterval(() => {
+      setRecordingElapsedSec((prev) => prev + 1);
+      const nextSegElapsed = currentSegmentElapsedRef.current + 1;
+      const segmentLimitSec = settingsRef.current.segmentLengthMinutes * 60;
+
+      if (nextSegElapsed >= segmentLimitSec) {
+        finalizeSegment(nextSegElapsed);
+        currentSegmentElapsedRef.current = 0;
+      } else {
+        currentSegmentElapsedRef.current = nextSegElapsed;
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isRecording, finalizeSegment]);
 
   // Speedometer driving simulation loop & trip odometer accumulation
   useEffect(() => {
@@ -817,7 +846,7 @@ export default function App() {
           onToggleDriveSide={handleToggleDriveSide}
           onToggleTrafficSide={handleToggleTrafficSide}
           onToggleCharging={handleToggleCharging}
-          onToggleRecording={() => setIsRecording(prev => !prev)}
+          onToggleRecording={handleToggleRecording}
           onToggleSpeedUnit={handleToggleSpeedUnit}
           onResetTrip={handleResetTrip}
           onToggleBeepSound={handleToggleBeepSound}
