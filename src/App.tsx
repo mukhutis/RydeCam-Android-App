@@ -64,7 +64,7 @@ const DEFAULT_SETTINGS: DashcamSettings = {
   trafficSide: 'LEFT',
   accidentDetectionEnabled: true,
   accidentSensitivity: 'MEDIUM',
-  customGThreshold: 2.5,
+  customGThreshold: 2.4,
   postEventSeconds: 30,
   screenOffBehavior: 'DIM_AFTER_1_MIN',
   speedLimitAlertEnabled: true,
@@ -500,7 +500,7 @@ export default function App() {
       const totalG = Math.sqrt(x * x + y * y + z * z) / 9.80665;
       setCurrentGForce(totalG);
 
-      const threshold = settings.accidentSensitivity === 'LOW' ? 3.5 : settings.accidentSensitivity === 'HIGH' ? 1.8 : 2.5;
+      const threshold = settings.accidentSensitivity === 'LOW' ? 3.2 : settings.accidentSensitivity === 'HIGH' ? 1.5 : 2.4;
       if (totalG >= threshold) {
         handleShockDetected(totalG, `Real Device G-Sensor Impact (${totalG.toFixed(1)}G)`);
       }

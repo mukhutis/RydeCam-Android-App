@@ -331,7 +331,7 @@ validateDistributionUrl=true`);
                 <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
                   <h4 className="font-bold text-cyan-300 mb-1">incident (GSensorIncidentDetector)</h4>
                   <p className="text-neutral-400 text-[11px]">
-                    Low-pass filters gravity (1.0G) and isolates dynamic collision shockwaves (2.5G–3.5G) with 10s debounce lockout.
+                    Low-pass filters gravity (1.0G) and isolates dynamic collision shockwaves (2.4G–3.2G) with 10s debounce lockout.
                   </p>
                 </div>
 

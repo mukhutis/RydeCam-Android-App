@@ -779,15 +779,13 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
         </div>
       </div>
 
-      {/* 3. BOTTOM AUTOMOTIVE DOCK (Mirrored in RHD so NAV & LOCK stay closest to driver's right hand) */}
+      {/* 3. BOTTOM AUTOMOTIVE DOCK (Fixed NAV - LOCK - RECORD - CLIPS - SETUP order matching Android) */}
       <div className={`pointer-events-auto backdrop-blur-md rounded-2xl p-3 border shadow-2xl flex flex-col gap-2 transition-colors ${
         nightModeEnabled
           ? 'bg-black/94 border-amber-950/80 shadow-amber-950/30'
           : 'bg-neutral-950/90 border-neutral-800'
       }`}>
-        <div className={`flex items-center justify-around gap-2 max-w-2xl mx-auto w-full transition-all duration-300 ${
-          isRhd ? 'flex-row-reverse' : 'flex-row'
-        }`}>
+        <div className="flex flex-row items-center justify-around gap-2 max-w-2xl mx-auto w-full transition-all duration-300">
 
           {/* Navigation Button (Displays "Coming soon" for 3 seconds) */}
           <button

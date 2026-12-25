@@ -48,9 +48,9 @@ export type StorageQuotaOption = 8 | 16 | 32 | 64;
 
 /**
  * G-sensor collision and harsh braking trigger sensitivity tiers.
- * - `LOW`: ~3.5G threshold (requires heavy collision or deep pothole impact).
- * - `MEDIUM`: ~2.5G threshold (balanced sensitivity for standard passenger vehicles).
- * - `HIGH`: ~1.8G threshold (sensitive to hard emergency braking and swerving).
+ * - `LOW`: ~3.2G threshold (heavy impacts only).
+ * - `MEDIUM`: ~2.4G threshold (standard collision).
+ * - `HIGH`: ~1.5G threshold (firm road shocks and potholes).
  * - `CUSTOM`: Configured to a user-defined threshold via `customGThreshold`.
  */
 export type SensitivityOption = 'LOW' | 'MEDIUM' | 'HIGH' | 'CUSTOM';

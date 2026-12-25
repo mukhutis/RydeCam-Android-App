@@ -54,7 +54,7 @@ class UserPreferencesRepository(private val context: Context) {
             speedUnit = preferences[PreferencesKeys.SPEED_UNIT] ?: "KMH",
             accidentDetectionEnabled = preferences[PreferencesKeys.ACCIDENT_DETECTION_ENABLED] ?: true,
             accidentSensitivity = preferences[PreferencesKeys.ACCIDENT_SENSITIVITY] ?: "MEDIUM",
-            customGThreshold = preferences[PreferencesKeys.CUSTOM_G_THRESHOLD] ?: 2.5f,
+            customGThreshold = preferences[PreferencesKeys.CUSTOM_G_THRESHOLD] ?: 2.4f,
             postEventSeconds = preferences[PreferencesKeys.POST_EVENT_SECONDS] ?: 30,
             screenOffBehavior = preferences[PreferencesKeys.SCREEN_OFF_BEHAVIOR] ?: "DIM_AFTER_1_MIN",
             autoStartOnPower = preferences[PreferencesKeys.AUTO_START_ON_POWER] ?: false,

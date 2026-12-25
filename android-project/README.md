@@ -46,7 +46,7 @@ RydeCam follows strict Clean Architecture and MVVM patterns with decoupled servi
 - **`camera`**: CameraX pipeline, 1080p FHD / 4K UHD resolution profiles, concurrent dual-camera query (`DualCameraHelper.kt`) via Camera2 API.
 - **`recording`**: `DashcamRecordingService.kt` (Foreground Service with `FOREGROUND_SERVICE_TYPE_CAMERA | LOCATION`), `SegmentedRecorder.kt` (time-sliced MP4 file rotation with `RYDECAM_` prefix), and `RollingIncidentBuffer.kt` (pre-event buffer retention).
 - **`storage`**: `StorageQuotaManager.kt` (8 GB, 16 GB, 32 GB, 64 GB logical quotas, FIFO eviction of oldest unprotected files, safety margin, Room disk reconciliation).
-- **`incident`**: `GSensorIncidentDetector.kt` (Low-pass gravity isolation + high-pass impact shock detection, debounce lockout, sensitivity tiers: 1.8G, 2.5G, 3.5G).
+- **`incident`**: `GSensorIncidentDetector.kt` (Low-pass gravity isolation + high-pass impact shock detection, debounce lockout, sensitivity tiers: 1.5G, 2.4G, 3.2G).
 - **`location`**: `GpsSpeedProvider.kt` (Google Play Services Fused Location, accuracy discard (>35m), tunnel staleness timeout, km/h & mph conversion).
 - **`billing`**: `BillingRepository.kt` (Google Play Billing client for 64GB quota, 4K UHD, and dual-camera unlocks: `rydecam_pro_monthly` at $3/mo and `rydecam_pro_annual` at $30/yr auto-renewing subscriptions, purchase restoration, and offline sandbox testing).
 - **`database`**: Room Database (`DashcamDatabase.kt` -> `rydecam_dashcam.db`, `RecordingEntity.kt`, `IncidentEntity.kt`).
@@ -107,7 +107,7 @@ cd android-project
 |---------|----------------------|--------------------------------|
 | **Concurrent Dual-Camera (Rear + Selfie)** | Hardware abstraction layers (HAL) dictate whether two cameras can open simultaneously without resource contention (`CameraAccessException`). | Google Pixel 8/9, Samsung Galaxy S23/S24, Xiaomi 13 |
 | **Sustained 4K Thermal Dissipation** | 4K 60Mbps encoding in direct windscreen sunlight can cause thermal throttling (`PowerManager.getThermalHeadroom`). | Extended 1-hour recording on windscreen mount in sunlight |
-| **G-Sensor Road Vibration Calibration** | Distinguishing actual collisions (2.5G–3.5G) from rough asphalt, speed bumps, and railway crossings. | Real vehicle test drive on rough road and controlled braking |
+| **G-Sensor Road Vibration Calibration** | Distinguishing actual collisions (2.4G–3.2G) from rough asphalt, speed bumps, and railway crossings. | Real vehicle test drive on rough road and controlled braking |
 | **Screen-Off Background Continuity** | Aggressive vendor battery optimizers (Samsung OneUI, Xiaomi MIUI, OnePlus OxygenOS) may attempt to kill background camera services. | Test 30-minute recording with display locked/off |
 | **GPS Doppler Speed in Tunnels / Canyons** | Signal loss watchdog behavior and automatic speed nullification (`-- km/h`). | Drive through covered tunnel or underground parking |
 | **Charging while 1080p Recording** | High battery draw and heat buildup when phone is connected to 12V automotive USB charger. | 12V 18W car charger with battery temperature logging |

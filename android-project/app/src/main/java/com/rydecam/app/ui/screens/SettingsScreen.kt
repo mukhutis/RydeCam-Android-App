@@ -516,9 +516,9 @@ fun SettingsScreen(
                                     )
 
                                     val sensitivities = listOf(
-                                        Triple("LOW", "Low (3.5G)", "Heavy impacts only"),
-                                        Triple("MEDIUM", "Med (2.5G)", "Standard collision"),
-                                        Triple("HIGH", "High (1.8G)", "Firm road shocks")
+                                        Triple("HIGH", "High (1.5G)", "Firm road shocks and potholes"),
+                                        Triple("MEDIUM", "Medium (2.4G)", "Standard collision"),
+                                        Triple("LOW", "Low (3.2G)", "Heavy impacts only")
                                     )
                                     ResponsiveThreeColumnGrid(
                                         isMultiColumn = isMedium,

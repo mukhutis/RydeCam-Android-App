@@ -19,9 +19,9 @@ enum class TriggerSource {
 }
 
 enum class SensitivityLevel(val thresholdG: Float) {
-    LOW(3.5f),      // Only major impacts
-    MEDIUM(2.5f),   // Standard collision threshold
-    HIGH(1.8f)      // More sensitive, firm road shocks
+    LOW(3.2f),      // Heavy impacts only
+    MEDIUM(2.4f),   // Standard collision
+    HIGH(1.5f)      // Firm road shocks and potholes
 }
 
 data class SensorReading(

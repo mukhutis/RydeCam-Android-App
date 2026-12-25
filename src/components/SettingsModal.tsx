@@ -345,9 +345,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { level: 'LOW' as SensitivityOption, label: 'Low (3.5G)', desc: 'Heavy impacts only' },
-                      { level: 'MEDIUM' as SensitivityOption, label: 'Med (2.5G)', desc: 'Standard collision' },
-                      { level: 'HIGH' as SensitivityOption, label: 'High (1.8G)', desc: 'Firm road shocks' }
+                      { level: 'HIGH' as SensitivityOption, label: 'High (1.5G)', desc: 'Firm road shocks and potholes' },
+                      { level: 'MEDIUM' as SensitivityOption, label: 'Medium (2.4G)', desc: 'Standard collision' },
+                      { level: 'LOW' as SensitivityOption, label: 'Low (3.2G)', desc: 'Heavy impacts only' }
                     ].map(s => (
                       <button
                         key={s.level}

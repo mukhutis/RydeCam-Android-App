@@ -10,7 +10,7 @@ data class UserPreferences(
     val speedUnit: String = "KMH",
     val accidentDetectionEnabled: Boolean = true,
     val accidentSensitivity: String = "MEDIUM",
-    val customGThreshold: Float = 2.5f,
+    val customGThreshold: Float = 2.4f,
     val postEventSeconds: Int = 30,
     val screenOffBehavior: String = "DIM_AFTER_1_MIN",
     val autoStartOnPower: Boolean = false,

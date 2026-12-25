@@ -4,18 +4,16 @@ import {
   Lock,
   Unlock,
   Trash2,
-  Share2,
   Play,
-  Download,
   AlertTriangle,
   Clock,
   HardDrive,
   Gauge,
-  MapPin,
   PlusCircle,
   Video
 } from 'lucide-react';
 import { DashcamClip, StorageStats, SpeedUnitOption } from '../types/dashcam';
+import { ClipPlayerModal } from './ClipPlayerModal';
 
 interface GalleryModalProps {
   isOpen: boolean;
@@ -41,7 +39,6 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
   const [activeTab, setActiveTab] = useState<'normal' | 'protected'>('normal');
   const [selectedClip, setSelectedClip] = useState<DashcamClip | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<DashcamClip | null>(null);
-  const [shareNotice, setShareNotice] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -148,22 +145,26 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                 key={clip.id}
                 className="bg-neutral-950/60 border border-neutral-800/90 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-neutral-700 transition"
               >
-                {/* Thumbnail & Title */}
-                <div className="flex items-center gap-3">
+                {/* Thumbnail & Title (entire block clickable to play) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedClip(clip)}
+                  className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+                  title={`Play ${clip.fileName}`}
+                >
                   <div
-                    onClick={() => setSelectedClip(clip)}
-                    className="relative w-24 h-16 rounded-lg bg-neutral-800 border border-neutral-700/80 overflow-hidden flex items-center justify-center cursor-pointer group shrink-0"
+                    className="relative w-24 h-16 rounded-lg bg-neutral-800 border border-neutral-700/80 overflow-hidden flex items-center justify-center shrink-0"
                     style={{ backgroundColor: clip.thumbnailColor || '#0f172a' }}
                   >
-                    <Play className="w-6 h-6 text-white/80 group-hover:scale-110 transition fill-current" />
+                    <Play className="w-6 h-6 text-white/80 group-hover:scale-110 group-hover:text-cyan-300 transition fill-current" />
                     <span className="absolute bottom-1 right-1 bg-black/80 text-[9px] font-mono font-bold text-white px-1 rounded">
                       {clip.durationSeconds}s
                     </span>
                   </div>
 
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-white tracking-tight">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-white group-hover:text-cyan-300 group-hover:underline tracking-tight transition truncate">
                         {clip.fileName}
                       </span>
                       <span
@@ -212,7 +213,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                       </p>
                     )}
                   </div>
-                </div>
+                </button>
 
                 {/* Actions */}
                 <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
@@ -252,77 +253,11 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
 
         {/* Video Player Modal Replay */}
         {selectedClip && (
-          <div className="fixed inset-0 z-60 bg-black/90 flex items-center justify-center p-4">
-            <div className="bg-neutral-900 border border-neutral-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
-              <div className="p-3 border-b border-neutral-800 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-white font-mono">{selectedClip.fileName}</h3>
-                  <p className="text-[11px] text-neutral-400">
-                    Recorded {formatDate(selectedClip.startTimeMillis)} • {selectedClip.durationSeconds}s
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedClip(null)}
-                  className="p-1 rounded bg-neutral-800 text-neutral-300 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Realistic Player Canvas with Dashcam HUD Overlay */}
-              <div className="relative aspect-video bg-neutral-950 flex items-center justify-center overflow-hidden">
-                <div className="text-center p-6">
-                  <Play className="w-14 h-14 text-emerald-400 mx-auto mb-2 opacity-80" />
-                  <p className="text-xs text-neutral-300 font-mono">Simulated Media3 ExoPlayer Stream</p>
-                  <p className="text-[10px] text-neutral-500 font-mono mt-1">
-                    Codec: H.264 / AVC • Resolution: {selectedClip.resolution} • Bitrate: 18.5 Mbps
-                  </p>
-                </div>
-
-                {/* Replay HUD Overlay */}
-                <div className="absolute top-3 left-3 bg-black/80 px-2.5 py-1 rounded text-[10px] font-mono text-cyan-300 flex items-center gap-2">
-                  <span>
-                    SPEED: {speedUnit === 'MPH' ? `${Math.round(selectedClip.maxSpeedKmh * 0.621371)} M/HR` : `${Math.round(selectedClip.maxSpeedKmh)} KM/HR`}
-                  </span>
-                  {selectedClip.distanceCoveredKm !== undefined && (
-                    <span>
-                      • DIST: {speedUnit === 'MPH' ? `${(selectedClip.distanceCoveredKm * 0.621371).toFixed(1)} MI` : `${selectedClip.distanceCoveredKm.toFixed(1)} KM`}
-                    </span>
-                  )}
-                  <span>
-                    • GPS: {selectedClip.latitude.toFixed(4)}, {selectedClip.longitude.toFixed(4)}
-                  </span>
-                </div>
-
-                <div className="absolute bottom-3 left-3 bg-black/80 px-2 py-1 rounded text-[10px] font-mono text-neutral-300">
-                  {formatDate(selectedClip.startTimeMillis)}
-                </div>
-              </div>
-
-              <div className="p-3 bg-neutral-950 flex items-center justify-between">
-                <span className="text-xs text-neutral-400 font-mono">
-                  {(selectedClip.fileSizeBytes / 1e6).toFixed(0)} MB MP4 Container
-                </span>
-                <div className="flex items-center gap-2">
-                  {shareNotice && (
-                    <span className="text-[11px] text-emerald-400 font-mono animate-fadeIn">
-                      Intent.ACTION_SEND prepared!
-                    </span>
-                  )}
-                  <button
-                    onClick={() => {
-                      setShareNotice(selectedClip.fileName);
-                      setTimeout(() => setShareNotice(null), 3000);
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>Share Clip</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <ClipPlayerModal
+            clip={selectedClip}
+            speedUnit={speedUnit}
+            onClose={() => setSelectedClip(null)}
+          />
         )}
 
         {/* Delete Confirmation Alert */}
