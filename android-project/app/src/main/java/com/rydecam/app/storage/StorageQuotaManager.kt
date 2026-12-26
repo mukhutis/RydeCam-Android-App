@@ -623,8 +623,7 @@ class StorageQuotaManager(
     private suspend fun getCurrentEstimatedBytesPerSecond(): Long {
         val prefs = preferencesRepository.userPreferencesFlow.first()
         val is4k = prefs.videoResolution.equals("4K", ignoreCase = true)
-        val base = if (is4k) bytesPerSecond4K else bytesPerSecond1080p
-        return if (prefs.frontCameraEnabled) (base * 1.6).toLong() else base
+        return if (is4k) bytesPerSecond4K else bytesPerSecond1080p
     }
 
     companion object {

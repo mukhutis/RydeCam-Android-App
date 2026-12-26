@@ -165,9 +165,6 @@ export const en = {
     usingCamera: 'Using Camera',
     useRoadSim: 'Road Sim (Click for Cam)',
     toggleCameraTitle: 'Switch between Real Webcam and Highway Simulation',
-    cabinDualCamTitle: 'CABIN DUAL CAM',
-    frontCameraStream: 'Front Camera Stream',
-    frontCameraSub: '1080p Cabin Active',
     opticalTsrActive: 'OPTICAL TSR SIGN RECOGNITION ACTIVE',
     tsrScanRegion: 'TSR SCAN REGION',
     // {limit}: numeric speed limit detected on the simulated sign (e.g., 65)
@@ -208,9 +205,6 @@ export const en = {
     res1080pDesc: 'Recommended for low battery drain, optimal temperature, and sustained reliability.',
     res4kTitle: '4K Ultra HD (3840×2160)',
     res4kDesc: 'Crisp license-plate detail; queries device camera HAL for hardware encoder support.',
-    dualCameraHeading: 'Dual Camera configuration',
-    dualCameraTitle: 'Dual Cabin / Front Camera',
-    dualCameraDesc: 'Simultaneous road and interior cabin selfie recording on supported concurrent cameras.',
     collisionHeading: 'G-Sensor Collision Detection & Rolling 60s Buffer',
     collisionDesc:
       'Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.',
@@ -493,10 +487,6 @@ export const en = {
     checklistHeading: 'Physical Device Quality Assurance Checklist',
     checklistDesc: 'Required physical testing matrix as specified in Product Specification Section 7 & 8:',
     checklistItems: [
-      {
-        title: 'Concurrent Dual-Camera HAL Support',
-        desc: 'Inspect CameraManager.concurrentCameraIds on target Android phone to ensure simultaneous front and rear video streaming does not trigger resource contention.'
-      },
       {
         title: 'Sustained Windscreen Thermal Dissipation',
         desc: 'Mount phone on vehicle windscreen in direct sunlight for 60 minutes. Monitor battery temperature and ensure thermal state does not throttle encoding.'

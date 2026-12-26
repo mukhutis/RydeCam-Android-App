@@ -14,7 +14,7 @@ data class RecordingEntity(
     val endTimeMillis: Long = 0,
     val durationSeconds: Int = 0,
     val resolution: String = "1080p", // 1080p or 4K
-    val cameraLens: String = "BACK",   // BACK or FRONT
+    val cameraLens: String = "BACK",   // BACK
     val isProtected: Boolean = false,  // Protected files are NEVER removed by FIFO
     val incidentId: Long? = null,      // Linked incident if preserved
     val averageSpeedKmh: Double? = null,

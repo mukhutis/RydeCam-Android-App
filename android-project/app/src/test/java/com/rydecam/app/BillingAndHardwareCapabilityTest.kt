@@ -1,7 +1,6 @@
 package com.rydecam.app
 
 import com.rydecam.app.billing.BillingRepository
-import com.rydecam.app.camera.DualCameraHelper
 import io.mockk.mockk
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

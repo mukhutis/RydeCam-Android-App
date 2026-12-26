@@ -9,8 +9,6 @@ enum class VideoResolution(val label: String, val width: Int, val height: Int, v
 
 data class CameraHardwareCapabilities(
     val supports4K: Boolean,
-    val supportsConcurrentDualCamera: Boolean,
-    val hasFrontCamera: Boolean,
     val maxFps: Int = 30
 )
 

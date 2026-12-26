@@ -625,7 +625,7 @@ export const DashcamHUD: React.FC<DashcamHUDProps> = ({
             </button>
           </div>
 
-          {/* Road Speed Limit Sign (Detected via Front Camera TSR) */}
+          {/* Road Speed Limit Sign (Detected via Road Camera TSR) */}
           {detectedSpeedLimit && (
             <div className="flex flex-col items-center pointer-events-auto">
               <button

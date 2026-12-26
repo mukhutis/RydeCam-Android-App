@@ -71,8 +71,6 @@ export interface DashcamSettings {
   storageQuotaGb: StorageQuotaOption;
   /** Active video capture and encoding resolution */
   videoResolution: VideoResolutionOption;
-  /** Enables simultaneous dual-camera front (cabin/selfie) camera feed */
-  frontCameraEnabled: boolean;
   /** Whether in-cabin audio recording is captured into the video stream */
   audioRecordingEnabled: boolean;
   /** Toggles burnt-in GPS speed, coordinate, and time watermark on the recorded video */
@@ -184,7 +182,7 @@ export interface DashcamClip {
   /** Video capture resolution profile */
   resolution: VideoResolutionOption;
   /** Lens angle source of the footage */
-  cameraLens: 'BACK' | 'FRONT' | 'DUAL';
+  cameraLens: 'BACK';
   /** Protection flag preventing FIFO automated circular buffer deletion */
   isProtected: boolean;
   /** Foreign key linking to an associated IncidentRecord if triggered during collision */

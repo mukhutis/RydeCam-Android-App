@@ -125,10 +125,6 @@
     <string name="settings_resolution_4k_title">4K Ultra HD (3840×2160)</string>
     <string name="settings_resolution_4k_desc">Crisp license-plate detail; queries device camera HAL for hardware encoder support.</string>
 
-    <string name="settings_dual_camera_title">Dual Camera configuration</string>
-    <string name="settings_dual_camera_label">Dual Cabin / Front Camera</string>
-    <string name="settings_dual_camera_desc">Simultaneous road and interior cabin selfie recording on supported concurrent cameras.</string>
-
     <string name="settings_gsensor_title">G-Sensor Collision Detection &amp; Rolling 60s Buffer</string>
     <string name="settings_gsensor_desc">Isolates vehicle shocks using gravity filtering. On impact, retains the previous 60 seconds and 30 seconds post-event to protected storage.</string>
     <string name="settings_collision_enable_title">Enable Collision Monitoring</string>

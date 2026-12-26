@@ -71,7 +71,6 @@ const TRIP_ODOMETER_KEY = 'rydecam_trip_odometer_v1';
 const DEFAULT_SETTINGS: DashcamSettings = {
   storageQuotaGb: 16,
   videoResolution: '1080p',
-  frontCameraEnabled: false,
   audioRecordingEnabled: false,
   gpsOverlayEnabled: true,
   speedUnit: 'KMH',
@@ -475,7 +474,7 @@ export default function App() {
       durationSeconds: duration,
       fileSizeBytes: fileBytes,
       resolution: curSettings.videoResolution,
-      cameraLens: curSettings.frontCameraEnabled ? 'DUAL' : 'BACK',
+      cameraLens: 'BACK',
       isProtected: false,
       averageSpeedKmh: curTelemetry.speedKmh,
       maxSpeedKmh: curTelemetry.speedKmh + 4.5,
@@ -706,7 +705,7 @@ export default function App() {
     }
   }, [isOverSpeed, settings.speedLimitBeepEnabled, telemetry.speedKmh]);
 
-  // Handle speed limit sign recognized from front camera or road simulation
+  // Handle speed limit sign recognized from road camera or road simulation
   const handleSignRecognized = (limitKmh: number, limitMph: number) => {
     if (detectedSpeedLimit.limitKmh === limitKmh) return;
 
@@ -888,7 +887,6 @@ export default function App() {
           nightModeEnabled={isNightModeEffective}
           onSignRecognized={handleSignRecognized}
           isRecording={isRecording}
-          isDualCameraActive={settings.frontCameraEnabled}
         />
 
         {/* 2. Automotive HUD Overlay & Cockpit Controls */}

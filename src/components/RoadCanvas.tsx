@@ -11,7 +11,7 @@ export interface RoadCanvasProps {
   speedKmh: number;
   /** Speed measurement unit ('KMH' | 'MPH') for burnt-in OSD watermark */
   speedUnit?: SpeedUnitOption;
-  /** Vehicle steering orientation ('LHD' | 'RHD') controlling cabin PiP & passenger-side control placement */
+  /** Vehicle steering orientation ('LHD' | 'RHD') controlling passenger-side control placement */
   driveSide?: DriveSideOption;
   /** Road traffic rule ('RIGHT' | 'LEFT') controlling travel lane, oncoming headlights, and sign curb */
   trafficSide?: TrafficSideOption;
@@ -19,8 +19,6 @@ export interface RoadCanvasProps {
   tripDistanceKm?: number;
   /** Recording state driving the red REC status watermark */
   isRecording: boolean;
-  /** Toggles Picture-in-Picture (PiP) secondary cabin camera view */
-  isDualCameraActive: boolean;
   /** Active speed limit in km/h for TSR sign generation and sync */
   activeSpeedLimitKmh?: number;
   /** Current battery level percentage (0-100) for OSD watermark */
@@ -43,7 +41,7 @@ export interface RoadCanvasProps {
  *    curbs, mountains, and traffic vehicles scaled dynamically using a 1/z depth equation.
  * 2. Optical Traffic Sign Recognition (TSR) Emulation: Renders roadside speed limit posts that
  *    travel towards the camera viewpoint. When depth z < 0.22, fires `onSignRecognized`.
- * 3. MediaDevices Camera Pipeline: Enables live front/back webcam streaming via `navigator.mediaDevices.getUserMedia`.
+ * 3. MediaDevices Camera Pipeline: Enables live webcam streaming via `navigator.mediaDevices.getUserMedia`.
  * 4. High-contrast OSD Watermark: Standardized bottom timestamp, coordinates, speed, battery, and REC status.
  */
 export const RoadCanvas: React.FC<RoadCanvasProps> = ({
@@ -53,7 +51,6 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
   trafficSide = 'LEFT',
   tripDistanceKm = 0,
   isRecording,
-  isDualCameraActive,
   activeSpeedLimitKmh,
   batteryLevel = 94,
   isCharging = true,
@@ -587,28 +584,6 @@ export const RoadCanvas: React.FC<RoadCanvasProps> = ({
           </span>
         </button>
       </div>
-
-      {/* Dual Cabin Selfie Camera Picture-in-Picture (PiP) - Positioned on passenger side */}
-      {isDualCameraActive && (
-        <div className={`absolute bottom-36 z-20 w-44 h-28 rounded-lg overflow-hidden border-2 border-cyan-500/80 shadow-2xl bg-neutral-900/90 backdrop-blur-md flex flex-col transition-all duration-300 ${
-          isRhd ? 'left-4' : 'right-4'
-        }`}>
-          <div className="px-2 py-1 bg-neutral-950/80 text-[10px] font-bold text-cyan-300 flex items-center justify-between border-b border-neutral-800">
-            <span>{strings.roadCanvas.cabinDualCamTitle}</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          </div>
-          <div className="relative flex-1 bg-neutral-900 flex items-center justify-center">
-            {/* Selfie interior visualizer */}
-            <div className="text-center p-2">
-              <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 mx-auto mb-1 flex items-center justify-center">
-                <Camera className="w-4 h-4 text-cyan-400" />
-              </div>
-              <p className="text-[10px] text-neutral-400 font-medium">{strings.roadCanvas.frontCameraStream}</p>
-              <p className="text-[9px] text-neutral-500">{strings.roadCanvas.frontCameraSub}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Real camera Optical TSR scanning reticle & live watermark */}
       {useRealCamera && (

@@ -5,7 +5,6 @@ import {
   Star,
   HardDrive,
   Video,
-  Camera,
   Shield,
   Gauge,
   Volume2,
@@ -278,41 +277,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                   )}
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION: DUAL CAMERA CONFIGURATION */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Camera className="w-4 h-4 text-cyan-400" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                {strings.settings.dualCameraHeading}
-              </h3>
-            </div>
-
-            <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl">
-              {/* Front Camera Dual Stream */}
-              <div className="p-3.5 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-white">{strings.settings.dualCameraTitle}</span>
-                  </div>
-                  <p className="text-xs text-neutral-400 mt-0.5">
-                    {strings.settings.dualCameraDesc}
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.frontCameraEnabled}
-                    onChange={(e) => {
-                      onUpdateSettings({ frontCameraEnabled: e.target.checked });
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-                </label>
               </div>
             </div>
           </div>

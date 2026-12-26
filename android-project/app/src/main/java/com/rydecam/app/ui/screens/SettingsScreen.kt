@@ -405,59 +405,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        // SECTION: DUAL CAMERA CONFIGURATION
-                        Column {
-                            SettingsSectionHeader(
-                                icon = Icons.Default.CameraAlt,
-                                title = stringResource(R.string.settings_dual_camera_title)
-                            )
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(CardBg)
-                                    .border(1.dp, NeutralBorder, RoundedCornerShape(12.dp))
-                            ) {
-                                // Dual Cabin / Front Camera
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.settings_dual_camera_label),
-                                                color = Color.White,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                        Text(
-                                            text = stringResource(R.string.settings_dual_camera_desc),
-                                            color = NeutralMuted,
-                                            fontSize = 12.sp,
-                                            lineHeight = 16.sp,
-                                            modifier = Modifier.padding(top = 3.dp)
-                                        )
-                                    }
-                                    RydeCamToggleSwitch(
-                                        checked = prefs.frontCameraEnabled,
-                                        activeColor = Cyan500,
-                                        onCheckedChange = { checked ->
-                                            scope.launch { app.preferencesRepository.updateFrontCameraEnabled(checked) }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
                         // SECTION 3: G-SENSOR COLLISION DETECTION & ROLLING 60S BUFFER
                         Column {
                             SettingsSectionHeader(

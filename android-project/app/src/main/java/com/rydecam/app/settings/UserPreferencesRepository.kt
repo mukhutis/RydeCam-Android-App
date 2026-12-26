@@ -20,7 +20,6 @@ class UserPreferencesRepository(private val context: Context) {
     private object PreferencesKeys {
         val STORAGE_QUOTA_GB = intPreferencesKey("storage_quota_gb")
         val VIDEO_RESOLUTION = stringPreferencesKey("video_resolution")
-        val FRONT_CAMERA_ENABLED = booleanPreferencesKey("front_camera_enabled")
         val AUDIO_RECORDING_ENABLED = booleanPreferencesKey("audio_recording_enabled")
         val GPS_OVERLAY_ENABLED = booleanPreferencesKey("gps_overlay_enabled")
         val SPEED_UNIT = stringPreferencesKey("speed_unit")
@@ -46,7 +45,6 @@ class UserPreferencesRepository(private val context: Context) {
         UserPreferences(
             storageQuotaGb = preferences[PreferencesKeys.STORAGE_QUOTA_GB] ?: 16,
             videoResolution = preferences[PreferencesKeys.VIDEO_RESOLUTION] ?: "1080p",
-            frontCameraEnabled = preferences[PreferencesKeys.FRONT_CAMERA_ENABLED] ?: false,
             audioRecordingEnabled = preferences[PreferencesKeys.AUDIO_RECORDING_ENABLED] ?: false,
             gpsOverlayEnabled = preferences[PreferencesKeys.GPS_OVERLAY_ENABLED] ?: true,
             speedUnit = preferences[PreferencesKeys.SPEED_UNIT] ?: "KMH",
@@ -78,12 +76,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateVideoResolution(resolution: String) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.VIDEO_RESOLUTION] = resolution
-        }
-    }
-
-    suspend fun updateFrontCameraEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.FRONT_CAMERA_ENABLED] = enabled
         }
     }
 
