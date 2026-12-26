@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   ArrowLeft,
@@ -27,34 +27,14 @@ interface LicenceEntry {
   note: string;
 }
 
-type AboutView = 'main' | 'licences' | 'privacy';
+type AboutView = 'main' | 'licences' | 'privacy' | 'terms';
 
 export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
   const [view, setView] = useState<AboutView>('main');
-  const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
-  const comingSoonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearComingSoonTimer = () => {
-    if (comingSoonTimerRef.current) {
-      clearTimeout(comingSoonTimerRef.current);
-      comingSoonTimerRef.current = null;
-    }
-  };
-
-  const showComingSoon = () => {
-    clearComingSoonTimer();
-    setComingSoonNotice(strings.about.comingSoon);
-    comingSoonTimerRef.current = setTimeout(() => {
-      setComingSoonNotice(null);
-      comingSoonTimerRef.current = null;
-    }, 3000);
-  };
 
   useEffect(() => {
     if (!isOpen) {
-      clearComingSoonTimer();
       setView('main');
-      setComingSoonNotice(null);
       return;
     }
 
@@ -70,7 +50,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      clearComingSoonTimer();
     };
   }, [isOpen, view, onClose]);
 
@@ -124,7 +103,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
     >
       <div
         className={`bg-neutral-900 border border-neutral-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden ${
-          view === 'privacy' ? 'h-[85vh]' : ''
+          view === 'privacy' || view === 'terms' ? 'h-[85vh]' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -148,7 +127,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   ? strings.about.licencesTitle
                   : view === 'privacy'
                     ? strings.about.privacyPolicyTitle
-                    : strings.about.title}
+                    : view === 'terms'
+                      ? strings.about.termsOfUseTitle
+                      : strings.about.title}
               </h2>
               {view === 'licences' && (
                 <p className="text-xs text-neutral-400 truncate">
@@ -243,11 +224,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl divide-y divide-neutral-800/80 overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => {
-                    clearComingSoonTimer();
-                    setComingSoonNotice(null);
-                    setView('privacy');
-                  }}
+                  onClick={() => setView('privacy')}
                   className="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-neutral-800/40 transition"
                 >
                   <div className="flex items-center gap-3">
@@ -259,7 +236,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
                 <button
                   type="button"
-                  onClick={showComingSoon}
+                  onClick={() => setView('terms')}
                   className="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-neutral-800/40 transition"
                 >
                   <div className="flex items-center gap-3">
@@ -271,11 +248,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    clearComingSoonTimer();
-                    setComingSoonNotice(null);
-                    setView('licences');
-                  }}
+                  onClick={() => setView('licences')}
                   className="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-neutral-800/40 transition"
                 >
                   <div className="flex items-center gap-3">
@@ -285,26 +258,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   <ChevronRight className="w-4 h-4 text-neutral-500" />
                 </button>
               </div>
-
-              {comingSoonNotice && (
-                <div
-                  role="status"
-                  className="mt-2.5 px-3.5 py-2.5 rounded-xl bg-neutral-950/80 border border-neutral-700 text-xs text-neutral-300 flex items-center justify-between gap-3"
-                >
-                  <span>{comingSoonNotice}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearComingSoonTimer();
-                      setComingSoonNotice(null);
-                    }}
-                    className="text-neutral-400 hover:text-white transition shrink-0"
-                    aria-label={strings.common.close}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* F. Copyright Notice */}
@@ -312,11 +265,19 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               {strings.about.copyright}
             </p>
           </div>
-        ) : view === 'privacy' ? (
+        ) : view === 'privacy' || view === 'terms' ? (
           <div className="flex-1 min-h-0 flex flex-col bg-[#0c0c0f]">
             <iframe
-              src={strings.about.privacyPolicyUrl}
-              title={strings.about.privacyPolicy}
+              src={
+                view === 'privacy'
+                  ? strings.about.privacyPolicyUrl
+                  : strings.about.termsOfUseUrl
+              }
+              title={
+                view === 'privacy'
+                  ? strings.about.privacyPolicy
+                  : strings.about.termsOfUse
+              }
               sandbox=""
               referrerPolicy="no-referrer"
               className="w-full flex-1 border-0 bg-[#0c0c0f]"

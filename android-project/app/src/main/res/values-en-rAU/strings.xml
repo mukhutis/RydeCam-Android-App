@@ -12,6 +12,7 @@
     <string name="paywall_feature_4k_desc">High-bitrate sensor resolution for crisp number-plate readability.</string>
     <string name="paywall_auto_renew_notice">Renewed automatically until cancelled in Google Play Store.</string>
     <string name="about_privacy_policy_asset">legal/privacy-policy.en-AU.html</string>
+    <string name="about_terms_of_use_asset">legal/terms-of-use.en-AU.html</string>
     <string name="about_open_source_licences">Open-source Licences</string>
     <string name="about_licences_title">OPEN-SOURCE LICENCES</string>
     <string name="licence_apache_2">Apache Licence 2.0</string>

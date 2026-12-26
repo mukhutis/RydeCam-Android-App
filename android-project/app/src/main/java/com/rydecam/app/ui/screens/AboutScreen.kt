@@ -53,13 +53,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,7 +97,8 @@ private val ALLOWED_LOCAL_HTML_PATH = Regex("^/legal/[a-zA-Z0-9._-]+\\.html$")
 private enum class AboutSubView {
     MAIN,
     LICENCES,
-    PRIVACY_POLICY
+    PRIVACY_POLICY,
+    TERMS_OF_USE
 }
 
 private data class AboutFeatureItem(
@@ -192,16 +190,6 @@ fun AboutScreen(
 ) {
     val context = LocalContext.current
     var activeSubView by remember { mutableStateOf(AboutSubView.MAIN) }
-    var showComingSoon by remember { mutableStateOf(false) }
-    var comingSoonTrigger by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(comingSoonTrigger) {
-        if (comingSoonTrigger > 0) {
-            showComingSoon = true
-            delay(3000L)
-            showComingSoon = false
-        }
-    }
 
     val versionInfo = remember(context) {
         try {
@@ -240,6 +228,8 @@ fun AboutScreen(
     val privacyPolicyAsset = stringResource(R.string.about_privacy_policy_asset)
     val privacyPolicyLoadError = stringResource(R.string.about_privacy_policy_load_error)
     val termsOfUseLabel = stringResource(R.string.about_terms_of_use)
+    val termsOfUseAsset = stringResource(R.string.about_terms_of_use_asset)
+    val termsOfUseLoadError = stringResource(R.string.about_terms_of_use_load_error)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -307,6 +297,7 @@ fun AboutScreen(
                                     when (activeSubView) {
                                         AboutSubView.LICENCES -> R.string.about_licences_title
                                         AboutSubView.PRIVACY_POLICY -> R.string.about_privacy_policy_title
+                                        AboutSubView.TERMS_OF_USE -> R.string.about_terms_of_use_title
                                         AboutSubView.MAIN -> R.string.about_title
                                     }
                                 ),
@@ -528,56 +519,20 @@ fun AboutScreen(
                                 AboutLinkRow(
                                     icon = Icons.Default.Policy,
                                     title = privacyPolicyLabel,
-                                    onClick = {
-                                        showComingSoon = false
-                                        activeSubView = AboutSubView.PRIVACY_POLICY
-                                    }
+                                    onClick = { activeSubView = AboutSubView.PRIVACY_POLICY }
                                 )
                                 HorizontalDivider(color = AboutNeutralBorder.copy(alpha = 0.8f))
                                 AboutLinkRow(
                                     icon = Icons.Default.Description,
                                     title = termsOfUseLabel,
-                                    onClick = { comingSoonTrigger++ }
+                                    onClick = { activeSubView = AboutSubView.TERMS_OF_USE }
                                 )
                                 HorizontalDivider(color = AboutNeutralBorder.copy(alpha = 0.8f))
                                 AboutLinkRow(
                                     icon = Icons.Default.Code,
                                     title = stringResource(R.string.about_open_source_licences),
-                                    onClick = {
-                                        showComingSoon = false
-                                        activeSubView = AboutSubView.LICENCES
-                                    }
+                                    onClick = { activeSubView = AboutSubView.LICENCES }
                                 )
-                            }
-
-                            if (showComingSoon) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(AboutCardBg)
-                                        .border(1.dp, AboutPanelBorder, RoundedCornerShape(10.dp))
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.about_coming_soon),
-                                        color = AboutNeutralText,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.about_close_desc),
-                                        tint = AboutNeutralMuted,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable { showComingSoon = false }
-                                    )
-                                }
                             }
                         }
 
@@ -595,9 +550,19 @@ fun AboutScreen(
                     }
 
                     AboutSubView.PRIVACY_POLICY -> {
-                        BundledPrivacyPolicyView(
+                        BundledLegalDocumentView(
                             assetPath = privacyPolicyAsset,
                             errorText = privacyPolicyLoadError,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+                    }
+
+                    AboutSubView.TERMS_OF_USE -> {
+                        BundledLegalDocumentView(
+                            assetPath = termsOfUseAsset,
+                            errorText = termsOfUseLoadError,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
@@ -640,7 +605,7 @@ fun AboutScreen(
 }
 
 @Composable
-private fun BundledPrivacyPolicyView(
+private fun BundledLegalDocumentView(
     assetPath: String,
     errorText: String,
     modifier: Modifier = Modifier

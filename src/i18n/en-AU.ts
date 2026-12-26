@@ -43,6 +43,7 @@ export const enAU: TranslationDictionary = {
   about: {
     ...en.about,
     privacyPolicyUrl: '/legal/privacy-policy.en-AU.html',
+    termsOfUseUrl: '/legal/terms-of-use.en-AU.html',
     openSourceLicences: 'Open-source Licences',
     licencesTitle: 'OPEN-SOURCE LICENCES',
     licenceNames: {

@@ -559,8 +559,9 @@ export const en = {
     privacyPolicyUrl: '/legal/privacy-policy.en.html',
     privacyPolicyTitle: 'PRIVACY POLICY',
     termsOfUse: 'Terms of Use',
+    termsOfUseUrl: '/legal/terms-of-use.en.html',
+    termsOfUseTitle: 'TERMS OF USE',
     openSourceLicences: 'Open-source Licenses',
-    comingSoon: 'Coming Soon',
     licencesTitle: 'OPEN-SOURCE LICENSES',
     licencesSubtitle: 'Third-party libraries bundled with the RydeCam companion app',
     licenceNames: {
